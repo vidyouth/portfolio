@@ -62,19 +62,35 @@ npm run check && npm test && npm run test:e2e
 To add a new project: add its `.docx` with the next number, add the number to `PROJECTS` in the
 importer, write `src/content/architecture/<slug>.json`, and drop a diagram PNG in `public/diagrams/`.
 
-## Accounts to set up (one-time)
+## Accounts (set up)
 
-1. **Cloudflare** (free): create an API token with *Workers Scripts: Edit*, *D1: Edit* and
-   *Account Settings: Read*. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as
-   GitHub Actions secrets. Until then, the Deploy workflow skips itself.
-2. **D1:** `npx wrangler d1 create portfolio`, then paste the id into `wrangler.jsonc`.
-3. **Turnstile:** add a widget for your domain. The site key goes in the frontend;
-   `npx wrangler secret put TURNSTILE_SECRET_KEY` for the secret.
-4. **Resend** (free, 3,000 emails/month): verify your domain, then
-   `npx wrangler secret put RESEND_API_KEY`.
-5. `npx wrangler secret put IP_HASH_SALT` with any long random string.
-6. **Domain:** set `SITE_URL`, `CONTACT_TO` and `MAIL_FROM` in `wrangler.jsonc`, the
-   `SITE_URL` repository variable in GitHub, and add the domain as a custom domain on the Worker.
+| Piece | Value / where |
+| --- | --- |
+| Cloudflare account ID | `97975e1cd6a1342738721e28a4285307` |
+| D1 database | `portfolio`, id in `wrangler.jsonc` |
+| Live URL (until a domain is chosen) | `https://portfolio.vidyuthb.workers.dev` |
+| Turnstile widget | `portfolio-contact`, site key `0x4AAAAAAGtZPjge0sfm5cv0` (public, for the frontend widget) |
+| Resend | account created; sends from `onboarding@resend.dev` until a domain is verified |
+
+GitHub Actions secrets the Deploy workflow needs (Settings → Secrets and variables → Actions):
+
+| Secret | From |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens, "Edit Cloudflare Workers" template plus *D1: Edit* |
+| `CLOUDFLARE_ACCOUNT_ID` | the account ID above |
+| `RESEND_API_KEY` | Resend → API keys (Sending access) |
+| `TURNSTILE_SECRET_KEY` | Cloudflare → Turnstile → `portfolio-contact` → Settings |
+| `IP_HASH_SALT` | any long random string |
+
+The Deploy workflow copies the last three onto the Worker on every deploy, so
+`wrangler secret put` is never needed by hand. Until the Cloudflare secrets exist
+the workflow skips itself.
+
+**When a domain is chosen:** verify it in Resend and set `MAIL_FROM` to an address on
+it (until then Resend only delivers to the account owner, so visitor auto-replies
+fail quietly), update `SITE_URL` in `wrangler.jsonc` and the `SITE_URL` repository
+variable, add the hostname to the Turnstile widget, and add it as a custom domain on
+the Worker.
 
 ## Reading enquiries
 
