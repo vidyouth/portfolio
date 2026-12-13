@@ -40,7 +40,7 @@ jobs:
           npx playwright install --with-deps chromium
           npm run build:all
         env:
-          SITE_URL: ${{ vars.SITE_URL }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://portfolio.vidyuthb.workers.dev' }}
       - name: Apply D1 migrations and deploy
         if: env.HAS_CF == 'true'
         uses: cloudflare/wrangler-action@v3
@@ -49,3 +49,13 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
           preCommands: npx wrangler d1 migrations apply portfolio --remote
+          # Copies these GitHub secrets onto the Worker on every deploy, so they
+          # only ever live in GitHub and Cloudflare, never in the repo.
+          secrets: |
+            RESEND_API_KEY
+            TURNSTILE_SECRET_KEY
+            IP_HASH_SALT
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          IP_HASH_SALT: ${{ secrets.IP_HASH_SALT }}

@@ -16,16 +16,19 @@
     {
       "binding": "DB",
       "database_name": "portfolio",
-      // Replace with the id printed by `npx wrangler d1 create portfolio`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "8e269def-e0c6-41b2-9856-a3e36919914e",
       "migrations_dir": "migrations"
     }
   ],
   "vars": {
-    "SITE_URL": "https://example.com",
+    // Free workers.dev URL until a custom domain is chosen.
+    "SITE_URL": "https://portfolio.vidyuthb.workers.dev",
     "SITE_OWNER": "Vidyuth",
-    "CONTACT_TO": "you@example.com",
-    "MAIL_FROM": "Vidyuth <hello@example.com>"
+    "CONTACT_TO": "vidyuthb@gmail.com",
+    // Resend's shared test sender. Until a domain is verified in Resend it can
+    // only deliver to the Resend account's own address (CONTACT_TO), so the
+    // visitor auto-reply is skipped by Resend until then.
+    "MAIL_FROM": "Vidyuth <onboarding@resend.dev>"
   }
   // Secrets (set with `npx wrangler secret put NAME`):
   //   RESEND_API_KEY, TURNSTILE_SECRET_KEY, IP_HASH_SALT
