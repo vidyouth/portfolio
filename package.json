@@ -1,0 +1,40 @@
+{
+  "name": "portfolio",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "build:resumes": "node scripts/build-resumes.mjs",
+    "build:all": "npm run build && npm run build:resumes",
+    "preview": "wrangler dev",
+    "check": "astro check && tsc -p worker/tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "db:migrate:local": "wrangler d1 migrations apply portfolio --local",
+    "db:migrate:remote": "wrangler d1 migrations apply portfolio --remote",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.2.0",
+    "@astrojs/react": "^7.1.10",
+    "@astrojs/sitemap": "^3.7.8",
+    "astro": "^7.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@playwright/test": "^1.66.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  }
+}

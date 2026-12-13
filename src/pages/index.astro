@@ -1,0 +1,24 @@
+---
+// Placeholder until the frontend is designed. It already exercises the
+// content model, lens links and resume PDFs so the plumbing can be tested.
+import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import { person } from '../data/resume';
+import { LENSES, LENS_META, resumePdfPath } from '../lib/lens';
+
+const projects = await getCollection('projects', (p) => import.meta.env.DEV || !p.data.draft);
+---
+<Base title={person.name} description={person.summary['ml-research']}>
+  <main>
+    <h1>{person.name}</h1>
+    <p>Site under construction.</p>
+    <h2>Resumes</h2>
+    <ul>
+      {LENSES.map((l) => <li><a href={resumePdfPath(l)}>{LENS_META[l].label} resume (PDF)</a></li>)}
+    </ul>
+    <h2>Projects</h2>
+    <ul data-testid="projects">
+      {projects.map((p) => <li>{p.data.title}</li>)}
+    </ul>
+  </main>
+</Base>

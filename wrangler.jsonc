@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "portfolio",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // Only API routes run the Worker; every other request is served
+    // straight from the CDN at no cost.
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "portfolio",
+      // Replace with the id printed by `npx wrangler d1 create portfolio`.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "SITE_URL": "https://example.com",
+    "SITE_OWNER": "Vidyuth",
+    "CONTACT_TO": "you@example.com",
+    "MAIL_FROM": "Vidyuth <hello@example.com>"
+  }
+  // Secrets (set with `npx wrangler secret put NAME`):
+  //   RESEND_API_KEY, TURNSTILE_SECRET_KEY, IP_HASH_SALT
+}
