@@ -4,9 +4,9 @@ export type Lens = (typeof LENSES)[number];
 export const DEFAULT_LENS: Lens = 'ml-research';
 
 export const LENS_META: Record<Lens, { label: string; headline: string }> = {
-  'ml-research': { label: 'ML research', headline: 'TODO: one-line pitch for research roles' },
-  'ai-engineering': { label: 'AI engineering', headline: 'TODO: one-line pitch for applied AI roles' },
-  fullstack: { label: 'Full-stack', headline: 'TODO: one-line pitch for software roles' },
+  'ml-research': { label: 'ML research', headline: 'LLM post-training, retrieval and robustness research, measured honestly.' },
+  'ai-engineering': { label: 'AI engineering', headline: 'LLM agents and RAG systems that check their own work.' },
+  fullstack: { label: 'Full-stack', headline: 'Full-stack products with FastAPI, PostgreSQL and React, tested end to end.' },
 };
 
 export function isLens(value: unknown): value is Lens {
@@ -20,7 +20,7 @@ export function lensFromSearch(search: string | URLSearchParams): Lens {
   return isLens(value) ? value : DEFAULT_LENS;
 }
 
-export const resumePdfPath = (lens: Lens) => `/resume/vidyuth-${lens}.pdf`;
+export const resumePdfPath = (lens: Lens) => `/resume/vidyuth-baraneetharan-${lens}.pdf`;
 
 /** Sorts items for a lens: items tagged with the lens first, then by their own order. */
 export function orderForLens<T extends { lenses: readonly Lens[]; order?: number | undefined }>(

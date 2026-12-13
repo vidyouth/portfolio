@@ -1,0 +1,230 @@
+{
+  "slug": "logpulse",
+  "order": 2,
+  "title": "LogPulse",
+  "tagline": "Multi-agent log analysis that detects anomalies, groups them into incidents, rates their severity early and explains them - where detection is code and the language model only explains.",
+  "category": "Hackathon (team lead)",
+  "when": "Dec 2026",
+  "headline": "Led a 5-person team; ensemble F1 0.819 on planted failures; severity triage AUC 0.92 on the 4.7M-line BGL log",
+  "lenses": [
+    "ai-engineering",
+    "ml-research"
+  ],
+  "featured": true,
+  "draft": false,
+  "meta": {
+    "type": "Hackathon project - Bosch BGSW AI Hackathon",
+    "timeline": "7 - 9 December 2026",
+    "team": "5 people, 5 work lanes, one shared data contract",
+    "role": "Team lead: data contract, orchestrator, consensus voting and calibration, exploration agent, demo and pitch generation, integration of the final repository",
+    "status": "Complete - Day 1 pipeline (OpenStack/synthetic) and Day 2 pipeline (full BGL log) with dashboards"
+  },
+  "links": {
+    "repositories": [
+      "https://github.com/vidyouth/logpulse",
+      "https://github.com/vidyouth/log-pulse-new"
+    ]
+  },
+  "tech": [
+    "Python",
+    "pandas",
+    "scikit-learn",
+    "Drain3",
+    "LangGraph",
+    "Streamlit",
+    "Parquet",
+    "Docker",
+    "pytest",
+    "Cerebras-hosted gpt-oss-120b for optional explanations"
+  ],
+  "overview": [
+    "Modern systems write millions of log lines, and failures usually show up in those logs before the outage. Nobody reads them, and a raw alert flood is just noise. LogPulse reads the logs for you: it parses them, finds anomalies, groups related errors into incidents, works out where they started, rates how severe they will be within the first five minutes, and suggests next-best actions.",
+    "The project's rule is: detection is code, the language model only explains. Every anomaly is found by statistics, machine learning or sequence analysis over a structured log table, and the whole pipeline runs with no API key. The LLM appears only at the end, is handed already-scored findings, never sees a raw log line and never decides what is anomalous."
+  ],
+  "problem": [
+    "The hackathon brief asked for predictive incident intelligence over system logs, including telling a benign traffic spike apart from a real anomaly. Naive threshold detectors page on every spike. A benign spike is 'more of the same' (volume rises, error rate and template mix stay the same); a real anomaly changes the mix (new templates, rising error rate, entropy shifts, fatal levels)."
+  ],
+  "contributions": {
+    "intro": [
+      "As team lead I set up the structure that let five people build in parallel, and owned integration:"
+    ],
+    "items": [
+      "Defined the three-layer data contract (parsed events -> windowed features -> findings) in code so every lane could build at once without waiting on anybody.",
+      "Wrote one task card per team member (data, detectors, analysis, dashboard/pitch, orchestration) with exact commands, 'done' criteria and files not to touch.",
+      "Built the orchestrator's degraded-run handling: a failed detector is recorded and the run still completes.",
+      "Derived the consensus-vote weights from each detector's measured F1 on planted-failure scenarios instead of guessing them.",
+      "Built an exploration agent and report generators so every number in the pitch is filled in from generated files, never typed by hand.",
+      "Integrated the Day 2 agents (correlation, prediction, advisor, dashboard built with teammates) into the final repository."
+    ]
+  },
+  "stack": [
+    {
+      "area": "Parsing",
+      "technology": "Regex parsers, Drain3 template mining",
+      "why": "Turns free-text logs into a typed table with message templates (98.15% template-grouping accuracy on Loghub's 2k ground truth)"
+    },
+    {
+      "area": "Detection",
+      "technology": "pandas, NumPy, scikit-learn (Isolation Forest, LOF)",
+      "why": "Statistical, ML and sequence detectors that are fast, explainable and need no GPU"
+    },
+    {
+      "area": "Prediction",
+      "technology": "Gradient Boosting (scikit-learn)",
+      "why": "Best of 103 configurations on time-ordered cross-validation for severity triage"
+    },
+    {
+      "area": "Orchestration",
+      "technology": "LangGraph (Day 2), custom orchestrator (Day 1)",
+      "why": "Each agent is a node reading and writing one shared state"
+    },
+    {
+      "area": "LLM (optional)",
+      "technology": "gpt-oss-120b on Cerebras, temperature 0",
+      "why": "Only writes operator notes and next-best-action advice; cached and capped per run"
+    },
+    {
+      "area": "Dashboard",
+      "technology": "Streamlit",
+      "why": "One tab per agent, an advisor tab and a background 'run pipeline' tab"
+    },
+    {
+      "area": "Data",
+      "technology": "Loghub OpenStack (207,820 lines) and BGL (4.7M lines)",
+      "why": "Real, labelled logs so claims are measured, not asserted"
+    }
+  ],
+  "architectureText": {
+    "intro": [
+      "Day 1 built the detection core; Day 2 added correlation, prediction and the advisor on the full BGL supercomputer log."
+    ],
+    "steps": [
+      "Parser: splits each line into time, node, rack, component and level; mines templates with Drain3; quarantines malformed lines (316 of 4.7M) instead of dropping them silently.",
+      "Anomaly agent: cuts the log into 5-minute windows and scores them with robust z-scores (rolling median/MAD) on error count, error rate, rare messages and volume, using train-period baselines only. Windows are labelled anomaly, early warning or benign volume spike.",
+      "Detectors (Day 1): statistical (z-score, MAD, EWMA drift), ML (Isolation Forest, LOF) and sequence (first-seen templates, Markov surprise) run in parallel; an evidence agent attaches raw log lines and a weighted consensus vote merges them.",
+      "Correlation agent: links errors that are close in time and share a node, midplane, rack or event; union-find groups them into incidents with a root cause (earliest rare error) and scope.",
+      "Prediction agent: five minutes after an incident's first error, rates it High / Medium / Low for 'will this be severe?', with drivers, a risk pattern and evidence lines.",
+      "Advisor agent: on click, sends one incident as JSON to the LLM and returns next-best actions with cited log lines; citations not in the incident are removed in code, and no code path executes an action."
+    ]
+  },
+  "features": [
+    "Runs end to end with no LLM credentials",
+    "Labels are never a model input; data is split by time into train/validation/test with a 60-minute purge gap and a 10-day holdout",
+    "Synthetic log generator in the real OpenStack/BGL formats with planted failures and ground truth",
+    "Benign-spike vs real-anomaly classification with recorded reasoning",
+    "Docker Compose setup and a committed demo run so the dashboard works straight from a clone"
+  ],
+  "challenges": [
+    {
+      "title": "Weights for the consensus vote",
+      "problem": "Hand-set detector weights are arbitrary and easy to challenge.",
+      "fix": "A calibration step measures every detector on five planted-failure scenarios (gradual errors, saturation, cascade, latency spike, benign spike) that the evaluation data never touches, and uses measured F1 as the weight.",
+      "lesson": "Every tunable number should come from a measurement you can show."
+    },
+    {
+      "title": "Real-data results were weak on OpenStack",
+      "problem": "On real OpenStack labels the ensemble reached F1 0.028 and did not beat its best single detector.",
+      "fix": "Reported it plainly and found the reason: the dataset labels all 18,434 rows of its abnormal file as anomalous, but its label file lists only 4 instances touching 112 lines, and the abnormal period has almost no error lines.",
+      "lesson": "Check the labels before blaming the model, and never hide a negative result."
+    },
+    {
+      "title": "Forecasting vs triage on BGL",
+      "problem": "Predicting failures before they happen landed near chance for five model types.",
+      "fix": "Showed why: 94% of alert onsets hit 10+ midplanes in the same 10 minutes and 91% of affected midplanes log nothing in the 30 minutes before. Reframed the agent as early severity triage, where the same method scores AUC 0.92.",
+      "lesson": "Let the data decide what question is answerable."
+    },
+    {
+      "title": "Look-ahead leakage in correlation",
+      "problem": "Event rarity was originally counted over the whole log, including the future.",
+      "fix": "Rarity now uses train-period windows only; tests check that removing all test-period labels changes no prediction.",
+      "lesson": "Leakage hides in 'harmless' statistics, not just in features."
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Detection in code, LLM only for explanation",
+      "reasoning": "Results are reproducible, testable and work without any API key; the LLM cannot invent anomalies."
+    },
+    {
+      "decision": "Derived saturation proxies",
+      "reasoning": "Neither dataset has CPU/memory metrics, so log volume, error rate, template novelty, entropy and burstiness stand in - and generalise to any log source."
+    },
+    {
+      "decision": "Shared data contract",
+      "reasoning": "Adding an optional field is free, renaming needs an announcement - this let five people build in parallel."
+    },
+    {
+      "decision": "Tier cut-offs set for few false alarms",
+      "reasoning": "High = at least 70% out-of-fold precision, Medium = at least 40%."
+    }
+  ],
+  "results": {
+    "tables": [
+      {
+        "columns": [
+          "Measure",
+          "Result"
+        ],
+        "rows": [
+          [
+            "Synthetic planted failure (Day 1)",
+            "Ensemble F1 0.819 vs 0.655 for the best single detector; fires 21.1 min before the first labelled failure; 18 benign spikes suppressed"
+          ],
+          [
+            "Real OpenStack (Day 1)",
+            "F1 0.028 - ensemble does not beat best single detector (labelling gap explained above)"
+          ],
+          [
+            "BGL parsing",
+            "4,747,647 lines parsed, 646 templates, ~80 s"
+          ],
+          [
+            "BGL anomaly windows",
+            "94.4% of windows with labelled alerts flagged (52.7% precision); 1,813 benign spikes filtered"
+          ],
+          [
+            "BGL correlation",
+            "883,778 error lines -> 52,007 clues -> 991 incidents; 99.1% of alert bursts detected; root-cause rack correct 96.1%"
+          ],
+          [
+            "Severity triage (test)",
+            "AUC 0.92; High ratings 93% correct (56 of 60), 4 false alarms in 53 days"
+          ]
+        ]
+      }
+    ],
+    "notes": []
+  },
+  "limitations": [
+    "BGL has no sensor or workload data, so true failure forecasting is near chance; the pipeline could be retrained if such data existed.",
+    "Latency is not yet a feature (a proposed additive contract field).",
+    "Isolation Forest and LOF still flag a benign 4x burst that the statistical agent suppresses (tracked as a known failing test)."
+  ],
+  "resumeBullets": [
+    "Led a 5-person team at the Bosch BGSW AI Hackathon building LogPulse, a multi-agent log-intelligence pipeline (Python, scikit-learn, Drain3, LangGraph, Streamlit) where detection is code and the LLM only explains.",
+    "Designed the shared three-layer data contract and orchestrator that let five lanes build in parallel, with degraded-run handling so a failing detector never kills a run.",
+    "Calibrated consensus-vote weights from measured per-detector F1 on planted-failure scenarios; ensemble reached F1 0.819 vs 0.655 for the best single detector and fired 21 minutes before the first labelled failure.",
+    "Scaled to the 4.7M-line BGL log: 991 correlated incidents with 96.1% root-cause-rack accuracy and early severity triage at AUC 0.92 (93% precision on High ratings)."
+  ],
+  "keywords": [
+    "Log analytics",
+    "anomaly detection",
+    "Isolation Forest",
+    "LOF",
+    "robust statistics",
+    "Drain3",
+    "time-series windowing",
+    "incident correlation",
+    "union-find",
+    "gradient boosting",
+    "time-ordered cross-validation",
+    "data leakage prevention",
+    "LangGraph",
+    "multi-agent systems",
+    "LLM guardrails",
+    "Streamlit",
+    "Docker",
+    "team leadership",
+    "hackathon"
+  ]
+}

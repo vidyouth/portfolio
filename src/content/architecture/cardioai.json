@@ -1,0 +1,152 @@
+{
+  "project": "cardioai",
+  "summary": "A standard, reproducible ML workflow comparing three model families on clinical data.",
+  "direction": "TB",
+  "diagram": "/diagrams/cardioai.png",
+  "groups": [],
+  "nodes": [
+    {
+      "id": "data",
+      "label": "UCI heart dataset",
+      "kind": "input",
+      "description": "Clinical measurements for heart-disease risk.",
+      "sublabel": "303 patients, 13 features",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "clean",
+      "label": "Clean + scale",
+      "kind": "process",
+      "description": "Binarise the target, check missing values and standardise features.",
+      "details": [],
+      "tech": [
+        "pandas",
+        "StandardScaler"
+      ]
+    },
+    {
+      "id": "split",
+      "label": "Stratified 80/20 split",
+      "kind": "process",
+      "description": "242 train / 61 test, random_state 42.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "lr",
+      "label": "Logistic Regression",
+      "kind": "process",
+      "description": "Tuned with GridSearchCV.",
+      "details": [],
+      "tech": [
+        "scikit-learn"
+      ]
+    },
+    {
+      "id": "rf",
+      "label": "Random Forest",
+      "kind": "process",
+      "description": "Tuned with RandomizedSearchCV.",
+      "details": [],
+      "tech": [
+        "scikit-learn"
+      ]
+    },
+    {
+      "id": "xgb",
+      "label": "XGBoost",
+      "kind": "process",
+      "description": "Tuned with RandomizedSearchCV.",
+      "details": [],
+      "tech": [
+        "XGBoost"
+      ]
+    },
+    {
+      "id": "eval",
+      "label": "Evaluation",
+      "kind": "output",
+      "description": "Classification reports, confusion matrices and ROC-AUC on the held-out set.",
+      "details": [],
+      "tech": [
+        "Matplotlib",
+        "Seaborn"
+      ],
+      "metrics": [
+        {
+          "label": "Best test accuracy",
+          "value": "83.6%"
+        },
+        {
+          "label": "ROC-AUC",
+          "value": "up to 0.915"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "data",
+      "to": "clean",
+      "style": "solid",
+      "id": "e1"
+    },
+    {
+      "from": "clean",
+      "to": "split",
+      "style": "solid",
+      "id": "e2"
+    },
+    {
+      "from": "split",
+      "to": "lr",
+      "style": "solid",
+      "id": "e3"
+    },
+    {
+      "from": "split",
+      "to": "rf",
+      "style": "solid",
+      "id": "e4"
+    },
+    {
+      "from": "split",
+      "to": "xgb",
+      "style": "solid",
+      "id": "e5"
+    },
+    {
+      "from": "lr",
+      "to": "eval",
+      "style": "solid",
+      "id": "e6"
+    },
+    {
+      "from": "rf",
+      "to": "eval",
+      "style": "solid",
+      "id": "e7"
+    },
+    {
+      "from": "xgb",
+      "to": "eval",
+      "style": "solid",
+      "id": "e8"
+    }
+  ],
+  "flows": [
+    {
+      "id": "train",
+      "label": "Train and compare",
+      "description": "Stratified 5-fold CV for each family.",
+      "path": [
+        "data",
+        "clean",
+        "split",
+        "xgb",
+        "eval"
+      ]
+    }
+  ]
+}

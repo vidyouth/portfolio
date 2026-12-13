@@ -1,0 +1,194 @@
+{
+  "project": "intentbridge",
+  "summary": "Analysis is local and deterministic; the LLM is confined to language generation: one clarifying question at a time until the prompt is healthy.",
+  "direction": "TB",
+  "diagram": "/diagrams/intentbridge.png",
+  "groups": [],
+  "nodes": [
+    {
+      "id": "prompt",
+      "label": "Vague prompt",
+      "kind": "input",
+      "description": "The user's original, under-specified prompt.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "clf",
+      "label": "Intent classifier",
+      "kind": "process",
+      "description": "Returns the prompt's domain and confidence.",
+      "sublabel": "TF-IDF + Logistic Regression",
+      "details": [],
+      "tech": [
+        "scikit-learn"
+      ],
+      "metrics": [
+        {
+          "label": "CV accuracy",
+          "value": "89.5%"
+        }
+      ]
+    },
+    {
+      "id": "slots",
+      "label": "Slot extractor",
+      "kind": "process",
+      "description": "Fills the domain's expected slots from the text.",
+      "sublabel": "spaCy + regex",
+      "details": [],
+      "tech": [
+        "spaCy",
+        "PhraseMatcher",
+        "NER",
+        "regex"
+      ],
+      "metrics": [
+        {
+          "label": "Slot F1",
+          "value": "0.754"
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "Prompt Health Score",
+      "kind": "process",
+      "description": "Filled slots / expected slots x 100, computed in plain Python.",
+      "details": [
+        "Missing slots become chips in the UI."
+      ],
+      "tech": []
+    },
+    {
+      "id": "ready",
+      "label": "Ready?",
+      "kind": "decision",
+      "description": "Ready when score >= 80, all slots are filled, or the turn cap is reached.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "ask",
+      "label": "Clarifying question",
+      "kind": "model",
+      "description": "Claude phrases ONE question about the missing slots.",
+      "details": [],
+      "tech": [
+        "Anthropic Claude structured outputs"
+      ]
+    },
+    {
+      "id": "answer",
+      "label": "User answers",
+      "kind": "input",
+      "description": "The user answers or skips; extraction runs again.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "compile",
+      "label": "Compile final prompt",
+      "kind": "model",
+      "description": "Claude compiles the final prompt and a change log explaining every addition.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "out",
+      "label": "Structured prompt + change log",
+      "kind": "output",
+      "description": "The refined prompt, ready to use.",
+      "details": [],
+      "tech": [
+        "FastAPI",
+        "React"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "prompt",
+      "to": "clf",
+      "style": "solid",
+      "id": "e1"
+    },
+    {
+      "from": "clf",
+      "to": "slots",
+      "style": "solid",
+      "id": "e2"
+    },
+    {
+      "from": "slots",
+      "to": "health",
+      "style": "solid",
+      "id": "e3"
+    },
+    {
+      "from": "health",
+      "to": "ready",
+      "style": "solid",
+      "id": "e4"
+    },
+    {
+      "from": "ready",
+      "to": "compile",
+      "style": "solid",
+      "label": "yes",
+      "id": "e5"
+    },
+    {
+      "from": "ready",
+      "to": "ask",
+      "style": "solid",
+      "label": "no",
+      "id": "e6"
+    },
+    {
+      "from": "ask",
+      "to": "answer",
+      "style": "solid",
+      "id": "e7"
+    },
+    {
+      "from": "answer",
+      "to": "slots",
+      "style": "solid",
+      "label": "re-extract",
+      "id": "e8"
+    },
+    {
+      "from": "compile",
+      "to": "out",
+      "style": "solid",
+      "id": "e9"
+    }
+  ],
+  "flows": [
+    {
+      "id": "refine",
+      "label": "Refinement loop",
+      "description": "Ask, answer and re-score until ready.",
+      "path": [
+        "prompt",
+        "clf",
+        "slots",
+        "health",
+        "ready",
+        "ask",
+        "answer"
+      ]
+    },
+    {
+      "id": "finish",
+      "label": "Final prompt",
+      "description": "Compile once ready.",
+      "path": [
+        "ready",
+        "compile",
+        "out"
+      ]
+    }
+  ]
+}

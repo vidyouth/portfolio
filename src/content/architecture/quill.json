@@ -1,0 +1,193 @@
+{
+  "project": "quill",
+  "summary": "Upload PDFs, ask questions and get grounded answers with citations, via hybrid search and LLM reranking.",
+  "direction": "TB",
+  "diagram": "/diagrams/quill.png",
+  "groups": [],
+  "nodes": [
+    {
+      "id": "pdf",
+      "label": "PDF upload",
+      "kind": "input",
+      "description": "Documents uploaded by the user.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "extract",
+      "label": "Extract + chunk",
+      "kind": "process",
+      "description": "PyMuPDF extracts text, split into overlapping chunks.",
+      "sublabel": "500 chars, 100 overlap",
+      "details": [
+        "Overlap keeps context at chunk boundaries."
+      ],
+      "tech": [
+        "PyMuPDF"
+      ]
+    },
+    {
+      "id": "embed",
+      "label": "Embed",
+      "kind": "process",
+      "description": "Embeds each chunk.",
+      "sublabel": "text-embedding-3-small (1536-d)",
+      "details": [],
+      "tech": [
+        "OpenAI embeddings"
+      ]
+    },
+    {
+      "id": "chroma",
+      "label": "ChromaDB",
+      "kind": "store",
+      "description": "Persistent vector store with per-document filtering.",
+      "details": [],
+      "tech": [
+        "ChromaDB"
+      ]
+    },
+    {
+      "id": "question",
+      "label": "User question",
+      "kind": "input",
+      "description": "A question, possibly informal or misspelled.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "rewrite",
+      "label": "Query rewrite",
+      "kind": "model",
+      "description": "Corrects typos and expands informal questions.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "hybrid",
+      "label": "Hybrid search",
+      "kind": "process",
+      "description": "Normalised vector and BM25 scores blended 70% / 30%; top 12 go forward.",
+      "details": [],
+      "tech": [
+        "rank-bm25",
+        "ChromaDB"
+      ]
+    },
+    {
+      "id": "rerank",
+      "label": "LLM rerank",
+      "kind": "model",
+      "description": "Scores each candidate 0-10, blends with the hybrid score and keeps the top 4.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "answer",
+      "label": "Answer",
+      "kind": "model",
+      "description": "The 4 chunks plus conversation history go into a grounded prompt.",
+      "sublabel": "GPT-4o-mini + memory",
+      "details": [],
+      "tech": [
+        "OpenAI GPT-4o-mini"
+      ]
+    },
+    {
+      "id": "out",
+      "label": "Answer + citations",
+      "kind": "output",
+      "description": "Citations show document, chunk and confidence.",
+      "details": [],
+      "tech": [
+        "React",
+        "Vite",
+        "FastAPI"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "pdf",
+      "to": "extract",
+      "style": "solid",
+      "id": "e1"
+    },
+    {
+      "from": "extract",
+      "to": "embed",
+      "style": "solid",
+      "id": "e2"
+    },
+    {
+      "from": "embed",
+      "to": "chroma",
+      "style": "solid",
+      "id": "e3"
+    },
+    {
+      "from": "question",
+      "to": "rewrite",
+      "style": "solid",
+      "id": "e4"
+    },
+    {
+      "from": "chroma",
+      "to": "hybrid",
+      "style": "solid",
+      "id": "e5"
+    },
+    {
+      "from": "rewrite",
+      "to": "hybrid",
+      "style": "solid",
+      "id": "e6"
+    },
+    {
+      "from": "hybrid",
+      "to": "rerank",
+      "style": "solid",
+      "label": "top 12",
+      "id": "e7"
+    },
+    {
+      "from": "rerank",
+      "to": "answer",
+      "style": "solid",
+      "label": "top 4",
+      "id": "e8"
+    },
+    {
+      "from": "answer",
+      "to": "out",
+      "style": "solid",
+      "id": "e9"
+    }
+  ],
+  "flows": [
+    {
+      "id": "ingest",
+      "label": "Ingestion",
+      "description": "Turning a PDF into searchable chunks.",
+      "path": [
+        "pdf",
+        "extract",
+        "embed",
+        "chroma"
+      ]
+    },
+    {
+      "id": "ask",
+      "label": "Question answering",
+      "description": "From question to cited answer.",
+      "path": [
+        "question",
+        "rewrite",
+        "hybrid",
+        "rerank",
+        "answer",
+        "out"
+      ]
+    }
+  ]
+}

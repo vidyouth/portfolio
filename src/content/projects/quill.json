@@ -1,0 +1,201 @@
+{
+  "slug": "quill",
+  "order": 10,
+  "title": "Quill - Document Intelligence",
+  "tagline": "Upload PDFs, ask questions, and get grounded answers with citations - a full-stack retrieval-augmented generation app with hybrid search and reranking.",
+  "category": "Full-stack RAG",
+  "when": "Jun 2026",
+  "headline": "Full-stack RAG with hybrid search, reranking and citations",
+  "lenses": [
+    "ai-engineering",
+    "fullstack"
+  ],
+  "featured": false,
+  "draft": false,
+  "meta": {
+    "type": "Personal project - full-stack RAG application",
+    "timeline": "2026 (latest update June 2026)",
+    "team": "Solo",
+    "role": "Built the backend retrieval pipeline and the React frontend",
+    "status": "Complete - runs locally"
+  },
+  "links": {
+    "repositories": [
+      "https://github.com/vidyouth/rag-assistant"
+    ]
+  },
+  "tech": [
+    "Python",
+    "FastAPI",
+    "ChromaDB",
+    "OpenAI (text-embedding-3-small",
+    "GPT-4o-mini)",
+    "rank-bm25",
+    "PyMuPDF",
+    "React",
+    "Vite",
+    "pytest"
+  ],
+  "overview": [
+    "Quill lets you have a conversation with your documents. It retrieves the most relevant passages from uploaded PDFs and generates an answer strictly from that context, showing exactly which document and chunk each part came from, with a confidence score.",
+    "Rather than a basic 'embed and search' chatbot, the retrieval stack has four stages - query rewriting, hybrid search, reranking and grounded generation - each in its own module."
+  ],
+  "problem": [
+    "Dense vector search finds passages with similar meaning but can miss exact terms (names, codes, numbers); keyword search finds exact terms but misses paraphrases. Users also type with typos and abbreviations. The goal was retrieval that handles all of these and an answer the user can verify."
+  ],
+  "contributions": {
+    "intro": [
+      "Solo project covering the whole stack:"
+    ],
+    "items": [
+      "Backend routers for document upload/list/delete and the RAG chat endpoint, with logging middleware and CORS.",
+      "Pipeline utilities: PDF parsing and chunking, embeddings, Chroma store, hybrid search, reranker, query processor and LLM prompt builder.",
+      "React frontend: document sidebar with drag-and-drop upload, chat window and message bubbles with citations.",
+      "A retrieval test suite (cosine similarity and store behaviour)."
+    ]
+  },
+  "stack": [
+    {
+      "area": "Frontend",
+      "technology": "React + Vite",
+      "why": "Fast dev server and component model"
+    },
+    {
+      "area": "Backend",
+      "technology": "FastAPI, Pydantic",
+      "why": "Async, auto-generated API docs, type safety"
+    },
+    {
+      "area": "Vector DB",
+      "technology": "ChromaDB",
+      "why": "Local persistent vector storage (HNSW)"
+    },
+    {
+      "area": "Embeddings",
+      "technology": "OpenAI text-embedding-3-small (1536-d)",
+      "why": "Fast and inexpensive"
+    },
+    {
+      "area": "LLM",
+      "technology": "OpenAI GPT-4o-mini",
+      "why": "Good cost/quality for rewriting, reranking and answering"
+    },
+    {
+      "area": "Keyword search",
+      "technology": "rank-bm25",
+      "why": "Exact-term matching to complement dense search"
+    },
+    {
+      "area": "PDF parsing",
+      "technology": "PyMuPDF",
+      "why": "Fast, reliable text extraction"
+    }
+  ],
+  "architectureText": {
+    "intro": [
+      "Ingestion and question answering:"
+    ],
+    "steps": [
+      "Ingest: PyMuPDF extracts text, which is split into 500-character chunks with 100-character overlap so context is not lost at boundaries; chunks are embedded and stored in ChromaDB.",
+      "Rewrite: the question is corrected for typos and expanded if informal.",
+      "Hybrid search: vector similarity and BM25 scores are normalised and blended 70% / 30%; the top 12 candidates go forward.",
+      "Rerank: an LLM scores each candidate 0-10 for relevance; the score is blended with the hybrid score and the top 4 are kept.",
+      "Generate: the 4 chunks plus conversation history go into a grounded prompt; the answer cites sources by name, with document, chunk and confidence returned to the UI."
+    ]
+  },
+  "features": [
+    "Hybrid search (vector + BM25) with LLM reranking (12 -> 4)",
+    "Query rewriting for typos and informal queries",
+    "Conversation memory for follow-up questions",
+    "Per-document filtering or whole-library search",
+    "Drag-and-drop PDF upload up to 50 MB; deleting a document also removes its chunks"
+  ],
+  "challenges": [
+    {
+      "title": "Exact terms vs meaning",
+      "problem": "Dense-only retrieval missed exact identifiers and names.",
+      "fix": "Added BM25 and blended the scores, then over-retrieved and reranked to keep precision high.",
+      "lesson": "Combine recall-oriented and precision-oriented stages."
+    },
+    {
+      "title": "Hosting a local vector store",
+      "problem": "A local, disk-persisted ChromaDB does not survive restarts on platforms with ephemeral file systems.",
+      "fix": "Identified as the main change needed for hosting (move to a hosted or volume-backed vector store).",
+      "lesson": "Persistence has to live outside the container."
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Over-retrieve 12, keep 4",
+      "reasoning": "Cuts irrelevant context reaching the LLM, at the cost of one extra LLM call."
+    },
+    {
+      "decision": "Overlapping character chunks",
+      "reasoning": "Simple and avoids losing sentences at boundaries."
+    },
+    {
+      "decision": "One module per pipeline stage",
+      "reasoning": "Each stage can be tested and swapped independently."
+    }
+  ],
+  "results": {
+    "tables": [
+      {
+        "columns": [
+          "Parameter",
+          "Value"
+        ],
+        "rows": [
+          [
+            "Chunking",
+            "500 characters, 100 overlap"
+          ],
+          [
+            "Hybrid blend",
+            "70% vector / 30% BM25"
+          ],
+          [
+            "Candidates -> kept",
+            "12 -> 4"
+          ],
+          [
+            "Upload limit",
+            "50 MB per PDF"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Configuration (not yet benchmarked):",
+      "No retrieval-quality or latency benchmark has been run yet; a RAGAS-style evaluation on a labelled question set is the planned next step."
+    ]
+  },
+  "limitations": [
+    "PDF-only, character-based chunking (no structure-aware or semantic chunking, no OCR for scanned PDFs).",
+    "Blend weights and chunk sizes are not yet tuned on a labelled set.",
+    "No authentication or multi-user support; next steps include HyDE retrieval and RAGAS evaluation."
+  ],
+  "resumeBullets": [
+    "Built Quill, a full-stack RAG application (FastAPI, React/Vite, ChromaDB, OpenAI) for grounded PDF question-answering with chunk-level citations and confidence scores.",
+    "Implemented hybrid retrieval (ChromaDB vectors + BM25, 70/30 fusion) with LLM reranking (12 -> 4 candidates), query rewriting and conversation memory."
+  ],
+  "keywords": [
+    "RAG",
+    "hybrid search",
+    "BM25",
+    "vector databases",
+    "ChromaDB",
+    "embeddings",
+    "reranking",
+    "query rewriting",
+    "chunking",
+    "citations",
+    "OpenAI API",
+    "GPT-4o-mini",
+    "FastAPI",
+    "React",
+    "Vite",
+    "PyMuPDF",
+    "pytest"
+  ]
+}

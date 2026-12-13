@@ -1,4 +1,4 @@
-// Renders dist/resume/print/<lens>/index.html to dist/resume/vidyuth-<lens>.pdf
+// Renders dist/resume/print/<lens>/index.html to dist/resume/vidyuth-baraneetharan-<lens>.pdf
 // for every lens. Run after `astro build`. The print pages are self-contained
 // (inline CSS), so they are loaded straight from disk.
 import { chromium } from '@playwright/test';
@@ -21,7 +21,7 @@ try {
   const page = await browser.newPage();
   for (const lens of lenses) {
     await page.goto(pathToFileURL(join(printDir, lens, 'index.html')).href, { waitUntil: 'load' });
-    const out = join(dist, 'resume', `vidyuth-${lens}.pdf`);
+    const out = join(dist, 'resume', `vidyuth-baraneetharan-${lens}.pdf`);
     await page.pdf({ path: out, format: 'A4', printBackground: true, preferCSSPageSize: true });
     console.log(`resume: ${out}`);
   }

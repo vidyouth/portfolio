@@ -1,0 +1,248 @@
+{
+  "slug": "vuln-triage",
+  "order": 4,
+  "title": "SA-Conditioned Retrieval for Explainable Vulnerability Triage",
+  "tagline": "An LLM pipeline that flags vulnerable C/C++ functions and explains why - which weakness (CWE) and which lines - using static-analyzer warnings to steer which past examples it retrieves.",
+  "category": "Research (ML for code)",
+  "when": "Oct 2026",
+  "headline": "Static-analysis-conditioned RAG for C/C++ triage; 3,125-pair line-level dataset; honest null result (p = 1.0)",
+  "lenses": [
+    "ml-research",
+    "ai-engineering"
+  ],
+  "featured": true,
+  "draft": false,
+  "meta": {
+    "type": "Research project - ML for code / software security",
+    "timeline": "Oct 2026 (8-day research sprint)",
+    "team": "2 people (Vidyuth and Mukul)",
+    "role": "Led the project; owned the static-analysis side, the SA-to-CWE mapping, the PrimeVul-Explain dataset, prompts, the LLM client, experiment runner and evaluation",
+    "status": "Complete - six-configuration ablation run, paper written, browser demo included"
+  },
+  "links": {
+    "repositories": [
+      "https://github.com/MUTHBA/Retrieval-Augmented-Static-Analyzer-Conditioned-Vulnerability-Triage"
+    ]
+  },
+  "tech": [
+    "Python",
+    "Cppcheck",
+    "Flawfinder",
+    "UniXcoder (Hugging Face transformers)",
+    "FAISS",
+    "OpenAI GPT-4.1-mini with logprobs",
+    "PrimeVul",
+    "pytest",
+    "LaTeX"
+  ],
+  "overview": [
+    "LLM-based vulnerability detectors usually return only a verdict ('vulnerable' or 'safe'). For a security engineer that is not enough: they need to know which weakness it is and which lines are responsible, and that explanation needs to be checkable.",
+    "This project makes LLM triage explainable and gradable. Static-analysis warnings are mapped to CWE families and used to filter which similar vulnerable/patched examples the model sees before judging a function. The model answers in strict JSON (verdict, CWE, vulnerable lines, short rationale), and a new line-level ground-truth set, PrimeVul-Explain, makes it possible to score the explanation, not just the verdict."
+  ],
+  "problem": [
+    "Existing retrieval-augmented triage retrieves examples by semantic similarity alone; nothing uses the static analyzer's signal to steer retrieval. PrimeVul, the most reliable benchmark, also has no line-level labels, so explanations could not be graded. The hypothesis: a static-analysis warning carries information about the weakness family, so conditioning retrieval on it should give more relevant examples and better verdicts and localisation."
+  ],
+  "contributions": {
+    "intro": [
+      "I led the two-person sprint and owned most of the pipeline; my teammate built the embedding and FAISS index side:"
+    ],
+    "items": [
+      "Static-analysis runners for Cppcheck and Flawfinder over isolated functions, normalised to (rule, line, category), run as a ~5-hour sweep over the train and test splits.",
+      "The rule -> CWE-family mapping (mapping.yaml) and an evaluation script for coverage, selectivity and lift.",
+      "PrimeVul-Explain: line-level and CWE ground truth built from function-body diffs, with filters for whitespace-only and overly broad changes.",
+      "Strict-JSON prompts with line-number prefixes and exemplar formatting; the LLM client with retries, caching and cost logging; the experiment runner and the evaluation harness.",
+      "The six-configuration ablation design (A0-A5), statistical analysis, paper and decision/findings logs."
+    ]
+  },
+  "stack": [
+    {
+      "area": "Dataset",
+      "technology": "PrimeVul (paired vulnerable/patched functions)",
+      "why": "Leak-free and de-duplicated, unlike older benchmarks with known label noise"
+    },
+    {
+      "area": "Static analysis",
+      "technology": "Cppcheck (primary) + Flawfinder",
+      "why": "Flawfinder is lexical, so it fires on isolated functions without headers and emits CWE IDs natively as a cross-check"
+    },
+    {
+      "area": "Code embeddings",
+      "technology": "UniXcoder-base (Hugging Face)",
+      "why": "Established code model used in prior vulnerability work"
+    },
+    {
+      "area": "Vector search",
+      "technology": "FAISS flat (exact) index",
+      "why": "Exact search so approximate-search recall does not confound the ablation"
+    },
+    {
+      "area": "LLM",
+      "technology": "GPT-4.1-mini with logprobs, structured outputs",
+      "why": "Logprobs give a continuous P('Yes') needed for VD-S; strict JSON gives near-zero parse failures"
+    },
+    {
+      "area": "Ground truth",
+      "technology": "difflib SequenceMatcher on function bodies",
+      "why": "File-level commit line numbers do not align with extracted functions"
+    },
+    {
+      "area": "Statistics",
+      "technology": "Bootstrap CIs (1,000 resamples), McNemar's exact test",
+      "why": "Paired comparisons on the same examples"
+    }
+  ],
+  "architectureText": {
+    "intro": [
+      "The full system (configuration A4) shows the warning to the model and conditions retrieval on it:"
+    ],
+    "steps": [
+      "An isolated C/C++ function is wrapped in a minimal stub and analysed by Cppcheck and Flawfinder.",
+      "Warnings are normalised and mapped to CWE families.",
+      "The function is embedded with UniXcoder; retrieval searches the FAISS index, restricted to exemplars from the mapped CWE families (with a soft-boost fallback), and a leakage guard excludes same-commit or near-duplicate items.",
+      "The prompt contains instructions, a few exemplars (vulnerable function + unified diff, capped at 40 lines) and the target function with line numbers.",
+      "The model returns {verdict, cwe, cwe_alt, lines, rationale}; P('Yes') from logprobs is the score. Every run records the git SHA, config hash, model and timestamp.",
+      "Six configurations isolate each idea: A0 zero-shot, A1 SA only, A2 unconditioned retrieval, A3 conditioned with the warning hidden, A4 full system, A5 SA shown + unconditioned retrieval. A4 vs A5 is the critical comparison."
+    ]
+  },
+  "features": [
+    "Six-configuration ablation, fully reproducible from raw data with fixed seeds",
+    "Every table and figure in the paper is generated from results files - no hand-typed numbers",
+    "Resumable runs: already-processed pairs are skipped, so an interrupted run never re-bills completed calls",
+    "A browser demo: paste or upload C/C++ code and every function is triaged by the A4 pipeline"
+  ],
+  "challenges": [
+    {
+      "title": "Lift computed on the wrong denominator",
+      "problem": "The mapping's lift looked off.",
+      "fix": "Found it was computed against the paired vulnerable pool, not the full training population; recomputed and logged the correction.",
+      "lesson": "The denominator defines the claim."
+    },
+    {
+      "title": "Static-analysis coverage ceiling",
+      "problem": "Mapping coverage reached 0.380 against a 0.7 target.",
+      "fix": "Traced it to a structural limit - the tools are blind to roughly a third of CWE families on isolated functions - and reported it as a finding instead of over-fitting the mapping.",
+      "lesson": "Report tensions honestly rather than tuning them away."
+    },
+    {
+      "title": "An AI assistant reported a false repository state",
+      "problem": "A coding assistant confidently claimed a 'revert loop' in the repo.",
+      "fix": "Used git log, diffs and live runs to prove it never happened; made 'verification artefacts, not summaries' a standing rule.",
+      "lesson": "Trust evidence, not confident summaries."
+    },
+    {
+      "title": "A confounded stratified result",
+      "problem": "Results split by 'did static analysis fire?' showed a big gap that looked like a conditioning effect.",
+      "fix": "Showed the same gap appears in configurations that cannot use the signal at all (A0, A1, A2), so it reflects function difficulty, and reported it as a methodological hazard.",
+      "lesson": "Check whether a stratification variable is tied to difficulty."
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "CWE families, not raw CWE IDs",
+      "reasoning": "Raw IDs are too sparse to filter on; families trade selectivity for coverage."
+    },
+    {
+      "decision": "Function-body diffs for ground truth",
+      "reasoning": "Reproducible and aligned with the extracted functions."
+    },
+    {
+      "decision": "Line accuracy at +/-0 and +/-2 lines",
+      "reasoning": "Diff attribution has off-by-one noise; both are reported."
+    },
+    {
+      "decision": "n = 100 pairs instead of all 3,125",
+      "reasoning": "Fixed API budget; the loss of statistical power is documented in the threats-to-validity section."
+    },
+    {
+      "decision": "Paper framed to survive a null result",
+      "reasoning": "PrimeVul-Explain and the methodology stand on their own."
+    }
+  ],
+  "results": {
+    "tables": [
+      {
+        "columns": [
+          "Config",
+          "Accuracy",
+          "Precision",
+          "F1",
+          "VD-S",
+          "Pair-correct"
+        ],
+        "rows": [
+          [
+            "A0 zero-shot",
+            "0.515",
+            "0.538",
+            "0.302",
+            "0.990",
+            "0.090"
+          ],
+          [
+            "A2 unconditioned retrieval",
+            "0.550",
+            "0.679",
+            "0.297",
+            "0.990",
+            "0.140"
+          ],
+          [
+            "A4 full system",
+            "0.565",
+            "0.676",
+            "0.365",
+            "0.950",
+            "0.150"
+          ],
+          [
+            "A5 SA + unconditioned retrieval",
+            "0.570",
+            "0.684",
+            "0.377",
+            "0.950",
+            "0.170"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Headline numbers (n = 100 pairs, 200 predictions per configuration, seed 42):",
+      "PrimeVul-Explain: 3,125 retained pairs out of 4,354. Mapping: coverage 0.380, selectivity 0.107, lift 3.56 (feasibility gate passed).",
+      "Critical ablation A4 vs A5: bootstrap confidence intervals overlap on every metric and McNemar's exact test gives p = 1.000. Conditioning changes which exemplars are retrieved but does not measurably improve classification - reported as a null result."
+    ]
+  },
+  "limitations": [
+    "n = 100 limits statistical power; a single primary LLM; possible training-data contamination (public commits).",
+    "Isolated functions lower static-analysis fire rates compared with whole-project analysis.",
+    "76.8% of exemplars hit the 40-line cap, an information-loss confound.",
+    "Next: larger sample, a second model, finer CWE families and more manual validation."
+  ],
+  "resumeBullets": [
+    "Led a 2-person research sprint on static-analyzer-conditioned, retrieval-augmented LLM vulnerability triage for C/C++ on PrimeVul, designing a six-configuration ablation to isolate the value of conditioning.",
+    "Built PrimeVul-Explain, a line-level and CWE-level ground-truth set (3,125 pairs) from function-body diffs, enabling evaluation of explanation correctness rather than verdicts alone.",
+    "Designed a Cppcheck/Flawfinder -> CWE-family mapping (lift 3.56) and FAISS/UniXcoder conditioned retrieval feeding strict-JSON GPT-4.1-mini prompts with logprob scoring.",
+    "Ran bootstrap CIs and McNemar tests and reported a null result (p = 1.0) plus a confounded-stratification hazard instead of overclaiming."
+  ],
+  "keywords": [
+    "Vulnerability detection",
+    "static analysis",
+    "Cppcheck",
+    "Flawfinder",
+    "CWE taxonomy",
+    "retrieval-augmented generation",
+    "FAISS",
+    "UniXcoder",
+    "code embeddings",
+    "GPT-4.1-mini",
+    "structured outputs",
+    "logprobs",
+    "dataset construction",
+    "ablation study",
+    "bootstrap confidence intervals",
+    "McNemar's test",
+    "reproducibility",
+    "explainability",
+    "ML for code",
+    "LaTeX"
+  ]
+}

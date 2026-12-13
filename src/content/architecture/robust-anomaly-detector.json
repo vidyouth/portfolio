@@ -1,0 +1,109 @@
+{
+  "project": "robust-anomaly-detector",
+  "summary": "Planned: classical machine-vision preprocessing in front of PatchCore-style deep patch features and adaptive thresholding.",
+  "direction": "TB",
+  "diagram": "/diagrams/robust-anomaly-detector.png",
+  "groups": [],
+  "nodes": [
+    {
+      "id": "img",
+      "label": "Product image",
+      "kind": "input",
+      "description": "Industrial product images.",
+      "sublabel": "MVTec AD",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "pre",
+      "label": "Classical preprocessing",
+      "kind": "process",
+      "description": "Contrast and noise normalisation.",
+      "sublabel": "CLAHE + denoise",
+      "status": "planned",
+      "details": [],
+      "tech": [
+        "OpenCV",
+        "scikit-image"
+      ]
+    },
+    {
+      "id": "feat",
+      "label": "Patch features",
+      "kind": "process",
+      "description": "Patch features from a frozen pretrained CNN.",
+      "status": "planned",
+      "details": [],
+      "tech": [
+        "timm",
+        "PyTorch"
+      ]
+    },
+    {
+      "id": "bank",
+      "label": "Memory bank",
+      "kind": "store",
+      "description": "Normal patches with coreset subsampling.",
+      "sublabel": "coreset",
+      "status": "planned",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "knn",
+      "label": "kNN anomaly score",
+      "kind": "process",
+      "description": "Nearest-neighbour distance of each test patch to the memory bank.",
+      "status": "planned",
+      "details": [],
+      "tech": [
+        "scikit-learn",
+        "FAISS (optional)"
+      ]
+    },
+    {
+      "id": "mask",
+      "label": "Adaptive threshold → defect mask",
+      "kind": "output",
+      "description": "Turns patch scores into a defect mask.",
+      "status": "planned",
+      "details": [],
+      "tech": [
+        "Gradio demo"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "img",
+      "to": "pre",
+      "style": "solid",
+      "id": "e1"
+    },
+    {
+      "from": "pre",
+      "to": "feat",
+      "style": "solid",
+      "id": "e2"
+    },
+    {
+      "from": "feat",
+      "to": "knn",
+      "style": "solid",
+      "id": "e3"
+    },
+    {
+      "from": "bank",
+      "to": "knn",
+      "style": "solid",
+      "id": "e4"
+    },
+    {
+      "from": "knn",
+      "to": "mask",
+      "style": "solid",
+      "id": "e5"
+    }
+  ],
+  "flows": []
+}

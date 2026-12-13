@@ -1,0 +1,232 @@
+{
+  "slug": "floorplan-rlvr",
+  "order": 3,
+  "title": "Verifier-Grounded RLVR for Vector Floor-Plan Generation",
+  "tagline": "A small LLM that writes floor plans as JSON polygons, scored by deterministic building-code verifiers inside a feasibility-first reward for reinforcement learning.",
+  "category": "Research (LLM + RL)",
+  "when": "Aug-Sep 2026",
+  "headline": "Verifier-grounded reward for LLM floor plans; QLoRA SFT on a 6 GB GPU; 13,485 plans converted",
+  "lenses": [
+    "ml-research",
+    "ai-engineering"
+  ],
+  "featured": true,
+  "draft": false,
+  "meta": {
+    "type": "Research project - LLM post-training (RLVR)",
+    "timeline": "Aug 2026 - Sep 2026",
+    "team": "Solo build",
+    "role": "Designed and built everything: verifier bank, dataset conversion, reward function, QLoRA fine-tuning and diagnostics",
+    "status": "Verifiers, data pipeline, reward and SFT complete; GRPO training is the next stage"
+  },
+  "links": {
+    "repositories": [
+      "https://github.com/vidyouth/Verifier-Grounded-RLVR-for-Vector-Floor-Plan-Generation"
+    ]
+  },
+  "tech": [
+    "Python",
+    "PyTorch 2.6",
+    "Hugging Face transformers",
+    "PEFT",
+    "bitsandbytes (QLoRA)",
+    "Shapely",
+    "pytest",
+    "Qwen2.5-1.5B-Instruct",
+    "WSL2 + RTX 4050 (6 GB)"
+  ],
+  "overview": [
+    "Generative floor-plan models usually optimise proxies such as area, overlap or connectivity; nothing guarantees that a plan meets building rules. This project trains a language model to produce floor plans as structured JSON (room polygons, doors, windows) and plans to improve it with reinforcement learning from verifiable rewards (RLVR), where the reward comes from deterministic code that checks building-code style clauses.",
+    "The research question is not 'can we generate compliant plans' but 'can a fast deterministic verifier be trusted as an RL reward?' - does it agree with an independent checker, and can the model learn to game it?"
+  ],
+  "problem": [
+    "Reinforcement learning is only as good as its reward. If a verifier has blind spots, the policy will find them (reward hacking). So the verifiers themselves had to be built and tested like production code before they could be used for training.",
+    "Scope was locked to single-floor residential plans with 5-8 rooms and three clause families: minimum corridor clear width, minimum door clear width and maximum egress travel distance. The threshold values are placeholders, not a real jurisdiction, and are labelled that way everywhere."
+  ],
+  "contributions": {
+    "intro": [
+      "Solo project; I built every component and kept a dated decision, findings and limitations log throughout:"
+    ],
+    "items": [
+      "A bank of pure-function verifiers (geometry gate, topology, corridor, door, egress) that return the clause, measured value, threshold, margin and pass/fail, each with canonical, near-threshold and mutation-based adversarial tests.",
+      "A ResPlan -> project-schema conversion pipeline: scale normalisation, host-wall reconstruction, gap closing, overlap repair, de-duplication and a cluster-level train/val/test split.",
+      "The feasibility-first reward function, with a proof that the worst compliant plan always outranks the best violating plan.",
+      "QLoRA supervised fine-tuning of Qwen2.5-1.5B-Instruct on a 6 GB laptop GPU, including sequence-length calibration and a checkpoint-resume fix.",
+      "Evaluation harness for JSON validity and a reward-variance diagnostic run before starting GRPO."
+    ]
+  },
+  "stack": [
+    {
+      "area": "Geometry",
+      "technology": "Shapely 2.1",
+      "why": "Robust polygon validity, intersections and coverage; avoids hand-rolled edge cases (collinear, shared-edge, concave)"
+    },
+    {
+      "area": "Graph search",
+      "technology": "Dijkstra (heapq), union-find, visibility graph",
+      "why": "Egress travel distance over a waypoint graph of room vertices and door midpoints"
+    },
+    {
+      "area": "Base model",
+      "technology": "Qwen2.5-1.5B-Instruct",
+      "why": "Fits a 6 GB GPU, strong structured output, 32k context; 7-8B models would not fit"
+    },
+    {
+      "area": "Fine-tuning",
+      "technology": "QLoRA (4-bit NF4, LoRA r=16, alpha=32) via PEFT + bitsandbytes",
+      "why": "About 18M trainable parameters (~1.1%), paged 8-bit AdamW, gradient checkpointing"
+    },
+    {
+      "area": "Training loop",
+      "technology": "transformers Trainer + custom collator",
+      "why": "Stable native checkpoint/resume instead of a fast-changing higher-level API"
+    },
+    {
+      "area": "RL algorithm",
+      "technology": "GRPO (planned)",
+      "why": "Group-relative advantage with KL regularisation to the SFT reference policy"
+    },
+    {
+      "area": "Data",
+      "technology": "ResPlan (17,000 vector plans, CC BY 4.0)",
+      "why": "Switched from RPLAN when access could not be resolved in time - documented as a deviation"
+    }
+  ],
+  "architectureText": {
+    "intro": [
+      "The verifier bank runs in stages; a plan that fails the hard gate never reaches the clause checks."
+    ],
+    "steps": [
+      "Prompt = boundary, entrance, room types and target areas. Completion = room polygons and openings as JSON; metadata and relations are rebuilt deterministically instead of generated.",
+      "Geometry gate: simple, non-overlapping polygons and valid openings. Topology: every room must reach the entrance.",
+      "Clause checks: corridor clear width via inward-normal chords (10 samples per edge); door clear width; egress distance via Dijkstra over a visibility-filtered waypoint graph, taking the worst-case vertex.",
+      "Reward: margin m = (measured - threshold) / threshold. R = -1 if the gate fails; otherwise R = M x (all clauses pass) + weighted clause score - lambda x violation severity + beta x compactness quality. With M = 2.0 the worst compliant plan scores 3.0 and the best violating plan 0.767.",
+      "Training: SFT teaches the JSON 'dialect'; GRPO is then meant to push the policy towards compliance using the verifier reward."
+    ]
+  },
+  "features": [],
+  "challenges": [
+    {
+      "title": "Token budget estimate was badly wrong",
+      "problem": "The plan assumed a prose-style 2.8 characters per token; at 3,072 tokens, 88.55% of training examples would have been cut off (the estimate said 8-9%).",
+      "fix": "Measured on the real tokenizer (coordinate JSON is ~1.6-1.7 chars/token) and swept 3,072-6,144 tokens. Chose 5,632, keeping 95.05% of examples, because 6,144 jumped to 562 s/step versus 259 s/step.",
+      "lesson": "Never trust heuristics for structured data; measure on the real tokenizer and look at the tail."
+    },
+    {
+      "title": "Checkpoint resume crashed on PyTorch 2.6",
+      "problem": "weights_only=True broke loading the trainer's RNG state, and the first 'fix' printed RESUMING and still crashed.",
+      "fix": "Replayed the unpickling errors one by one to find the 4 needed globals and registered them with add_safe_globals() instead of downgrading libraries; proved it with a real kill-and-restart.",
+      "lesson": "Verify fixes with the actual failure scenario, not a log line."
+    },
+    {
+      "title": "Near-duplicate leakage in the dataset's own split",
+      "problem": "The canonical split had 154 test plans with near-duplicates in train.",
+      "fix": "Built IoU >= 0.90 clustering and split by whole clusters (12,757 clusters).",
+      "lesson": "Check a published split before trusting it."
+    },
+    {
+      "title": "Zero reward variance before GRPO",
+      "problem": "A diagnostic on 40 fresh samples gave every output R = -1 exactly (25 truncated, 15 geometry-invalid), so GRPO advantages would be zero.",
+      "fix": "Caught before spending GPU time; next steps are a compact coordinate format, a graded reward inside the gate-fail region and a schema validator.",
+      "lesson": "Check that the reward has signal before training on it."
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Feasibility-first reward, not a weighted sum",
+      "reasoning": "An attractive plan that breaks a rule can never outrank a compliant one (proved algebraically)."
+    },
+    {
+      "decision": "Unverifiable output counts as failure",
+      "reasoning": "ERROR = FAIL with margin -1, so the policy is pushed away from plans the verifier cannot check."
+    },
+    {
+      "decision": "Worst-case margin per clause",
+      "reasoning": "Every door must comply, not the average door."
+    },
+    {
+      "decision": "Corridor clause reported as vacuous, not patched",
+      "reasoning": "ResPlan has no corridor room type and synthesis produced a wall-gap web, so the result was logged as a finding."
+    },
+    {
+      "decision": "Greedy decoding for evaluation",
+      "reasoning": "Reproducible numbers."
+    }
+  ],
+  "results": {
+    "tables": [
+      {
+        "columns": [
+          "Measure",
+          "Result"
+        ],
+        "rows": [
+          [
+            "Dataset conversion",
+            "13,485 of 17,000 plans converted, 100% pass the geometry gate"
+          ],
+          [
+            "Split",
+            "10,788 / 1,349 / 1,348 plans (train / val / test), 12,757 clusters"
+          ],
+          [
+            "Verifier + reward tests",
+            "69 tests passing (59 verifier, 10 reward) at the reward milestone"
+          ],
+          [
+            "SFT run",
+            "1,920 / 1,920 steps, final eval loss 0.2035, ~5 days on a laptop GPU"
+          ],
+          [
+            "JSON validity (300-plan val sample)",
+            "47.0% valid; 158 of 159 failures were truncation, not malformed JSON"
+          ],
+          [
+            "Geometry gate on valid outputs",
+            "0 of 141 pass"
+          ],
+          [
+            "Reward-variance diagnostic",
+            "40 / 40 samples scored exactly -1 (zero variance)"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "The honest outcome so far is a well-tested verifier and reward pipeline plus a clear diagnosis of why the SFT model is not yet ready for GRPO - not a claim that the model produces compliant plans."
+    ]
+  },
+  "limitations": [
+    "Thresholds are a placeholder code, not a real jurisdiction; results are not evidence of real-world compliance.",
+    "The corridor clause is effectively vacuous on ResPlan, leaving two live clauses.",
+    "Host walls and doors are reconstructed; egress uses straight-segment approximations in concave rooms.",
+    "Next: compact coordinate encoding, schema validator, graded reward in the gate-fail region, GRPO run and baseline comparisons."
+  ],
+  "resumeBullets": [
+    "Built a deterministic building-clause verifier bank (Shapely, Dijkstra egress graph, per-edge chord corridor measurement) with unit, near-threshold and mutation tests, designed as an RL reward for JSON floor-plan generation.",
+    "Engineered a ResPlan -> schema pipeline converting 13,485 of 17,000 plans (100% geometry-gate pass) with a cluster-level de-duplicated split preventing train/test leakage.",
+    "Fine-tuned Qwen2.5-1.5B with 4-bit QLoRA (1,920 steps, eval loss 0.2035) on a 6 GB GPU; calibrated sequence length on the real tokenizer and fixed a PyTorch 2.6 checkpoint-resume crash.",
+    "Designed a feasibility-first GRPO reward with provable compliance dominance and diagnosed zero-variance rewards and truncation failures before spending GPU time."
+  ],
+  "keywords": [
+    "RLVR",
+    "GRPO",
+    "reward design",
+    "reward hacking",
+    "LLM post-training",
+    "QLoRA",
+    "PEFT",
+    "bitsandbytes",
+    "Qwen2.5",
+    "PyTorch",
+    "Hugging Face transformers",
+    "structured JSON generation",
+    "computational geometry",
+    "Shapely",
+    "Dijkstra",
+    "data de-duplication",
+    "reproducibility",
+    "pytest",
+    "research methodology"
+  ]
+}

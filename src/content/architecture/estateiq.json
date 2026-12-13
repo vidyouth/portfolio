@@ -1,0 +1,110 @@
+{
+  "project": "estateiq",
+  "summary": "Everything runs in the browser: one HTML file, demo data and a rule-based price estimator.",
+  "direction": "LR",
+  "diagram": "/diagrams/estateiq.png",
+  "groups": [],
+  "nodes": [
+    {
+      "id": "user",
+      "label": "Visitor / buyer / seller / admin",
+      "kind": "input",
+      "description": "Four roles, with member features behind a demo login.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "spa",
+      "label": "Single-page app",
+      "kind": "process",
+      "description": "A single index.html holds all pages; JavaScript shows one at a time.",
+      "sublabel": "HTML, CSS, vanilla JS",
+      "details": [],
+      "tech": [
+        "HTML5",
+        "CSS3",
+        "JavaScript"
+      ]
+    },
+    {
+      "id": "listings",
+      "label": "Listings + filters",
+      "kind": "output",
+      "description": "Chennai property listings from demo data in app.js.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "price",
+      "label": "Price estimator",
+      "kind": "output",
+      "description": "Base rate per sq ft x area x location multiplier x type, room, age, floor and amenity factors; range ±8%.",
+      "sublabel": "rule-based factors",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "chat",
+      "label": "Buyer-seller chat",
+      "kind": "output",
+      "description": "Messaging between buyers and sellers.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "feedback",
+      "label": "Feedback",
+      "kind": "output",
+      "description": "Visitor feedback form.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "dash",
+      "label": "Role dashboards",
+      "kind": "output",
+      "description": "Separate dashboards per role.",
+      "details": [],
+      "tech": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "user",
+      "to": "spa",
+      "style": "solid",
+      "id": "e1"
+    },
+    {
+      "from": "spa",
+      "to": "listings",
+      "style": "solid",
+      "id": "e2"
+    },
+    {
+      "from": "spa",
+      "to": "price",
+      "style": "solid",
+      "id": "e3"
+    },
+    {
+      "from": "spa",
+      "to": "chat",
+      "style": "solid",
+      "id": "e4"
+    },
+    {
+      "from": "spa",
+      "to": "feedback",
+      "style": "solid",
+      "id": "e5"
+    },
+    {
+      "from": "spa",
+      "to": "dash",
+      "style": "solid",
+      "id": "e6"
+    }
+  ],
+  "flows": []
+}

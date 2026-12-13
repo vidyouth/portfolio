@@ -2,33 +2,18 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { LENSES } from './lib/lens';
+import { architectureSchema, projectSchema } from './lib/schemas';
 
-const lens = z.enum(LENSES);
-const links = z
-  .object({
-    code: z.url().optional(),
-    demo: z.url().optional(),
-    paper: z.url().optional(),
-    video: z.url().optional(),
-  })
-  .default({});
-
-/** One MDX file per project: frontmatter for cards, body for the case study. */
+/** One JSON file per project, imported from the write-ups by scripts/import-project-docs.py. */
 const projects = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/projects' }),
-  schema: z.object({
-    title: z.string(),
-    summary: z.string().max(200),
-    lenses: z.array(lens).min(1),
-    tags: z.array(z.string()).default([]),
-    year: z.number().int(),
-    order: z.number().int().optional(),
-    links,
-    // Drafts build in dev but never ship until you set draft: false.
-    draft: z.boolean().default(true),
-    // Keep work under review private: hides details and links.
-    underReview: z.boolean().default(false),
-  }),
+  loader: glob({ pattern: '*.json', base: './src/content/projects' }),
+  schema: projectSchema,
+});
+
+/** One hand-authored architecture graph per project (same slug as the project). */
+const architecture = defineCollection({
+  loader: glob({ pattern: '*.json', base: './src/content/architecture' }),
+  schema: architectureSchema,
 });
 
 const papers = defineCollection({
@@ -40,11 +25,12 @@ const papers = defineCollection({
     year: z.number().int(),
     status: z.enum(['published', 'accepted', 'under-review', 'preprint', 'in-progress']),
     abstract: z.string().optional(),
-    lenses: z.array(lens).default(['ml-research']),
-    links,
+    project: z.string().optional(),
+    lenses: z.array(z.enum(LENSES)).default(['ml-research']),
+    links: z.object({ paper: z.url().optional(), code: z.url().optional() }).default({}),
     bibtex: z.string().optional(),
     draft: z.boolean().default(true),
   }),
 });
 
-export const collections = { projects, papers };
+export const collections = { projects, architecture, papers };

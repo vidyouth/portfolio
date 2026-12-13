@@ -1,0 +1,215 @@
+{
+  "slug": "rectifyclip",
+  "order": 5,
+  "title": "RectifyCLIP",
+  "tagline": "A controlled study of whether classical perspective rectification restores the zero-shot accuracy that frozen CLIP-family models lose when building photos are taken at an angle.",
+  "category": "Research (vision)",
+  "when": "Oct 2026",
+  "headline": "Tilt robustness of frozen CLIP/SigLIP; 46,934-row grid; augmentation beats rectification",
+  "lenses": [
+    "ml-research"
+  ],
+  "featured": true,
+  "draft": false,
+  "meta": {
+    "type": "Research project - computer vision (course BCSE417L Machine Vision, VIT)",
+    "timeline": "Oct 2026",
+    "team": "Solo",
+    "role": "Designed and ran every experiment, wrote the analysis, experiment logs and paper draft",
+    "status": "Complete - seven experiment versions, reproducible end to end on CPU"
+  },
+  "links": {
+    "repositories": [
+      "https://github.com/vidyouth/RectifyCLIP"
+    ]
+  },
+  "tech": [
+    "Python",
+    "PyTorch (CPU)",
+    "OpenCLIP",
+    "OpenCV",
+    "scikit-learn",
+    "NumPy",
+    "pandas",
+    "matplotlib"
+  ],
+  "overview": [
+    "Vision-language models like CLIP are often used 'frozen' for built-environment tasks such as recognising architectural style or facade materials. Real photos of buildings are rarely taken straight-on, yet the effect of camera tilt on these models had not been tested directly.",
+    "RectifyCLIP isolates one variable: perspective distortion, with and without classical (OpenCV homography) rectification, on frozen models. It is deliberately an empirical study, not a new method, and it reports mixed and negative results as carefully as positive ones."
+  ],
+  "problem": [
+    "Prior work on facade classification mentions camera angle as a source of error but never measures it, and standard robustness benchmarks do not include projective tilt. The question: if you know the exact tilt and undo it, how much of the lost accuracy comes back - and is undoing it better than simply training on tilted images?"
+  ],
+  "contributions": {
+    "intro": [
+      "Solo project, built and documented day by day:"
+    ],
+    "items": [
+      "A seeded camera-rotation tilt module (byte-identical reproducibility via hashed per-image seeds).",
+      "An oracle rectifier (inverse homography, mean-fill borders) plus wrong-homography and noisy-oracle control experiments.",
+      "Cached-feature zero-shot classifiers (single prompt and 8-template ensemble), leakage-free linear probes and augmentation-trained probes across four backbones.",
+      "Statistics: recovery %, McNemar's exact test, bootstrap confidence intervals, feature-similarity and tilt-detection probes.",
+      "A classical blind tilt estimator (line detection + RANSAC vanishing point) tested against a pre-registered pass/fail gate."
+    ]
+  },
+  "stack": [
+    {
+      "area": "Models",
+      "technology": "CLIP ViT-B/32, ViT-B/16, ViT-L/14, SigLIP ViT-B/16 (OpenCLIP), all frozen",
+      "why": "Start with a cheap, well-known model, then test whether findings hold on stronger ones"
+    },
+    {
+      "area": "Geometry",
+      "technology": "OpenCV warpPerspective; H = K R(theta) K^-1",
+      "why": "Tilt expressed as a physical camera rotation in degrees, not arbitrary corner offsets"
+    },
+    {
+      "area": "Classifiers",
+      "technology": "Zero-shot heads, scikit-learn logistic-regression probes (stratified 5-fold CV)",
+      "why": "Separates what the visual features know from prompt weakness"
+    },
+    {
+      "area": "Statistics",
+      "technology": "Bootstrap 95% CIs (1,000 resamples), McNemar exact paired test",
+      "why": "Paired comparisons on the same images"
+    },
+    {
+      "area": "Data",
+      "technology": "MonuMAI: 1,514 images, 4 styles",
+      "why": "Hispanic-Muslim 327, Gothic 359, Renaissance 312, Baroque 516"
+    }
+  ],
+  "architectureText": {
+    "intro": [
+      "Every image is evaluated clean, tilted and rectified, so each comparison is paired."
+    ],
+    "steps": [
+      "Tilt: a seeded random camera rotation (theta in {5, 10, 15, 25, 35} degrees, random axis) produces a homography that warps the clean image.",
+      "Rectify: apply the exact inverse homography (the 'oracle' - an upper bound), filling borders with the mean colour so no artificial black frame appears.",
+      "Controls: rectify with a different image's homography, or with a noisy one, to prove any gain is geometric.",
+      "Encode with a frozen backbone, cache features, and classify with zero-shot prompts or linear probes.",
+      "Compare with McNemar tests and bootstrap CIs; recovery % = (rectified - tilted) / (clean - tilted), only interpreted when the denominator is large enough."
+    ]
+  },
+  "features": [],
+  "challenges": [
+    {
+      "title": "Every image was tilted the same way",
+      "problem": "An audit of saved homographies showed 100% of tilts in one direction.",
+      "fix": "Root cause: one config-level seed was passed to every call. Switched to per-image hashed seeds (direction share became ~0.48-0.51) and withdrew the first results grid.",
+      "lesson": "Audit saved artefacts, not just final metrics."
+    },
+    {
+      "title": "Prompt sensitivity",
+      "problem": "A bare '{}' prompt gave 36.8% accuracy and 0% on one class.",
+      "fix": "Used 'a photo of {} architecture' and added an 8-template ensemble as an ablation.",
+      "lesson": "Zero-shot results depend heavily on the prompt; test it explicitly."
+    },
+    {
+      "title": "Faculty review: 'too simple'",
+      "problem": "The first version used a single direction, one model and weak metrics.",
+      "fix": "Rebuilt with camera-rotation tilt, random axes, CIs, controls, probes and four backbones across versions v2-v7.",
+      "lesson": "Treat criticism as a list of experiments to run."
+    },
+    {
+      "title": "Blind tilt estimator failed its gate",
+      "problem": "Correlation 0.346 passed, but mean error was 30 degrees (gate: under 20).",
+      "fix": "Followed the pre-registered rule and stopped instead of testing on real photos; reported the failure.",
+      "lesson": "Pre-registering pass/fail criteria keeps you honest."
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Oracle rectification as an upper bound",
+      "reasoning": "If perfect rectification does not help, no estimator can."
+    },
+    {
+      "decision": "Mean-fill borders",
+      "reasoning": "Black borders add an artefact absent from clean images; cropping makes size correlate with severity."
+    },
+    {
+      "decision": "Frozen models only",
+      "reasoning": "Isolates the effect of geometry from training."
+    },
+    {
+      "decision": "Final-stage analyses fixed before running",
+      "reasoning": "Prevents choosing the analysis after seeing the result."
+    }
+  ],
+  "results": {
+    "tables": [
+      {
+        "columns": [
+          "Finding",
+          "Result"
+        ],
+        "rows": [
+          [
+            "Clean accuracy",
+            "0.614; probes reach 0.861-0.878 across backbones (16-24 points above zero-shot)"
+          ],
+          [
+            "Mild tilt (5 deg)",
+            "Tilted 0.584 -> rectified 0.606 (McNemar p = 0.0001, recovery 73.5%)"
+          ],
+          [
+            "Severe tilt (25-35 deg)",
+            "No benefit (p = 0.20 and 0.54); at 35 deg tilted 0.489 vs rectified 0.485"
+          ],
+          [
+            "Wrong-homography control",
+            "No gain, so the benefit is genuinely geometric"
+          ],
+          [
+            "Prompt ensemble and stronger models",
+            "Across 9 model x angle comparisons, rectification was never significantly better and 3 times significantly worse"
+          ],
+          [
+            "Rectify vs augment (35 deg)",
+            "Training probes on tilted images beat exact rectification by +0.055 to +0.090"
+          ],
+          [
+            "Tilt detectability",
+            "A probe still flags 99.2-99.5% of rectified images as distorted"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Key measured results (CLIP ViT-B/32 single prompt unless stated):",
+      "Practical conclusion: for frozen CLIP-family models, augmenting with tilted images is a better remedy than rectifying them, and rectification's small gains at mild tilt do not survive prompt ensembles or stronger backbones.",
+      "Accuracy and agreement with clean predictions versus camera tilt (CLIP ViT-B/32, 95% bootstrap CIs)."
+    ]
+  },
+  "limitations": [
+    "Synthetic tilt applied to already-frontal photos with an assumed focal length.",
+    "Oracle rectification only; one dataset and one task; the stronger-model study used one replicate and three angles.",
+    "Next: real tilted photos with a working blind rectifier, a second dataset, and learned invariance."
+  ],
+  "resumeBullets": [
+    "Led a solo study of perspective robustness in frozen CLIP/SigLIP models (4 backbones) on 1,514 MonuMAI facades with a 46,934-row tilt grid, bootstrap CIs and McNemar tests (PyTorch, OpenCLIP, OpenCV).",
+    "Built a seeded camera-rotation homography and oracle-rectification pipeline with wrong/noisy-homography controls; showed the 5-degree gain is geometric (0.584 -> 0.606, p = 0.0001) but not robust to prompt ensembles.",
+    "Found linear probes beat zero-shot by 16-24 points and tilt-augmented training beat exact rectification by +0.055 to +0.090 at 35 degrees.",
+    "Audited saved homographies, caught a one-direction seed bug and withdrew invalid results; documented all seven experiment versions in day-by-day logs."
+  ],
+  "keywords": [
+    "Computer vision",
+    "CLIP",
+    "SigLIP",
+    "vision-language models",
+    "zero-shot classification",
+    "robustness evaluation",
+    "homography",
+    "perspective rectification",
+    "OpenCV",
+    "PyTorch",
+    "OpenCLIP",
+    "linear probing",
+    "data augmentation",
+    "McNemar's test",
+    "bootstrap CI",
+    "controlled experiments",
+    "reproducibility",
+    "scientific writing"
+  ]
+}

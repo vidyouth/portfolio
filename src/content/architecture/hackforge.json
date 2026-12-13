@@ -1,0 +1,221 @@
+{
+  "project": "hackforge",
+  "summary": "Each phase is a slash command; hooks watch every tool call the agents make, turning Claude Code into a gated build pipeline.",
+  "direction": "TB",
+  "diagram": "/diagrams/hackforge.png",
+  "groups": [
+    {
+      "id": "pipeline",
+      "label": "Gated pipeline",
+      "description": "Kickoff to verified demo."
+    },
+    {
+      "id": "hooks",
+      "label": "Hooks that enforce the rules",
+      "description": "Run on every tool call."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "kickoff",
+      "label": "/kickoff",
+      "kind": "process",
+      "description": "Sets up a project from templates: MCP config, settings and the quality gate.",
+      "group": "pipeline",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "research",
+      "label": "/research",
+      "kind": "process",
+      "description": "Produces an approved research document.",
+      "group": "pipeline",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "architect",
+      "label": "/architect",
+      "kind": "process",
+      "description": "Produces an approved architecture document.",
+      "group": "pipeline",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "uidesign",
+      "label": "/ui-design",
+      "kind": "process",
+      "description": "Produces the UI design brief.",
+      "group": "pipeline",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "plantasks",
+      "label": "/plan-tasks",
+      "kind": "process",
+      "description": "Writes TODO.md with lanes, dependencies, estimates and acceptance criteria.",
+      "group": "pipeline",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "build",
+      "label": "/build",
+      "kind": "model",
+      "description": "Dispatches lane subagents (at most two in parallel) and commits per task.",
+      "sublabel": "lane subagents",
+      "group": "pipeline",
+      "details": [
+        "Verifies each task's acceptance criteria before committing.",
+        "/night-shift arms an autonomous run on a separate branch with a morning report."
+      ],
+      "tech": [
+        "Claude Code subagents"
+      ]
+    },
+    {
+      "id": "verify",
+      "label": "/verify",
+      "kind": "process",
+      "description": "Runs all gates, end-to-end checks and a reviewer agent before tagging a milestone demo-safe.",
+      "group": "pipeline",
+      "details": [],
+      "tech": [
+        "Playwright MCP"
+      ]
+    },
+    {
+      "id": "ship",
+      "label": "/ship-demo",
+      "kind": "process",
+      "description": "Packages the verified demo.",
+      "group": "pipeline",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "retro",
+      "label": "/retro",
+      "kind": "output",
+      "description": "Captures lessons for the next project.",
+      "group": "pipeline",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "stop",
+      "label": "stop_gate.py",
+      "kind": "process",
+      "description": "Quality gate and night-shift stop hook.",
+      "group": "hooks",
+      "details": [
+        "Keeps the agent working while ready tasks remain and progress is being made; stops after repeated no-progress attempts."
+      ],
+      "tech": [
+        "Python",
+        "Stop hook"
+      ]
+    },
+    {
+      "id": "guard",
+      "label": "guard.py",
+      "kind": "process",
+      "description": "Blocks secrets, rm -rf and force pushes on every tool call.",
+      "group": "hooks",
+      "details": [],
+      "tech": [
+        "Python",
+        "PreToolUse hook"
+      ],
+      "metrics": [
+        {
+          "label": "Hook tests",
+          "value": "48"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "kickoff",
+      "to": "research",
+      "style": "solid",
+      "id": "e1"
+    },
+    {
+      "from": "research",
+      "to": "architect",
+      "style": "solid",
+      "id": "e2"
+    },
+    {
+      "from": "architect",
+      "to": "uidesign",
+      "style": "solid",
+      "id": "e3"
+    },
+    {
+      "from": "uidesign",
+      "to": "plantasks",
+      "style": "solid",
+      "id": "e4"
+    },
+    {
+      "from": "plantasks",
+      "to": "build",
+      "style": "solid",
+      "id": "e5"
+    },
+    {
+      "from": "build",
+      "to": "verify",
+      "style": "solid",
+      "id": "e6"
+    },
+    {
+      "from": "verify",
+      "to": "ship",
+      "style": "solid",
+      "id": "e7"
+    },
+    {
+      "from": "ship",
+      "to": "retro",
+      "style": "solid",
+      "id": "e8"
+    },
+    {
+      "from": "stop",
+      "to": "build",
+      "style": "dashed",
+      "id": "e9"
+    },
+    {
+      "from": "guard",
+      "to": "build",
+      "style": "dashed",
+      "id": "e10"
+    }
+  ],
+  "flows": [
+    {
+      "id": "pipeline",
+      "label": "Kickoff to demo",
+      "description": "The full gated pipeline.",
+      "path": [
+        "kickoff",
+        "research",
+        "architect",
+        "uidesign",
+        "plantasks",
+        "build",
+        "verify",
+        "ship",
+        "retro"
+      ]
+    }
+  ]
+}

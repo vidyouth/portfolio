@@ -4,24 +4,23 @@
  * these to a PDF after the build. Not linked or indexed.
  */
 import { LENSES, LENS_META, type Lens } from '../../../lib/lens';
-import { person, education, experience, skills, includes } from '../../../data/resume';
+import { person, education, experience, skills, certifications, resumeProjects, includes } from '../../../data/resume';
+import { loadProjects } from '../../../lib/data';
 import { getCollection } from 'astro:content';
-import { orderForLens } from '../../../lib/lens';
 
 export function getStaticPaths() {
   return LENSES.map((lens) => ({ params: { lens } }));
 }
 const lens = Astro.params.lens as Lens;
-const projects = orderForLens(
-  (await getCollection('projects', (p) => !p.data.draft && !p.data.underReview)).map((p) => ({ ...p.data })),
-  lens,
-)
-  .filter((p) => p.lenses.includes(lens))
-  .slice(0, 4);
+const all = await loadProjects();
+const projects = resumeProjects[lens]
+  .map((slug) => all.find((p) => p.slug === slug))
+  .filter((p): p is (typeof all)[number] => Boolean(p));
 const papers = (await getCollection('papers', (p) => !p.data.draft)).map((p) => p.data);
-const when = (s: string, e?: string) => `${s} – ${e ?? 'Present'}`;
+const site = (Astro.site && !Astro.site.hostname.endsWith('example.com') ? Astro.site.href : '').replace(/^https?:\/\//, '').replace(/\/$/, '');
 const bulletText = (b: string | { text: string; lenses: Lens[] }) =>
   typeof b === 'string' ? b : b.lenses.includes(lens) ? b.text : null;
+const stackOf = (p: (typeof all)[number]) => p.tech.slice(0, 4).join(', ');
 ---
 <!doctype html>
 <html lang="en">
@@ -30,65 +29,74 @@ const bulletText = (b: string | { text: string; lenses: Lens[] }) =>
     <meta name="robots" content="noindex" />
     <title>{person.name} – Resume ({LENS_META[lens].label})</title>
     <style>
-      @page { size: A4; margin: 14mm 16mm; }
-      body { font: 10.5pt/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #111; margin: 0; }
-      h1 { font-size: 20pt; margin: 0; }
-      h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid #999; margin: 14px 0 6px; }
+      @page { size: A4; margin: 11mm 13mm; }
+      body { font: 9.6pt/1.34 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #111; margin: 0; }
+      h1 { font-size: 19pt; margin: 0; text-align: center; }
+      .contact { text-align: center; color: #444; margin: 2px 0 6px; }
+      h2 { font-size: 10.5pt; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid #999; margin: 10px 0 4px; }
       .muted { color: #555; }
       .row { display: flex; justify-content: space-between; gap: 12px; }
-      ul { margin: 2px 0 8px; padding-left: 16px; }
+      ul { margin: 2px 0 6px; padding-left: 15px; }
+      li { margin: 1px 0; }
       section > div { break-inside: avoid; }
+      p { margin: 4px 0; }
     </style>
   </head>
   <body>
     <header>
       <h1>{person.name}</h1>
-      <div class="muted">
-        {person.title} · {person.location} · {person.email} ·
-        {Object.values(person.links).filter((l) => l.startsWith('http')).map((l) => l.replace(/^https?:\/\//, '')).join(' · ')}
+      <div class="contact">
+        {[person.location, person.email, ...Object.values(person.links).map((l) => l.replace(/^https?:\/\//, '')), site].filter(Boolean).join(' | ')}
       </div>
       <p>{person.summary[lens]}</p>
     </header>
 
     <section>
+      <h2>Education</h2>
+      {education.filter((x) => includes(x, lens)).map((x) => (
+        <div>
+          <div class="row"><strong>{x.school}</strong><span class="muted">{x.end}</span></div>
+          <div class="row"><span>{x.degree}{x.details?.length ? ` | ${x.details.join(' | ')}` : ''}</span></div>
+        </div>
+      ))}
+    </section>
+
+    <section>
       <h2>Experience</h2>
       {experience.filter((x) => includes(x, lens)).map((x) => (
         <div>
-          <div class="row"><strong>{x.role}, {x.org}</strong><span class="muted">{when(x.start, x.end)}</span></div>
+          <div class="row"><strong>{x.org}</strong><span class="muted">{x.start} – {x.end ?? 'Present'}</span></div>
+          <div class="row"><em>{x.role}</em><span class="muted">{x.location}</span></div>
           <ul>{x.bullets.map(bulletText).filter(Boolean).map((t) => <li>{t}</li>)}</ul>
         </div>
       ))}
     </section>
 
-    {projects.length > 0 && (
-      <section>
-        <h2>Projects</h2>
-        {projects.map((p) => (
-          <div>
-            <div class="row"><strong>{p.title}</strong><span class="muted">{p.tags.join(', ')}</span></div>
-            <ul><li>{p.summary}</li></ul>
-          </div>
-        ))}
-      </section>
-    )}
+    <section>
+      <h2>Projects</h2>
+      {projects.map((p) => (
+        <div>
+          <div class="row"><span><strong>{p.title}</strong> | <span class="muted">{stackOf(p)}</span></span><span class="muted">{p.when}</span></div>
+          <ul>{p.resumeBullets.slice(0, 2).map((b) => <li>{b}</li>)}</ul>
+        </div>
+      ))}
+    </section>
 
     {papers.length > 0 && (
       <section>
-        <h2>Publications</h2>
+        <h2>Research</h2>
         <ul>{papers.map((p) => <li>{p.authors.join(', ')}. <em>{p.title}</em>. {p.venue ?? p.status.replace('-', ' ')}, {p.year}.</li>)}</ul>
       </section>
     )}
 
     <section>
-      <h2>Education</h2>
-      {education.filter((x) => includes(x, lens)).map((x) => (
-        <div class="row"><span><strong>{x.school}</strong>, {x.degree}</span><span class="muted">{when(x.start, x.end)}</span></div>
-      ))}
+      <h2>Technical skills</h2>
+      {skills.filter((s) => includes(s, lens)).map((s) => <div><strong>{s.name}:</strong> {s.skills.join(', ')}</div>)}
     </section>
 
     <section>
-      <h2>Skills</h2>
-      {skills.filter((s) => includes(s, lens)).map((s) => <div><strong>{s.name}:</strong> {s.skills.join(', ')}</div>)}
+      <h2>Certifications</h2>
+      <div>{certifications.join(' · ')}</div>
     </section>
   </body>
 </html>

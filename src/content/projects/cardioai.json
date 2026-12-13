@@ -1,0 +1,174 @@
+{
+  "slug": "cardioai",
+  "order": 11,
+  "title": "CardioAI",
+  "tagline": "A machine-learning study that predicts heart-disease risk from clinical measurements and compares Logistic Regression, Random Forest and XGBoost.",
+  "category": "Machine learning",
+  "when": "May 2026",
+  "headline": "Heart-disease prediction; best test accuracy 83.6%, ROC-AUC up to 0.915",
+  "lenses": [
+    "ml-research"
+  ],
+  "featured": false,
+  "draft": false,
+  "meta": {
+    "type": "Machine-learning notebook project",
+    "timeline": "May 2026",
+    "team": "Solo",
+    "role": "Data preparation, model training and tuning, evaluation and visualisation",
+    "status": "Complete - runnable in Google Colab"
+  },
+  "links": {
+    "repositories": [
+      "https://github.com/vidyouth/CardioAI"
+    ]
+  },
+  "tech": [
+    "Python",
+    "pandas",
+    "NumPy",
+    "scikit-learn",
+    "XGBoost",
+    "Matplotlib",
+    "Seaborn",
+    "Google Colab"
+  ],
+  "overview": [
+    "CardioAI uses the classic UCI heart-disease dataset (303 patients, 13 clinical features such as age, chest-pain type, resting blood pressure, cholesterol and maximum heart rate) to predict whether a patient has heart disease. The focus is a fair comparison of three model families, with hyperparameter tuning and honest train-versus-test reporting."
+  ],
+  "problem": [
+    "Early identification of cardiovascular risk helps prioritise patients for further tests. With a small dataset, the main risks are overfitting and choosing a model on accuracy alone; the project compares models on precision, recall, F1 and ROC-AUC and checks train/test gaps."
+  ],
+  "contributions": {
+    "intro": [
+      "Solo project:"
+    ],
+    "items": [
+      "Loaded and checked the data (no missing values), binarised the target and scaled features with StandardScaler.",
+      "Used a stratified 80/20 split (242 training, 61 test patients) with a fixed random seed.",
+      "Trained baseline Logistic Regression, Random Forest and XGBoost models and compared train and test reports to expose overfitting.",
+      "Tuned Random Forest and XGBoost with RandomizedSearchCV and Logistic Regression with GridSearchCV, all with stratified 5-fold CV optimising F1.",
+      "Plotted confusion matrices and ROC curves and saved the trained model and scaler with joblib."
+    ]
+  },
+  "stack": [
+    {
+      "area": "Data",
+      "technology": "pandas, NumPy",
+      "why": "Loading, cleaning and feature preparation"
+    },
+    {
+      "area": "Models",
+      "technology": "scikit-learn (Logistic Regression, Random Forest), XGBoost",
+      "why": "A linear baseline against two tree ensembles"
+    },
+    {
+      "area": "Tuning",
+      "technology": "GridSearchCV, RandomizedSearchCV, StratifiedKFold",
+      "why": "Class-balanced cross-validation optimising F1"
+    },
+    {
+      "area": "Visualisation",
+      "technology": "Matplotlib, Seaborn",
+      "why": "Confusion matrices and ROC curves"
+    }
+  ],
+  "architectureText": {
+    "intro": [
+      "A standard, reproducible ML workflow:"
+    ],
+    "steps": [
+      "Preprocess: binarise the target, check missing values, standardise features.",
+      "Split: stratified 80/20 with random_state 42.",
+      "Train and tune three model families with stratified 5-fold cross-validation.",
+      "Evaluate on the held-out test set with classification reports, confusion matrices and ROC-AUC."
+    ]
+  },
+  "features": [],
+  "challenges": [
+    {
+      "title": "Overfitting of tree ensembles",
+      "problem": "Default Random Forest and XGBoost reached 100% training accuracy but 82.0% and 78.7% on test.",
+      "fix": "Tuned depth, leaf size, feature sampling and class weights; tuned XGBoost trained at 88.8% and tested at 80.3%, a much smaller gap.",
+      "lesson": "Always compare train and test reports, not just test accuracy."
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Optimise F1 during tuning",
+      "reasoning": "Balances missed patients (recall) against false alarms (precision)."
+    },
+    {
+      "decision": "Stratified splits",
+      "reasoning": "Keeps the class balance the same in train, test and every fold."
+    }
+  ],
+  "results": {
+    "tables": [
+      {
+        "columns": [
+          "Model",
+          "Test accuracy",
+          "ROC-AUC"
+        ],
+        "rows": [
+          [
+            "Logistic Regression (baseline)",
+            "80.3%",
+            "0.869"
+          ],
+          [
+            "Random Forest (baseline)",
+            "82.0%",
+            "0.912"
+          ],
+          [
+            "Random Forest (tuned)",
+            "83.6% (recall on disease class 0.970)",
+            "-"
+          ],
+          [
+            "Logistic Regression (tuned)",
+            "82.0%",
+            "-"
+          ],
+          [
+            "XGBoost (tuned)",
+            "80.3%",
+            "0.915"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Held-out test results (61 patients) from the notebook:",
+      "With only 61 test patients, differences of one or two percentage points correspond to one or two patients and should not be over-interpreted.",
+      "ROC curves on the test set."
+    ]
+  },
+  "limitations": [
+    "Small dataset (303 patients) and a single train/test split; repeated cross-validation would give more stable estimates.",
+    "No external validation or probability calibration; not a clinical tool."
+  ],
+  "resumeBullets": [
+    "Built a heart-disease prediction pipeline (scikit-learn, XGBoost) comparing Logistic Regression, Random Forest and XGBoost with stratified CV tuning; best test accuracy 83.6% and ROC-AUC up to 0.915.",
+    "Diagnosed and reduced ensemble overfitting (100% train accuracy) through hyperparameter search optimising F1."
+  ],
+  "keywords": [
+    "Machine learning",
+    "classification",
+    "scikit-learn",
+    "XGBoost",
+    "Random Forest",
+    "Logistic Regression",
+    "hyperparameter tuning",
+    "cross-validation",
+    "ROC-AUC",
+    "confusion matrix",
+    "overfitting",
+    "pandas",
+    "Matplotlib",
+    "Google Colab",
+    "healthcare analytics"
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "estateiq",
+  "order": 12,
+  "title": "EstateIQ",
+  "tagline": "A front-end prototype of a real-estate marketplace for Chennai with property listings, a price estimator, buyer-seller chat and role-based dashboards.",
+  "category": "Front-end prototype",
+  "when": "May 2026",
+  "headline": "Real-estate marketplace front-end prototype",
+  "lenses": [
+    "fullstack"
+  ],
+  "featured": false,
+  "draft": false,
+  "meta": {
+    "type": "Web front-end prototype",
+    "timeline": "May 2026",
+    "team": "Solo",
+    "role": "Designed and built the single-page application",
+    "status": "Front-end prototype with demo data; the backend described in the README (Flask APIs, reinforcement-learning pricing) is not in the repository"
+  },
+  "links": {
+    "repositories": [
+      "https://github.com/vidyouth/EstateIQ"
+    ]
+  },
+  "tech": [
+    "HTML5",
+    "CSS3",
+    "vanilla JavaScript (no framework)"
+  ],
+  "overview": [
+    "EstateIQ is a single-page web application (about 1,500 lines of HTML, CSS and JavaScript) that mocks up a property platform for buyers, sellers and admins. Visitors browse and filter listings, open property details, estimate a fair price, chat with sellers and leave feedback; logged-in users see a dashboard for their role.",
+    "The README describes the longer-term vision - adaptive pricing with Q-learning and Monte Carlo methods behind Flask REST APIs. The code in the repository is the front-end prototype that would sit on top of that backend."
+  ],
+  "problem": [
+    "Property buyers rarely know whether an asking price is fair. The prototype explores how a platform could show an estimated price with the factors behind it, next to listings and a direct channel to the seller."
+  ],
+  "contributions": {
+    "intro": [
+      "Solo project:"
+    ],
+    "items": [
+      "Built seven pages (home, listings, price predictor, feedback, about, dashboard, chat) with client-side navigation.",
+      "Implemented listing search and filters, property detail modals and a price-range display.",
+      "Built a price estimator that combines location, property type, rooms, age, floor and amenities into an estimate, a range and an impact-factor breakdown.",
+      "Added demo login with admin, buyer and seller roles, role dashboards and a chat interface with stored history."
+    ]
+  },
+  "stack": [
+    {
+      "area": "Markup and style",
+      "technology": "HTML5, CSS3 (custom design, dark theme)",
+      "why": "No build step; runs by opening index.html"
+    },
+    {
+      "area": "Logic",
+      "technology": "Vanilla JavaScript",
+      "why": "Page routing, filters, estimator, chat and dashboards in about 590 lines"
+    }
+  ],
+  "architectureText": {
+    "intro": [
+      "Everything runs in the browser:"
+    ],
+    "steps": [
+      "A single index.html holds all pages; JavaScript shows one page at a time and protects member features behind a demo login.",
+      "Listings and users are demo data defined in app.js.",
+      "Price estimate = base rate per sq ft x area x location multiplier x type, room, age, floor and amenity factors; the range is +/-8%."
+    ]
+  },
+  "features": [
+    "Listing search and filters across nine sample properties",
+    "Price estimator with an impact-factor breakdown",
+    "Role-based dashboards for admin, buyer and seller",
+    "Buyer-seller chat and a feedback page"
+  ],
+  "challenges": [],
+  "decisions": [
+    {
+      "decision": "No framework",
+      "reasoning": "Keeps the prototype dependency-free and easy to open anywhere."
+    }
+  ],
+  "results": {
+    "tables": [],
+    "notes": []
+  },
+  "limitations": [
+    "The price estimator is a rule-based formula; the 'confidence' and 'accuracy' figures shown in the UI are static placeholders, not model outputs.",
+    "Demo data and demo logins only; no backend, database or real authentication.",
+    "Next: implement the planned Flask API and a learned pricing model trained on real listings, then connect the front end to it."
+  ],
+  "resumeBullets": [
+    "Built EstateIQ, a responsive single-page real-estate platform prototype (HTML, CSS, JavaScript) with listing filters, a factor-based price estimator, role-based dashboards and buyer-seller chat."
+  ],
+  "keywords": [
+    "HTML",
+    "CSS",
+    "JavaScript",
+    "front-end development",
+    "single-page applications",
+    "UI design",
+    "prototyping"
+  ]
+}

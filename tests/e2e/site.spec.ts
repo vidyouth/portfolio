@@ -22,7 +22,7 @@ test('robots.txt and sitemap are served', async ({ request }) => {
 
 for (const lens of LENSES) {
   test(`resume PDF exists for ${lens}`, async ({ request }) => {
-    const res = await request.get(`/resume/vidyuth-${lens}.pdf`);
+    const res = await request.get(`/resume/vidyuth-baraneetharan-${lens}.pdf`);
     expect(res.ok()).toBe(true);
     expect(res.headers()['content-type']).toContain('pdf');
   });

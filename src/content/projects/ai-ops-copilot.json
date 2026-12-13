@@ -1,0 +1,225 @@
+{
+  "slug": "ai-ops-copilot",
+  "order": 6,
+  "title": "AI Ops Copilot (ai-starter)",
+  "tagline": "A production-grade, domain-swappable AI application starter: streaming chat, RAG with citations and a self-checking LangGraph agent, shipped with a manufacturing-operations demo domain.",
+  "category": "AI engineering",
+  "when": "Dec 2026",
+  "headline": "Domain-swappable copilot: cited RAG + self-checking LangGraph agent; 461 backend tests",
+  "lenses": [
+    "ai-engineering",
+    "fullstack"
+  ],
+  "featured": true,
+  "draft": false,
+  "meta": {
+    "type": "Engineering project - reusable starter app for a corporate AI hackathon",
+    "timeline": "2 - 3 December 2026",
+    "team": "Solo (built with my HackForge AI-agent pipeline)",
+    "role": "Wrote the problem spec, approved the architecture, data and design documents, ran the build pipeline and verified each milestone",
+    "status": "Milestones M0-M2 complete and tagged (chat, RAG, agent + critic); live dashboard, evals and hardening (M3-MZ) planned"
+  },
+  "links": {
+    "repositories": [
+      "https://github.com/vidyouth/ai-starter"
+    ]
+  },
+  "tech": [
+    "Python 3.13",
+    "FastAPI",
+    "Pydantic v2",
+    "LangGraph",
+    "Gemini / Anthropic APIs",
+    "Supabase (Postgres + pgvector + Realtime)",
+    "React",
+    "TypeScript",
+    "Vite",
+    "Tailwind",
+    "shadcn/ui",
+    "TanStack Query",
+    "pytest",
+    "Vitest",
+    "Playwright"
+  ],
+  "overview": [
+    "Hackathon problem statements are unknown until the day, but most AI solutions need the same architecture: a streaming chat, retrieval over documents with citations, an agent that can query structured data, a dashboard and an evaluation page. This project builds that architecture once, fully tested, so on the day only the domain (documents, records, prompts and branding) needs swapping.",
+    "To make it concrete, it ships with a sample domain: a copilot for a manufacturing line, where an engineer asks 'Why does line 3 keep stopping and what should we do?' and the agent searches manuals, queries incident records, computes statistics, drafts an answer and checks its own numbers before responding."
+  ],
+  "problem": [
+    "Generic chatbots make up numbers. For an operations copilot, every figure in the answer must come from evidence the system actually retrieved, and the user must be able to click through to the source. The agent therefore needed a critic that checks every number and reference in a draft against the evidence before the answer is shown."
+  ],
+  "contributions": {
+    "intro": [
+      "I ran this as a spec-driven build using my HackForge pipeline:"
+    ],
+    "items": [
+      "Wrote the problem statement, layer plan (L0 vertical slice -> L1 RAG -> L2 agent -> L3 live dashboard + evals -> hardening) and quality bar.",
+      "Reviewed and approved the architecture, data model, API contract and design system before any code was written.",
+      "Broke the work into 80+ tasks with acceptance criteria; Claude Code agents implemented them under automated quality gates, and each milestone was verified (tests, live end-to-end runs, screenshots, reviewer agent) before being tagged.",
+      "Handled the human-only steps (keys, quotas) and reviewed blockers found by the reviewer agent."
+    ]
+  },
+  "stack": [
+    {
+      "area": "Backend",
+      "technology": "FastAPI, Pydantic v2, uv, ruff",
+      "why": "Typed async API with Server-Sent Events streaming"
+    },
+    {
+      "area": "Agent",
+      "technology": "LangGraph",
+      "why": "Explicit plan -> tools -> gate -> draft -> critic -> respond graph with a max-iterations guard"
+    },
+    {
+      "area": "LLMs",
+      "technology": "Gemini (default), Anthropic Claude (switchable by env)",
+      "why": "Provider-agnostic client with retries, timeouts and a fake LLM for tests"
+    },
+    {
+      "area": "Retrieval",
+      "technology": "Supabase Postgres + pgvector (HNSW), gemini-embedding-001 (1536-d)",
+      "why": "Vectors and records in one managed database"
+    },
+    {
+      "area": "Safety",
+      "technology": "Allow-listed parameterised queries, read-only transactions, 3 s timeout, 200-row cap",
+      "why": "The LLM never writes raw SQL"
+    },
+    {
+      "area": "Frontend",
+      "technology": "React + TypeScript (Vite), Tailwind, shadcn/ui, TanStack Query, Recharts, Motion",
+      "why": "Polished, responsive UI with a live agent timeline"
+    },
+    {
+      "area": "Testing",
+      "technology": "pytest, Vitest, Playwright",
+      "why": "LLM mocked in unit tests; live checks at each milestone"
+    }
+  ],
+  "architectureText": {
+    "intro": [
+      "The same /api/chat endpoint serves three modes - direct, RAG and agent - and streams every step to the UI."
+    ],
+    "steps": [
+      "Domain pack: a YAML file plus prompts defines branding, vocabulary, suggested questions, allowed queries, KPIs and entities. Swapping it re-skins the app without touching core code; a test checks that core code contains no domain words.",
+      "RAG: uploads (PDF, Markdown, text) are validated, split with a heading-aware splitter, embedded and stored. Questions below a calibrated similarity threshold are refused instead of answered.",
+      "Agent: Plan (cheap model) chooses tool steps; Tools run search_docs, query_records and compute_stats in parallel; a gate refuses if evidence is weak; Draft writes an answer with [S#], [R:id] and [K#] markers.",
+      "Critic: extracts every number and reference from the draft and matches them against the evidence pool (with rounding tolerances); on failure the graph re-plans and redrafts.",
+      "Respond: returns the answer, citations, data references and a confidence score with its components; every run is stored and can be replayed step by step."
+    ]
+  },
+  "features": [
+    "Streaming answers with clickable citation chips that open the exact source chunk",
+    "Confidence indicator and an explicit 'not enough evidence' refusal state",
+    "Fault-injection switch that deliberately corrupts a statistic to show the critic catching it live",
+    "Run history with full timeline replay, including rejected drafts",
+    "DEMO_MODE response cache so a demo works even if the LLM is unavailable"
+  ],
+  "challenges": [
+    {
+      "title": "Fault injection did nothing on the main demo question",
+      "problem": "The planner produced a grouped statistic, so there was no single value to corrupt; later an injected value was masked by the critic's 1% tolerance on a derived number.",
+      "fix": "Inject into the first group, and choose a multiplier the critic cannot confuse with any evidence number (with a regression test).",
+      "lesson": "A demo of a safety feature needs its own tests."
+    },
+    {
+      "title": "Retrieval threshold choice",
+      "problem": "Without a calibrated threshold, off-topic questions got confident answers.",
+      "fix": "A calibration command runs answerable and off-topic questions, prints the similarity distribution and sets min 0.62 / strong 0.75, recorded as a decision.",
+      "lesson": "Thresholds should come from a measured distribution."
+    },
+    {
+      "title": "SSE run timeout never fired",
+      "problem": "Keep-alive pings were implemented with a separate task per message, which broke asyncio.timeout.",
+      "fix": "Rewrote it as a single pump task with a queue.",
+      "lesson": "Streaming code needs end-to-end tests over real HTTP."
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "LLM never writes SQL",
+      "reasoning": "Only allow-listed, parameterised queries run, in read-only transactions."
+    },
+    {
+      "decision": "Critic checks numbers and references in code",
+      "reasoning": "Deterministic verification of the parts users act on."
+    },
+    {
+      "decision": "Domain isolation enforced by a test",
+      "reasoning": "Guarantees the starter can be re-skinned in under an hour."
+    },
+    {
+      "decision": "Cheap model for planning, main model for drafting",
+      "reasoning": "Keeps latency and cost down."
+    }
+  ],
+  "results": {
+    "tables": [
+      {
+        "columns": [
+          "Item",
+          "Result"
+        ],
+        "rows": [
+          [
+            "Tasks",
+            "53 done across M0-M2 (tags demo-safe-l0, -l1, -l2); 29 planned for M3-MZ"
+          ],
+          [
+            "Tests",
+            "461 backend tests passing (10 skipped), 113 frontend Vitest specs"
+          ],
+          [
+            "Seed domain",
+            "18 machines, 10 failure codes, 110 incidents, 4 synthetic manuals"
+          ],
+          [
+            "Agent run (core question)",
+            "1 iteration, 5.2 s, critic verified 8 of 8 numbers, confidence 0.85 (high)"
+          ],
+          [
+            "Fault injection",
+            "Critic caught a corrupted value (1387.5 vs 925), re-planned, and the final answer was correct (925.0 min)"
+          ]
+        ]
+      }
+    ],
+    "notes": []
+  },
+  "limitations": [
+    "Live dashboard, evaluation page, CI, README and the domain-swap guide are still planned (M3-MZ).",
+    "The critic checks numbers and references only; it does not catch non-numeric hallucinations or wrong record identifiers.",
+    "Reviewer findings still open include prompt escaping of document text and durable ingestion."
+  ],
+  "resumeBullets": [
+    "Built a domain-swappable AI copilot starter (FastAPI, LangGraph, Supabase pgvector, React/TypeScript) with streaming chat, cited RAG and a plan-tools-draft-critic agent; 461 backend and 113 frontend tests.",
+    "Designed a deterministic critic that verifies every number and reference in an LLM draft against retrieved evidence and triggers re-planning; demonstrated with a live fault-injection switch.",
+    "Kept the LLM away from raw SQL with allow-listed parameterised queries in read-only transactions, and calibrated retrieval refusal thresholds from measured similarity distributions."
+  ],
+  "keywords": [
+    "LangGraph",
+    "AI agents",
+    "RAG",
+    "pgvector",
+    "HNSW",
+    "embeddings",
+    "citations",
+    "hallucination control",
+    "Server-Sent Events",
+    "FastAPI",
+    "Pydantic",
+    "Supabase",
+    "PostgreSQL",
+    "Gemini API",
+    "Anthropic API",
+    "React",
+    "TypeScript",
+    "Tailwind",
+    "shadcn/ui",
+    "pytest",
+    "Vitest",
+    "Playwright",
+    "spec-driven development",
+    "AI-assisted engineering"
+  ]
+}

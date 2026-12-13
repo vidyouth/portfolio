@@ -1,0 +1,279 @@
+{
+  "slug": "referrai",
+  "order": 1,
+  "title": "ReferrAI",
+  "tagline": "A full-stack referral and commission platform with an explainable machine-learning layer for fraud, churn, quality scoring and partner discovery.",
+  "category": "Internship (AI/ML)",
+  "when": "May-Jul 2026",
+  "headline": "Referral and commission platform; 3 ML models with SHAP explanations; 149 tests; zero overdrafts under concurrency",
+  "lenses": [
+    "ai-engineering",
+    "fullstack"
+  ],
+  "featured": true,
+  "draft": false,
+  "meta": {
+    "type": "Software Engineering Internship (AI/ML) - production-style full-stack product",
+    "timeline": "May 2026 - Jul 2026 (12-week build); hardening work continued to Oct 2026",
+    "team": "2 engineers (Vidyuth and Mukul)",
+    "role": "Owned the data architecture and the entire AI/ML track end to end; led requirements, the backend overhaul and the final merge",
+    "status": "Complete - runs end to end with Docker Compose and seeded demo data"
+  },
+  "links": {
+    "repositories": [
+      "https://github.com/MUTHBA/ReferrAI"
+    ]
+  },
+  "tech": [
+    "Python",
+    "FastAPI",
+    "SQLAlchemy 2.0 (async)",
+    "PostgreSQL 16",
+    "Alembic",
+    "scikit-learn",
+    "SHAP",
+    "sentence-transformers",
+    "React 18",
+    "Vite",
+    "Tailwind CSS",
+    "TanStack Query",
+    "Docker",
+    "nginx",
+    "pytest"
+  ],
+  "overview": [
+    "ReferrAI lets a business run a partner (affiliate) program. Partners share referral links, codes and QR codes, earn a commission on every sale they refer, and withdraw their earnings from a wallet. Admins approve payouts, review fraud alerts and manage the program's rules.",
+    "What makes it more than a CRUD app is that the money path is built like a financial system (transactions, row locks, idempotency, a ledger) and that machine learning is embedded into the daily workflow rather than sitting on a side dashboard. Every AI score - referral quality, fraud risk, churn risk, partner ranking and partner discovery - comes with a plain-language explanation, and the AI never punishes anyone automatically: a human always makes the final call."
+  ],
+  "problem": [
+    "Most referral and affiliate programs are run on spreadsheets. That leads to commission calculation errors and disputes, fraud (self-referrals, fake clicks) that is discovered only after money has been paid out, rigid commission rules that need a developer to change, and no early warning before good partners go quiet.",
+    "The goal was a configurable platform that handles money correctly under concurrency and adds explainable AI to the places where admins actually make decisions."
+  ],
+  "contributions": {
+    "intro": [
+      "I owned the data layer and the full AI/ML track, and led the requirements and the large backend overhaul:"
+    ],
+    "items": [
+      "Wrote the BRD and SRS (with functional/non-functional requirement IDs), architecture document, database design and 12-week roadmap.",
+      "Designed the async SQLAlchemy 2.0 / PostgreSQL schema (16 tables, UUID primary keys) and managed all 7 Alembic migrations, including data-repair migrations.",
+      "Built the referral engine (links, codes, QR, click tracking, first/last-click attribution with a configurable window), the commission engine (percentage, fixed and tier-based) and the wallet/ledger with a full withdrawal lifecycle.",
+      "Built the AI module: synthetic training world, three trained models, a fraud rule engine, ranking, semantic partner discovery, SHAP explanations, a model registry, a training CLI and an in-process batch scheduler.",
+      "Hardened payouts against race conditions and wrote the concurrency tests that prove it.",
+      "Rebased a large overhaul (110 files added, 94 deleted, 84 modified) onto 26 upstream hardening commits, resolving 14 conflicts without force-pushing, and merged it through a pull request."
+    ]
+  },
+  "stack": [
+    {
+      "area": "Backend",
+      "technology": "FastAPI 0.115, Uvicorn",
+      "why": "Async, Pydantic validation, automatic OpenAPI docs, dependency injection for role-based access, BackgroundTasks for post-commit AI jobs"
+    },
+    {
+      "area": "Database",
+      "technology": "PostgreSQL 16, SQLAlchemy 2.0 async, asyncpg, Alembic",
+      "why": "Row locks (SELECT ... FOR UPDATE), CHECK constraints, partial indexes, JSONB settings and advisory locks - the financial-integrity design depends on these"
+    },
+    {
+      "area": "Auth",
+      "technology": "JWT (HS256), bcrypt",
+      "why": "Role claims for Admin/Partner, separate single-use password-reset tokens"
+    },
+    {
+      "area": "Machine learning",
+      "technology": "scikit-learn 1.6 (Gradient Boosting, Isolation Forest, Logistic Regression)",
+      "why": "Small tabular data, fast CPU inference, tree models compatible with TreeSHAP"
+    },
+    {
+      "area": "Explainability",
+      "technology": "SHAP TreeExplainer (+ occlusion fallback)",
+      "why": "Feature-level, plain-language reasons for every score"
+    },
+    {
+      "area": "Semantic search",
+      "technology": "sentence-transformers (all-MiniLM-L6-v2), TF-IDF fallback",
+      "why": "Partner discovery by business-description similarity; the fallback keeps the feature working without torch"
+    },
+    {
+      "area": "Frontend",
+      "technology": "React 18, Vite 6, Tailwind CSS v4, Radix UI, TanStack Query, Recharts",
+      "why": "Fast SPA with server-state caching and charts for dashboards"
+    },
+    {
+      "area": "Infrastructure",
+      "technology": "Docker Compose, nginx reverse proxy",
+      "why": "One command brings up the database, backend (migrates + trains on first start), frontend and proxy"
+    },
+    {
+      "area": "Testing",
+      "technology": "pytest, pytest-asyncio, httpx",
+      "why": "149 test functions across 19 files, run against a real PostgreSQL so locks and constraints behave as in production"
+    }
+  ],
+  "architectureText": {
+    "intro": [
+      "A sale flows through one database transaction; the AI layer runs only after the transaction commits, so a slow or broken model can never block a payout."
+    ],
+    "steps": [
+      "Click: GET /r/{slug} logs the click (IP, user agent, fingerprint, source) and redirects. Fraud scoring is scheduled as a background task.",
+      "Conversion: in one transaction the system derives the partner from the click or code (never trusting caller input), locks the partner row, checks idempotency, attributes the click, inserts the conversion, computes the commission, credits the wallet with a ledger row, updates counters and applies any tier upgrade.",
+      "After commit: background tasks open their own database session and run quality and fraud scoring; CPU-bound inference runs in a worker thread so the event loop is never blocked.",
+      "Fraud score = calibrated Isolation Forest probability x 100 plus a weighted count of triggered rules (IP velocity, device spread across partners, self-referral IP). Any triggered rule flags on its own, and flags go to an admin review queue only.",
+      "Churn: Gradient Boosting on 11 activity features predicts 'no conversion in the next 30 days'. Ranking is a transparent weighted formula; discovery compares candidate businesses with the top-25 revenue partners using embeddings.",
+      "A scheduler recomputes churn and ranking every N hours; a PostgreSQL advisory lock makes sure only one of the four workers runs each cycle."
+    ]
+  },
+  "features": [
+    "Referral links, codes and QR codes with click tracking and configurable first/last-click attribution",
+    "Percentage, fixed and tier-based commissions using Decimal maths rounded to cents",
+    "Wallet and ledger with holds, reversals, approvals, auto-approval rules and a full audit log",
+    "14 admin-tunable business rules stored in the database and audited on every change",
+    "Five AI features, each with a plain-language 'why': quality, fraud, churn, ranking, discovery",
+    "Around 20 frontend pages for partners and admins, plus CSV exports"
+  ],
+  "challenges": [
+    {
+      "title": "Concurrent withdrawals could overdraw a wallet",
+      "problem": "Two simultaneous requests both passed the balance check (a read-modify-write race).",
+      "fix": "Three layers of defence: SELECT ... FOR UPDATE on the wallet row, an atomic conditional UPDATE (debit only if balance >= amount) and a database CHECK constraint (balance >= 0). A test fires 5 concurrent withdrawals of 30 against a balance of 100, repeated 10 times; exactly 3 succeed every time.",
+      "lesson": "Money paths need defence in depth, and a race test has to be repeated to mean anything."
+    },
+    {
+      "title": "Duplicate conversions paid commission twice",
+      "problem": "Retries and double-submits raced past a check-then-insert.",
+      "fix": "A unique constraint on (partner_id, external_reference); the IntegrityError is mapped to a clear DuplicateConversionError.",
+      "lesson": "The database constraint is the real idempotency guarantee; the application check is only a fast path."
+    },
+    {
+      "title": "AI failures must never block the money flow",
+      "problem": "A missing or crashing model could break conversions.",
+      "fix": "Scores became nullable with an explicit status (ok, model_unavailable, insufficient_data, error); fraud falls back to rules-only; tests assert that a conversion succeeds while the model crashes.",
+      "lesson": "Graceful degradation is a tested requirement, not a hope."
+    },
+    {
+      "title": "No real labels at launch (cold start)",
+      "problem": "A new platform has no fraud or churn history to train on.",
+      "fix": "A seeded synthetic world with hidden partner traits (quality, activity, churn day, fraud rings). Synthetic rows are flagged and excluded from dashboards, and admin fraud reviews become an extra real-world evaluation set.",
+      "lesson": "Be explicit that the metrics are on synthetic data."
+    },
+    {
+      "title": "Training/serving skew and evaluation leakage",
+      "problem": "Features could be computed differently in training and live, and row-level splits leaked a partner into both train and test.",
+      "fix": "One pure feature function per model used by both paths (with a test asserting they match), and a deterministic partner-level holdout (25% of partners by hash).",
+      "lesson": "Split by entity, not by row, and keep one source of truth for features."
+    },
+    {
+      "title": "Spoofable client IP behind nginx",
+      "problem": "Fraud rules saw the proxy's IP, and X-Forwarded-For parsing could be spoofed.",
+      "fix": "Patched the attribution logic and configured Uvicorn with --proxy-headers and trusted forwarded IPs.",
+      "lesson": "Infrastructure details change the correctness of security features."
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "AI as an in-process package, not a microservice",
+      "reasoning": "No network hop or extra deployment for a two-role app; inference is offloaded to threads and background tasks."
+    },
+    {
+      "decision": "Score after commit instead of inside the request",
+      "reasoning": "Payout latency and reliability come first; scores are eventually consistent and show as 'Pending' in the UI."
+    },
+    {
+      "decision": "Postgres advisory locks instead of Redis/Celery",
+      "reasoning": "Multi-worker coordination without adding infrastructure; the periodic re-scoring covers lost background tasks."
+    },
+    {
+      "decision": "Unsupervised Isolation Forest + rules for fraud",
+      "reasoning": "No fraud labels exist at launch; rules give high-precision, explainable hits."
+    },
+    {
+      "decision": "Gradient Boosting instead of deep learning",
+      "reasoning": "Small tabular data, fast CPU inference and exact TreeSHAP explanations."
+    },
+    {
+      "decision": "Never auto-suspend a partner",
+      "reasoning": "False positives on money accounts are costly, so a human stays in the loop."
+    }
+  ],
+  "results": {
+    "tables": [
+      {
+        "columns": [
+          "Item",
+          "Value"
+        ],
+        "rows": [
+          [
+            "Database",
+            "16 tables, 7 Alembic migrations"
+          ],
+          [
+            "Backend surface",
+            "11 route modules + public redirect, 14 runtime-configurable settings"
+          ],
+          [
+            "Test suite",
+            "149 test functions across 19 files, on real PostgreSQL"
+          ],
+          [
+            "Concurrency test",
+            "5 parallel withdrawals x 10 iterations, zero overdrafts"
+          ],
+          [
+            "Production models",
+            "3 scikit-learn models + rule engine + embedding-based discovery"
+          ],
+          [
+            "Demo data",
+            "6 months of activity, 12 partners, payouts in every state"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Model metrics are computed on a synthetic dataset at training time; they validate the pipeline, not real-world accuracy. The project has no real users or production traffic."
+    ]
+  },
+  "limitations": [
+    "Models are trained on synthetic data; real labels, drift monitoring and scheduled retraining are the next step.",
+    "Background tasks have no retries; a queue with an outbox pattern would make scoring durable.",
+    "JWT is stored in localStorage; httpOnly cookies with refresh-token rotation would be safer.",
+    "No rate limiting on the click endpoint, no frontend tests and no CI pipeline yet."
+  ],
+  "resumeBullets": [
+    "Co-built a full-stack referral and commission platform (FastAPI, async SQLAlchemy, PostgreSQL, React, Docker) in a 12-week, 2-engineer build; owned the data architecture and the entire AI/ML track.",
+    "Designed a 16-table PostgreSQL schema with 7 Alembic migrations and a transactional conversion -> commission -> wallet ledger flow with 14 admin-tunable, audited business rules.",
+    "Hardened payouts against race conditions using row locks, atomic conditional updates, CHECK constraints and idempotency keys; verified with concurrent-request tests (5 parallel withdrawals x 10 runs, zero overdrafts) in a 149-test pytest suite.",
+    "Built and served scikit-learn models (Isolation Forest fraud detection, Gradient Boosting churn and quality scoring) with SHAP plain-language explanations and a sentence-transformer partner-discovery engine.",
+    "Designed graceful degradation and multi-worker safety: post-commit background scoring, rules-only fallback, and PostgreSQL advisory locks for the scheduler and alert de-duplication."
+  ],
+  "keywords": [
+    "Python",
+    "FastAPI",
+    "async SQLAlchemy",
+    "PostgreSQL",
+    "Alembic",
+    "ACID transactions",
+    "row-level locking",
+    "idempotency",
+    "JWT",
+    "RBAC",
+    "scikit-learn",
+    "Gradient Boosting",
+    "Isolation Forest",
+    "anomaly detection",
+    "churn prediction",
+    "SHAP",
+    "explainable AI",
+    "sentence-transformers",
+    "embeddings",
+    "synthetic data",
+    "React",
+    "Vite",
+    "Tailwind CSS",
+    "TanStack Query",
+    "Docker",
+    "nginx",
+    "pytest",
+    "system design"
+  ]
+}
