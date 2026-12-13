@@ -1,0 +1,5 @@
+# Copy to .dev.vars for `npm run preview`. Never commit .dev.vars.
+# Turnstile test secret that always passes:
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+RESEND_API_KEY=re_test_replace_me
+IP_HASH_SALT=local-dev-salt

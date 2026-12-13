@@ -1,0 +1,197 @@
+{
+  "project": "rectifyclip",
+  "summary": "A controlled study: every image is evaluated clean, tilted and rectified, so each comparison is paired.",
+  "direction": "TB",
+  "diagram": "/diagrams/rectifyclip.png",
+  "groups": [],
+  "nodes": [
+    {
+      "id": "img",
+      "label": "Clean facade image",
+      "kind": "input",
+      "description": "Building photos labelled by architectural style.",
+      "sublabel": "MonuMAI, 1,514",
+      "details": [],
+      "tech": [],
+      "metrics": [
+        {
+          "label": "Images",
+          "value": "1,514"
+        },
+        {
+          "label": "Styles",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "id": "tilt",
+      "label": "Seeded camera tilt",
+      "kind": "process",
+      "description": "A random camera rotation produces a homography that warps the image.",
+      "sublabel": "H = K R(θ) K⁻¹",
+      "details": [
+        "θ in {5, 10, 15, 25, 35} degrees around a random axis, seeded for reproducibility."
+      ],
+      "tech": [
+        "OpenCV warpPerspective"
+      ]
+    },
+    {
+      "id": "rectify",
+      "label": "Oracle rectification",
+      "kind": "process",
+      "description": "Applies the exact inverse homography: an upper bound on what rectification can do.",
+      "sublabel": "inverse homography",
+      "details": [
+        "Borders filled with the mean colour so no black frame appears."
+      ],
+      "tech": []
+    },
+    {
+      "id": "controls",
+      "label": "Controls",
+      "kind": "process",
+      "description": "Rectify with the wrong homography or a noisy one, to prove gains are geometric.",
+      "sublabel": "wrong-H, noisy oracle",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "enc",
+      "label": "Frozen encoders",
+      "kind": "model",
+      "description": "Frozen vision-language backbones; features are cached.",
+      "sublabel": "CLIP B/32, B/16, L/14, SigLIP B/16",
+      "details": [],
+      "tech": [
+        "OpenCLIP",
+        "PyTorch (CPU)"
+      ]
+    },
+    {
+      "id": "zs",
+      "label": "Zero-shot heads",
+      "kind": "process",
+      "description": "Classify with text prompts.",
+      "sublabel": "1 prompt / 8 prompts",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "probe",
+      "label": "Linear probes",
+      "kind": "process",
+      "description": "Leakage-free logistic-regression probes.",
+      "details": [
+        "Stratified 5-fold CV."
+      ],
+      "tech": [
+        "scikit-learn"
+      ]
+    },
+    {
+      "id": "stats",
+      "label": "Statistics",
+      "kind": "output",
+      "description": "Paired significance tests and recovery percentages.",
+      "sublabel": "McNemar, bootstrap CIs",
+      "details": [
+        "Recovery % = (rectified - tilted) / (clean - tilted), only interpreted when the denominator is large enough.",
+        "Finding: augmentation beats rectification."
+      ],
+      "tech": [],
+      "metrics": [
+        {
+          "label": "Result grid",
+          "value": "46,934 rows"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "img",
+      "to": "tilt",
+      "style": "solid",
+      "id": "e1"
+    },
+    {
+      "from": "img",
+      "to": "enc",
+      "style": "solid",
+      "label": "clean",
+      "id": "e2"
+    },
+    {
+      "from": "tilt",
+      "to": "enc",
+      "style": "solid",
+      "label": "tilted",
+      "id": "e3"
+    },
+    {
+      "from": "tilt",
+      "to": "rectify",
+      "style": "solid",
+      "id": "e4"
+    },
+    {
+      "from": "tilt",
+      "to": "controls",
+      "style": "solid",
+      "id": "e5"
+    },
+    {
+      "from": "rectify",
+      "to": "enc",
+      "style": "solid",
+      "id": "e6"
+    },
+    {
+      "from": "controls",
+      "to": "enc",
+      "style": "solid",
+      "id": "e7"
+    },
+    {
+      "from": "enc",
+      "to": "zs",
+      "style": "solid",
+      "id": "e8"
+    },
+    {
+      "from": "enc",
+      "to": "probe",
+      "style": "solid",
+      "id": "e9"
+    },
+    {
+      "from": "zs",
+      "to": "stats",
+      "style": "solid",
+      "id": "e10"
+    },
+    {
+      "from": "probe",
+      "to": "stats",
+      "style": "solid",
+      "id": "e11"
+    }
+  ],
+  "flows": [
+    {
+      "id": "paired",
+      "label": "One paired comparison",
+      "description": "Clean, tilted and rectified versions of the same image.",
+      "path": [
+        "img",
+        "tilt",
+        "rectify",
+        "enc",
+        "zs",
+        "stats"
+      ]
+    }
+  ]
+}

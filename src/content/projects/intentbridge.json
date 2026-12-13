@@ -1,0 +1,208 @@
+{
+  "slug": "intentbridge",
+  "order": 5,
+  "title": "IntentBridge – Intent-Aware Prompt Routing",
+  "documentTitle": "IntentBridge",
+  "tagline": "Turns a vague prompt into a precise one by detecting its intent, finding what is missing, asking targeted clarifying questions and compiling a final prompt with a change log.",
+  "category": "Course project (NLP)",
+  "when": "Sep 2026",
+  "headline": "Hybrid NLP prompt refiner; intent classifier 89.5% CV accuracy; slot F1 0.754",
+  "lenses": [
+    "ai-engineering",
+    "fullstack",
+    "ml-research"
+  ],
+  "featured": true,
+  "draft": false,
+  "meta": {
+    "type": "Course project (Speech and Language Processing) and web application",
+    "timeline": "2026 (v0.1.0 completed September 2026)",
+    "team": "Started with a partner; completed solo",
+    "role": "Design, backend, NLP pipeline and evaluation",
+    "status": "Complete - v0.1.0, evaluated"
+  },
+  "links": {
+    "repositories": [
+      "https://github.com/vidyouth/intentbridge"
+    ]
+  },
+  "tech": [
+    "Python",
+    "FastAPI",
+    "Pydantic",
+    "scikit-learn",
+    "spaCy",
+    "Anthropic Claude API (structured outputs)",
+    "React",
+    "TypeScript",
+    "Vite",
+    "Tailwind CSS",
+    "pytest"
+  ],
+  "overview": [
+    "People often give language models vague requests ('help me write something for my boss') and then re-prompt several times. Rewriting the prompt silently guesses what they meant; IntentBridge asks instead.",
+    "The core is a hybrid NLP pipeline that sits in front of the model. A trained intent classifier labels the domain, a rule-based slot extractor pulls out the details already present, and a deterministic 'prompt health' score shows what is missing. The LLM is used only for the two jobs it is genuinely better at: phrasing the next clarifying question and compiling the final prompt."
+  ],
+  "problem": [
+    "An LLM-only refiner is a black box: its 'completeness' judgement cannot be tested or reproduced. Moving the analysis into classical NLP makes the scoring explainable, cheap and measurable - and gives something concrete to evaluate."
+  ],
+  "contributions": {
+    "intro": [
+      "I designed and built the pipeline end to end:"
+    ],
+    "items": [
+      "TF-IDF + logistic-regression intent classifier across five domains (coding, writing, research, business, data analysis).",
+      "Rule-based slot extractor using spaCy dependency parsing, PhraseMatcher over ~20 curated vocabularies, regex and named-entity recognition.",
+      "FastAPI session service (start / answer / skip / compile) with an in-memory session store, plus an llm_only mode kept as a comparison baseline.",
+      "React + TypeScript UI with a health meter, missing-slot chips, a skip button and the compiled prompt with an expandable change log.",
+      "A three-part evaluation harness: classifier accuracy, slot precision/recall/F1 and an end-to-end LLM-judged comparison."
+    ]
+  },
+  "stack": [
+    {
+      "area": "Intent classifier",
+      "technology": "scikit-learn TF-IDF (1-2 grams) + Logistic Regression",
+      "why": "Small data, interpretable, trains in seconds, ~40 KB model with no API cost"
+    },
+    {
+      "area": "Slot extraction",
+      "technology": "spaCy (dependency parse, PhraseMatcher, NER) + regex",
+      "why": "No labelled slot data was available; rules are explainable and each slot names its technique"
+    },
+    {
+      "area": "LLM",
+      "technology": "Anthropic Claude via structured outputs",
+      "why": "Typed, validated responses for question phrasing and compilation"
+    },
+    {
+      "area": "Backend",
+      "technology": "FastAPI, Pydantic, pytest",
+      "why": "Typed async API and 23 tests"
+    },
+    {
+      "area": "Frontend",
+      "technology": "React, TypeScript, Vite, Tailwind CSS",
+      "why": "Fast, typed UI"
+    }
+  ],
+  "architectureText": {
+    "intro": [
+      "Analysis is local and deterministic; the LLM is confined to language generation."
+    ],
+    "steps": [
+      "The classifier returns (domain, confidence).",
+      "The extractor fills the domain's expected slots from the text.",
+      "Health score = filled slots / expected slots x 100, computed in plain Python; missing slots become chips in the UI.",
+      "If not ready, Claude phrases one clarifying question about the missing slots; the user answers or skips and extraction runs again.",
+      "When ready (score >= 80, all slots filled, or a turn cap is reached), Claude compiles the final prompt and a change log explaining every addition."
+    ]
+  },
+  "features": [],
+  "challenges": [
+    {
+      "title": "The raw prompt beat the refined prompts",
+      "problem": "In the end-to-end evaluation, raw prompts scored 4.31/5 against 3.24 (hybrid) and 3.13 (llm_only), driven almost entirely by coding prompts.",
+      "fix": "Analysed the cause: a simulated 'typical user' persona invented arbitrary answers, so short prompts were over-constrained. Reported the finding openly as a limitation of simulated-user evaluation.",
+      "lesson": "Evaluation design can decide the result; report negative results and fix the method (human-in-the-loop) next."
+    },
+    {
+      "title": "Circular gold-set validation",
+      "problem": "Validating an LLM-generated gold set with an LLM would be circular.",
+      "fix": "Used automated substring-flagging validation instead.",
+      "lesson": "Use an independent signal to validate data."
+    },
+    {
+      "title": "Scope pivot",
+      "problem": "The original idea was an LLM wrapper without enough NLP depth for the course.",
+      "fix": "Re-architected so judgement logic lives in testable NLP and Python, with the LLM only generating language.",
+      "lesson": "Re-design around constraints rather than bolting features on."
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Deterministic health score",
+      "reasoning": "Reproducible and unit-testable, unlike asking the LLM to rate completeness."
+    },
+    {
+      "decision": "Ask, don't rewrite",
+      "reasoning": "Preserves the user's actual intent at the cost of extra turns."
+    },
+    {
+      "decision": "Keep an llm_only mode",
+      "reasoning": "Enables a fair A/B comparison against the hybrid pipeline."
+    },
+    {
+      "decision": "In-memory sessions",
+      "reasoning": "Simple for a local demo; Redis is the scaling path."
+    }
+  ],
+  "results": {
+    "tables": [
+      {
+        "columns": [
+          "Component",
+          "Result"
+        ],
+        "rows": [
+          [
+            "Intent classifier, 5-fold CV",
+            "89.5% accuracy, macro-F1 0.896"
+          ],
+          [
+            "Intent classifier, held-out (25 prompts)",
+            "76.0% accuracy, macro-F1 0.757 (Claude zero-shot: 92.0%)"
+          ],
+          [
+            "Slot extractor, 75-prompt gold set",
+            "Precision 0.780, recall 0.730, F1 0.754"
+          ],
+          [
+            "Slot extractor, held-out 25 prompts",
+            "Precision 0.745, recall 0.633, F1 0.685"
+          ],
+          [
+            "End-to-end (15 prompts, judged 3x)",
+            "Raw 4.31, hybrid 3.24, llm_only 3.13 (out of 5)"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Strong slots: timeframe (F1 1.00), language and length (0.95). Weak slots: task type, tone, audience - the clearest case for a trained tagger.",
+      "Mean judge score per arm in the end-to-end evaluation."
+    ]
+  },
+  "limitations": [
+    "Simulated users are not real users; a human study is the top next step.",
+    "Rule-based extraction misses open-ended slots; a trained NER/tagger and a larger dataset would help.",
+    "Sessions are in memory; no authentication or streaming yet."
+  ],
+  "resumeBullets": [
+    "Built IntentBridge, an intent-aware prompt-refinement system (FastAPI, React/TypeScript, spaCy, scikit-learn, Claude API) that turns vague prompts into structured prompts through targeted clarifying questions and a change log.",
+    "Designed a hybrid NLP pipeline - TF-IDF + logistic-regression intent classifier (89.5% CV accuracy) and rule-based spaCy slot extractor (F1 0.754) - with a deterministic prompt-health score, confining the LLM to question phrasing and compilation.",
+    "Built a three-part evaluation harness with non-circular gold-set validation and reported a negative end-to-end result with a root-cause analysis instead of masking it."
+  ],
+  "keywords": [
+    "NLP",
+    "intent classification",
+    "slot filling",
+    "spaCy",
+    "dependency parsing",
+    "NER",
+    "regex",
+    "scikit-learn",
+    "TF-IDF",
+    "logistic regression",
+    "LLM-as-judge",
+    "evaluation design",
+    "prompt engineering",
+    "Anthropic Claude API",
+    "structured outputs",
+    "FastAPI",
+    "Pydantic",
+    "React",
+    "TypeScript",
+    "Tailwind CSS",
+    "pytest"
+  ]
+}

@@ -1,0 +1,30 @@
+---
+// Placeholder until the frontend is designed. It lists the data the frontend
+// will use so the backend can be checked in a browser.
+import Base from '../layouts/Base.astro';
+import { person } from '../data/resume';
+import { LENSES, LENS_META, resumePdfPath } from '../lib/lens';
+import { loadProjects } from '../lib/data';
+
+const projects = await loadProjects();
+---
+<Base title={person.name} description={person.summary['ai-engineering']}>
+  <main style="max-width: 760px; margin: 2rem auto; font-family: system-ui, sans-serif; padding: 0 1rem">
+    <h1>{person.name}</h1>
+    <p>{person.title}. Site under construction; data API at <a href="/data/index.json">/data/index.json</a>.</p>
+    <h2>Resumes</h2>
+    <ul>
+      {LENSES.map((l) => <li><a href={resumePdfPath(l)}>{LENS_META[l].label} resume (PDF)</a></li>)}
+    </ul>
+    <h2>Projects ({projects.length})</h2>
+    <ul data-testid="projects">
+      {projects.map((p) => (
+        <li>
+          <strong>{p.title}</strong>: {p.tagline}
+          <br /><a href={`/data/projects/${p.slug}.json`}>data</a> ·
+          <a href={`/data/projects/${p.slug}/architecture.svg`}>architecture ({p.architecture.nodes.length} components)</a>
+        </li>
+      ))}
+    </ul>
+  </main>
+</Base>

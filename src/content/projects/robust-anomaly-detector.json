@@ -1,0 +1,119 @@
+{
+  "slug": "robust-anomaly-detector",
+  "order": 113,
+  "title": "Robust Anomaly Detector",
+  "documentTitle": "Robust Anomaly Detector",
+  "tagline": "A planned industrial visual-defect detector that combines a classical machine-vision preprocessing front end with PatchCore-style deep patch features and adaptive thresholding.",
+  "category": "Vision research",
+  "when": "Aug 2026 -",
+  "headline": "In progress: PatchCore-based industrial defect detection",
+  "lenses": [
+    "ml-research"
+  ],
+  "featured": false,
+  "draft": true,
+  "meta": {
+    "type": "Computer-vision research project",
+    "timeline": "Started August 2026",
+    "team": "Solo",
+    "role": "Project design, literature review and repository scaffold",
+    "status": "In progress - project structure, dependencies and an annotated reference list are in place; implementation has not started"
+  },
+  "links": {
+    "repositories": [
+      "https://github.com/vidyouth/robust-anomaly-detector"
+    ]
+  },
+  "tech": [
+    "Planned: Python",
+    "PyTorch",
+    "torchvision",
+    "timm",
+    "scikit-learn (nearest-neighbour search)",
+    "OpenCV",
+    "scikit-image",
+    "Gradio"
+  ],
+  "overview": [
+    "Factories inspect products for scratches, cracks and other surface defects. Defect examples are rare, so the standard approach learns only what 'normal' looks like and flags anything different. This project builds on PatchCore, which stores features of normal image patches in a memory bank and scores new patches by their distance to the nearest normal patch.",
+    "The planned contribution is robustness: a classical preprocessing front end (CLAHE contrast enhancement and denoising) before feature extraction, and an adaptive method for choosing the defect-mask threshold."
+  ],
+  "problem": [
+    "Lighting changes and noise on a production line can make normal parts look unusual, causing false alarms. Literature on weld-defect inspection shows that classical preprocessing alone can measurably improve accuracy, which motivates combining it with deep features."
+  ],
+  "contributions": {
+    "intro": [
+      "Done so far:"
+    ],
+    "items": [
+      "Designed the module layout: preprocessing, features, memory bank, thresholding, inference and utilities.",
+      "Pinned the dependency set (PyTorch, timm, scikit-learn, OpenCV, scikit-image, Gradio for a demo).",
+      "Wrote an annotated reference list covering PatchCore, PaDiM, CLAHE preprocessing, a 2025 machine-vision survey and FR-PatchCore, each with a note on why it is cited."
+    ]
+  },
+  "stack": [
+    {
+      "area": "Deep features",
+      "technology": "Pretrained CNN backbone via timm",
+      "why": "Strong patch features without training on defects"
+    },
+    {
+      "area": "Memory bank",
+      "technology": "scikit-learn nearest neighbours (FAISS optional)",
+      "why": "kNN anomaly scoring with coreset subsampling"
+    },
+    {
+      "area": "Preprocessing",
+      "technology": "OpenCV, scikit-image",
+      "why": "CLAHE contrast enhancement and denoising"
+    },
+    {
+      "area": "Demo",
+      "technology": "Gradio",
+      "why": "Upload an image and see the defect heat map"
+    }
+  ],
+  "architectureText": {
+    "intro": [
+      "Planned pipeline:"
+    ],
+    "steps": [
+      "Preprocess each image with CLAHE and denoising.",
+      "Extract patch features from a frozen pretrained CNN.",
+      "Build a memory bank of normal patches with coreset subsampling.",
+      "Score test patches by nearest-neighbour distance and turn scores into a defect mask with an adaptive threshold."
+    ]
+  },
+  "features": [],
+  "challenges": [],
+  "decisions": [
+    {
+      "decision": "Build on PatchCore",
+      "reasoning": "Strong published results on MVTec AD with no defect labels needed."
+    },
+    {
+      "decision": "Position as a hybrid",
+      "reasoning": "Classical preprocessing plus deep features, following the survey's split of the field."
+    }
+  ],
+  "results": {
+    "tables": [],
+    "notes": []
+  },
+  "limitations": [
+    "No results yet. Next: implement the baseline PatchCore on MVTec AD, then measure the effect of preprocessing and adaptive thresholding."
+  ],
+  "resumeBullets": [],
+  "keywords": [
+    "Anomaly detection",
+    "PatchCore",
+    "industrial inspection",
+    "computer vision",
+    "CLAHE",
+    "OpenCV",
+    "PyTorch",
+    "timm",
+    "kNN",
+    "literature review"
+  ]
+}

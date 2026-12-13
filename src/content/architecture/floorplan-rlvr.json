@@ -1,0 +1,257 @@
+{
+  "project": "floorplan-rlvr",
+  "summary": "A small LLM writes floor plans as JSON polygons; deterministic building-code verifiers score them inside a feasibility-first reward for reinforcement learning.",
+  "direction": "TB",
+  "diagram": "/diagrams/floorplan-rlvr.png",
+  "groups": [
+    {
+      "id": "verifiers",
+      "label": "Deterministic verifier bank",
+      "description": "Pure functions; runs in stages."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "resplan",
+      "label": "ResPlan dataset",
+      "kind": "store",
+      "description": "17,000 vector residential floor plans used as the source corpus.",
+      "sublabel": "17,000 vector plans",
+      "details": [],
+      "tech": [],
+      "metrics": [
+        {
+          "label": "Plans converted",
+          "value": "13,485"
+        }
+      ]
+    },
+    {
+      "id": "convert",
+      "label": "Conversion pipeline",
+      "kind": "process",
+      "description": "Turns raw plans into clean, metric JSON training examples.",
+      "sublabel": "scale, walls, repair, split",
+      "details": [
+        "Scaling, wall handling, gap closing, overlap repair and a de-duplicated train/test split.",
+        "Data release on Zenodo (CC BY 4.0)."
+      ],
+      "tech": [
+        "Shapely",
+        "Python"
+      ]
+    },
+    {
+      "id": "sft",
+      "label": "QLoRA SFT",
+      "kind": "model",
+      "description": "Supervised fine-tuning teaches the model the JSON \"dialect\".",
+      "sublabel": "Qwen2.5-1.5B, 4-bit",
+      "details": [
+        "Fits on a 6 GB RTX 4050 under WSL2."
+      ],
+      "tech": [
+        "PyTorch 2.6",
+        "transformers",
+        "PEFT",
+        "bitsandbytes"
+      ]
+    },
+    {
+      "id": "plan",
+      "label": "Generated plan",
+      "kind": "model",
+      "description": "The model output: room polygons and openings as JSON.",
+      "sublabel": "JSON polygons + openings",
+      "details": [
+        "Prompt = boundary, entrance, room types and target areas.",
+        "Metadata and relations are rebuilt deterministically instead of generated."
+      ],
+      "tech": []
+    },
+    {
+      "id": "gate",
+      "label": "Geometry gate",
+      "kind": "process",
+      "description": "Hard gate: simple, non-overlapping polygons and valid openings.",
+      "group": "verifiers",
+      "details": [
+        "A plan that fails the gate never reaches the clause checks and gets R = -1."
+      ],
+      "tech": [
+        "Shapely"
+      ]
+    },
+    {
+      "id": "topology",
+      "label": "Topology",
+      "kind": "process",
+      "description": "Every room must be reachable from the entrance.",
+      "sublabel": "reachability",
+      "group": "verifiers",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "corridor",
+      "label": "Corridor clear width",
+      "kind": "process",
+      "description": "Measures corridor width with inward-normal chords.",
+      "group": "verifiers",
+      "details": [
+        "10 samples per edge."
+      ],
+      "tech": []
+    },
+    {
+      "id": "door",
+      "label": "Door clear width",
+      "kind": "process",
+      "description": "Checks each door against the clear-width clause.",
+      "group": "verifiers",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "egress",
+      "label": "Egress distance",
+      "kind": "process",
+      "description": "Worst-case travel distance to the exit.",
+      "sublabel": "Dijkstra",
+      "group": "verifiers",
+      "details": [
+        "Dijkstra over a visibility-filtered waypoint graph, taking the worst-case vertex."
+      ],
+      "tech": []
+    },
+    {
+      "id": "reward",
+      "label": "Feasibility-first reward",
+      "kind": "output",
+      "description": "Combines verifier results so compliance always outranks quality.",
+      "details": [
+        "Margin m = (measured - threshold) / threshold.",
+        "R = -1 if the gate fails; otherwise R = M x (all clauses pass) + weighted clause score - lambda x violation severity + beta x compactness.",
+        "With M = 2.0 the worst compliant plan scores 3.0 and the best violating plan 0.767.",
+        "Mutation-based counterexamples test the verifiers against reward hacking."
+      ],
+      "tech": []
+    },
+    {
+      "id": "grpo",
+      "label": "GRPO policy update",
+      "kind": "process",
+      "description": "Reinforcement learning to push the policy towards compliance.",
+      "sublabel": "next stage",
+      "status": "planned",
+      "details": [],
+      "tech": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "resplan",
+      "to": "convert",
+      "style": "solid",
+      "id": "e1"
+    },
+    {
+      "from": "convert",
+      "to": "sft",
+      "style": "solid",
+      "id": "e2"
+    },
+    {
+      "from": "sft",
+      "to": "plan",
+      "style": "solid",
+      "id": "e3"
+    },
+    {
+      "from": "plan",
+      "to": "gate",
+      "style": "solid",
+      "id": "e4"
+    },
+    {
+      "from": "gate",
+      "to": "topology",
+      "style": "solid",
+      "id": "e5"
+    },
+    {
+      "from": "topology",
+      "to": "corridor",
+      "style": "solid",
+      "id": "e6"
+    },
+    {
+      "from": "topology",
+      "to": "door",
+      "style": "solid",
+      "id": "e7"
+    },
+    {
+      "from": "topology",
+      "to": "egress",
+      "style": "solid",
+      "id": "e8"
+    },
+    {
+      "from": "corridor",
+      "to": "reward",
+      "style": "solid",
+      "id": "e9"
+    },
+    {
+      "from": "door",
+      "to": "reward",
+      "style": "solid",
+      "id": "e10"
+    },
+    {
+      "from": "egress",
+      "to": "reward",
+      "style": "solid",
+      "id": "e11"
+    },
+    {
+      "from": "reward",
+      "to": "grpo",
+      "style": "solid",
+      "id": "e12"
+    },
+    {
+      "from": "grpo",
+      "to": "plan",
+      "style": "dashed",
+      "description": "Planned RL loop",
+      "id": "e13"
+    }
+  ],
+  "flows": [
+    {
+      "id": "data",
+      "label": "Data to model",
+      "description": "Building the training set and the SFT model.",
+      "path": [
+        "resplan",
+        "convert",
+        "sft",
+        "plan"
+      ]
+    },
+    {
+      "id": "reward",
+      "label": "Scoring a plan",
+      "description": "How one generated plan earns its reward.",
+      "path": [
+        "plan",
+        "gate",
+        "topology",
+        "egress",
+        "reward"
+      ]
+    }
+  ]
+}

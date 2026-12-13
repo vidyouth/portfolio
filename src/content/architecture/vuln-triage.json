@@ -1,0 +1,208 @@
+{
+  "project": "vuln-triage",
+  "summary": "Static-analyzer warnings steer which past vulnerable/patched examples are retrieved, so the LLM can flag a C/C++ function and explain which CWE and which lines.",
+  "direction": "TB",
+  "diagram": "/diagrams/vuln-triage.png",
+  "groups": [],
+  "nodes": [
+    {
+      "id": "fn",
+      "label": "C/C++ function",
+      "kind": "input",
+      "description": "An isolated function from the PrimeVul dataset of paired vulnerable/patched code.",
+      "sublabel": "PrimeVul",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "sa",
+      "label": "Static analysis",
+      "kind": "process",
+      "description": "Wraps the function in a minimal stub and runs analyzers.",
+      "sublabel": "Cppcheck + Flawfinder",
+      "details": [],
+      "tech": [
+        "Cppcheck",
+        "Flawfinder"
+      ]
+    },
+    {
+      "id": "map",
+      "label": "Rule to CWE-family mapping",
+      "kind": "process",
+      "description": "Normalises warnings and maps them to CWE families.",
+      "sublabel": "mapping.yaml",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "embed",
+      "label": "UniXcoder embedding",
+      "kind": "process",
+      "description": "Embeds the target function for similarity search.",
+      "details": [],
+      "tech": [
+        "UniXcoder-base",
+        "transformers"
+      ]
+    },
+    {
+      "id": "faiss",
+      "label": "FAISS index",
+      "kind": "store",
+      "description": "Exact (flat) index over training functions.",
+      "sublabel": "train functions",
+      "details": [],
+      "tech": [
+        "FAISS"
+      ]
+    },
+    {
+      "id": "retrieve",
+      "label": "Conditioned retrieval",
+      "kind": "process",
+      "description": "Searches only exemplars from the mapped CWE families.",
+      "sublabel": "filter by CWE family",
+      "details": [
+        "Soft-boost fallback when the filter is too narrow.",
+        "A leakage guard excludes same-commit or near-duplicate items."
+      ],
+      "tech": []
+    },
+    {
+      "id": "exemplars",
+      "label": "Exemplars",
+      "kind": "process",
+      "description": "A few vulnerable functions with their fixing diffs.",
+      "sublabel": "vulnerable / patched diffs",
+      "details": [
+        "Diffs capped at 40 lines."
+      ],
+      "tech": []
+    },
+    {
+      "id": "llm",
+      "label": "GPT-4.1-mini",
+      "kind": "model",
+      "description": "Returns a strict JSON verdict with CWE, lines and rationale.",
+      "sublabel": "logprobs, strict JSON",
+      "details": [
+        "Output: {verdict, cwe, cwe_alt, lines, rationale}.",
+        "P('Yes') from logprobs is the score.",
+        "Every run records git SHA, config hash, model and timestamp."
+      ],
+      "tech": [
+        "OpenAI structured outputs"
+      ]
+    },
+    {
+      "id": "eval",
+      "label": "Evaluation",
+      "kind": "output",
+      "description": "Scored against PrimeVul-Explain, a line- and CWE-level ground truth built from commit diffs.",
+      "sublabel": "VD-S, pairwise, LLA, CWE top-k",
+      "details": [
+        "Six configurations (A0-A5) isolate each idea; A4 vs A5 is the critical comparison.",
+        "Honest null result: conditioning did not beat unconditioned retrieval (p = 1.0).",
+        "Bootstrap CIs and McNemar exact tests."
+      ],
+      "tech": [],
+      "metrics": [
+        {
+          "label": "Line-level dataset",
+          "value": "3,125 pairs"
+        },
+        {
+          "label": "A4 vs A5",
+          "value": "p = 1.0"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "fn",
+      "to": "sa",
+      "style": "solid",
+      "id": "e1"
+    },
+    {
+      "from": "fn",
+      "to": "embed",
+      "style": "solid",
+      "id": "e2"
+    },
+    {
+      "from": "fn",
+      "to": "llm",
+      "style": "solid",
+      "description": "Target function with line numbers",
+      "id": "e3"
+    },
+    {
+      "from": "sa",
+      "to": "map",
+      "style": "solid",
+      "id": "e4"
+    },
+    {
+      "from": "map",
+      "to": "retrieve",
+      "style": "solid",
+      "id": "e5"
+    },
+    {
+      "from": "faiss",
+      "to": "retrieve",
+      "style": "solid",
+      "id": "e6"
+    },
+    {
+      "from": "embed",
+      "to": "retrieve",
+      "style": "solid",
+      "id": "e7"
+    },
+    {
+      "from": "retrieve",
+      "to": "exemplars",
+      "style": "solid",
+      "id": "e8"
+    },
+    {
+      "from": "exemplars",
+      "to": "llm",
+      "style": "solid",
+      "id": "e9"
+    },
+    {
+      "from": "map",
+      "to": "llm",
+      "style": "dashed",
+      "label": "SA warning (A4/A5)",
+      "id": "e10"
+    },
+    {
+      "from": "llm",
+      "to": "eval",
+      "style": "solid",
+      "id": "e11"
+    }
+  ],
+  "flows": [
+    {
+      "id": "a4",
+      "label": "Full system (A4)",
+      "description": "The warning both conditions retrieval and is shown to the model.",
+      "path": [
+        "fn",
+        "sa",
+        "map",
+        "retrieve",
+        "exemplars",
+        "llm",
+        "eval"
+      ]
+    }
+  ]
+}

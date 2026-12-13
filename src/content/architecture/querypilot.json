@@ -1,0 +1,184 @@
+{
+  "project": "querypilot",
+  "summary": "Generate → guard → execute → self-correct → explain: plain-English questions become safe, read-only SQL.",
+  "direction": "TB",
+  "diagram": "/diagrams/querypilot.png",
+  "groups": [],
+  "nodes": [
+    {
+      "id": "q",
+      "label": "Plain-English question",
+      "kind": "input",
+      "description": "A question about the data.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "schema",
+      "label": "Schema introspection",
+      "kind": "process",
+      "description": "Turns the schema into readable text: tables, columns, keys and foreign keys.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "gen",
+      "label": "Generate SQL",
+      "kind": "model",
+      "description": "GPT-4.1-mini writes one SQLite SELECT at temperature 0.",
+      "details": [
+        "Markdown fences are stripped."
+      ],
+      "tech": [
+        "OpenAI GPT-4.1-mini"
+      ]
+    },
+    {
+      "id": "guard",
+      "label": "Read-only guard",
+      "kind": "process",
+      "description": "Allows a single SELECT or WITH statement only.",
+      "sublabel": "mode=ro connection",
+      "details": [
+        "Blocks stacked statements like 'SELECT ...; DROP ...'.",
+        "The connection itself is opened read-only; results capped at 1,000 rows."
+      ],
+      "tech": []
+    },
+    {
+      "id": "db",
+      "label": "SQLite DB",
+      "kind": "store",
+      "description": "Chinook sample database.",
+      "details": [],
+      "tech": [
+        "SQLite"
+      ]
+    },
+    {
+      "id": "ok",
+      "label": "Success?",
+      "kind": "decision",
+      "description": "Did the query run?",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "fix",
+      "label": "Self-correct",
+      "kind": "model",
+      "description": "The fixer prompt lists every failed query and its error and asks for a different query.",
+      "sublabel": "max 3 retries",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "explain",
+      "label": "Explanation",
+      "kind": "model",
+      "description": "A second prompt explains the query in 1-3 plain sentences.",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "out",
+      "label": "Response",
+      "kind": "output",
+      "description": "SQL, columns, rows, explanation and the full attempt history.",
+      "details": [],
+      "tech": [],
+      "metrics": [
+        {
+          "label": "Spider sample (50 Qs)",
+          "value": "86.0%"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "q",
+      "to": "gen",
+      "style": "solid",
+      "id": "e1"
+    },
+    {
+      "from": "schema",
+      "to": "gen",
+      "style": "solid",
+      "id": "e2"
+    },
+    {
+      "from": "gen",
+      "to": "guard",
+      "style": "solid",
+      "id": "e3"
+    },
+    {
+      "from": "guard",
+      "to": "db",
+      "style": "solid",
+      "id": "e4"
+    },
+    {
+      "from": "db",
+      "to": "ok",
+      "style": "solid",
+      "id": "e5"
+    },
+    {
+      "from": "ok",
+      "to": "explain",
+      "style": "solid",
+      "label": "yes",
+      "id": "e6"
+    },
+    {
+      "from": "ok",
+      "to": "fix",
+      "style": "solid",
+      "label": "no",
+      "id": "e7"
+    },
+    {
+      "from": "fix",
+      "to": "guard",
+      "style": "solid",
+      "label": "retry",
+      "id": "e8"
+    },
+    {
+      "from": "explain",
+      "to": "out",
+      "style": "solid",
+      "id": "e9"
+    }
+  ],
+  "flows": [
+    {
+      "id": "happy",
+      "label": "Answer a question",
+      "description": "The happy path.",
+      "path": [
+        "q",
+        "gen",
+        "guard",
+        "db",
+        "ok",
+        "explain",
+        "out"
+      ]
+    },
+    {
+      "id": "retry",
+      "label": "Self-correction",
+      "description": "What happens when a query fails.",
+      "path": [
+        "db",
+        "ok",
+        "fix",
+        "guard"
+      ]
+    }
+  ]
+}

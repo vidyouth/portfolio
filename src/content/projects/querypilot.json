@@ -1,0 +1,164 @@
+{
+  "slug": "querypilot",
+  "order": 109,
+  "title": "QueryPilot",
+  "documentTitle": "QueryPilot",
+  "tagline": "Ask a database a question in plain English and get back safe SQL, the results and a plain-English explanation - with automatic self-correction when a query fails.",
+  "category": "LLM application",
+  "when": "Jun 2026",
+  "headline": "Text-to-SQL agent with self-correction; 86.0% on a 50-question Spider sample",
+  "lenses": [
+    "ai-engineering",
+    "fullstack"
+  ],
+  "featured": false,
+  "draft": true,
+  "meta": {
+    "type": "Personal project - LLM application",
+    "timeline": "June 2026",
+    "team": "Solo",
+    "role": "Designed and built the API, agent loop, safety guard and benchmark evaluation",
+    "status": "Complete - evaluated on a custom test set and the Spider benchmark"
+  },
+  "links": {
+    "repositories": [
+      "https://github.com/vidyouth/QueryPilot"
+    ]
+  },
+  "tech": [
+    "Python",
+    "FastAPI",
+    "Pydantic",
+    "OpenAI API (GPT-4.1-mini)",
+    "SQLite",
+    "Hugging Face Hub (Spider dataset)"
+  ],
+  "overview": [
+    "QueryPilot is a text-to-SQL agent. It reads the database schema, asks an LLM to write a single SQLite query, runs it in a read-only connection, and if the query fails it feeds every failed attempt and its error back to the model to write a different query. Successful queries come back with the rows and a short explanation for someone who does not know SQL."
+  ],
+  "problem": [
+    "Business users often need answers locked inside a database but cannot write SQL. LLMs can write SQL, but they make mistakes and must never be allowed to modify data. The challenge was to make the loop reliable, safe and measurable against a recognised benchmark."
+  ],
+  "contributions": {
+    "intro": [
+      "Solo project built in feature branches with a pull request per layer:"
+    ],
+    "items": [
+      "Database layer with read-only schema introspection (tables, columns, primary keys, foreign keys).",
+      "SQL generator, fixer and explainer prompts, with temperature 0 for reproducibility.",
+      "Query agent with a self-correcting retry loop (up to 3 retries) that remembers all previous failed attempts.",
+      "Read-only guard and REST API (/health, /schema, /query).",
+      "Evaluation scripts for a hand-written test set and a seeded sample of the Spider benchmark using execution-match scoring."
+    ]
+  },
+  "stack": [
+    {
+      "area": "API",
+      "technology": "FastAPI, Pydantic",
+      "why": "Typed request/response models and dependency injection"
+    },
+    {
+      "area": "LLM",
+      "technology": "OpenAI GPT-4.1-mini, temperature 0",
+      "why": "Good SQL quality at low cost; deterministic output for evaluation"
+    },
+    {
+      "area": "Database",
+      "technology": "SQLite (Chinook sample DB), opened with mode=ro",
+      "why": "Read-only at the connection level, not just by prompt"
+    },
+    {
+      "area": "Benchmark",
+      "technology": "Spider dev set via Hugging Face Hub",
+      "why": "Standard text-to-SQL benchmark across many databases"
+    }
+  ],
+  "architectureText": {
+    "intro": [
+      "Generate -> guard -> execute -> self-correct -> explain:"
+    ],
+    "steps": [
+      "The schema is turned into readable text (tables, columns, keys, foreign keys) and sent with the question.",
+      "The model returns one SQLite query; markdown fences are stripped.",
+      "A guard allows only a single SELECT or WITH statement (blocking stacked statements like 'SELECT ...; DROP ...'), and the connection itself is read-only. Results are capped at 1,000 rows.",
+      "On error, the fixer prompt lists every failed query and its error and asks for a different query; up to 3 retries.",
+      "On success, a second prompt explains the query in 1-3 plain sentences. The response includes the SQL, columns, rows, explanation and the full attempt history."
+    ]
+  },
+  "features": [],
+  "challenges": [
+    {
+      "title": "Defining 'correct' for benchmark scoring",
+      "problem": "Comparing generated SQL text to gold SQL is misleading; different queries can give the same answer.",
+      "fix": "Execution match: run both queries and compare result sets, ignoring row order, comparing values as strings (so 5 and 5.0 match) and being strict about extra or missing columns, as Spider does.",
+      "lesson": "Write down the definition of correctness before reporting accuracy."
+    },
+    {
+      "title": "Safety against destructive SQL",
+      "problem": "A prompt saying 'only SELECT' is not a security control.",
+      "fix": "Two layers in code: a statement guard plus a read-only SQLite URI connection.",
+      "lesson": "Enforce safety where the model cannot reach it."
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Feed all previous failures to the fixer",
+      "reasoning": "Prevents the model from repeating the same broken query."
+    },
+    {
+      "decision": "Separate explain step",
+      "reasoning": "Keeps the SQL prompt focused and gives non-technical users a readable answer."
+    },
+    {
+      "decision": "Seeded random benchmark sample",
+      "reasoning": "The same 50 questions every run, so results are comparable."
+    }
+  ],
+  "results": {
+    "tables": [
+      {
+        "columns": [
+          "Evaluation",
+          "Result"
+        ],
+        "rows": [
+          [
+            "Custom Chinook test set (12 questions, easy/medium/hard)",
+            "11 / 12 correct (91.7%), avg 1.08 attempts, avg 2.7 s per question"
+          ],
+          [
+            "Spider dev, random sample of 50 (seed 42)",
+            "43 / 50 execution-match accuracy (86.0%)"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "No Spider question was rescued by the retry loop in this run - the retries mainly handle runtime errors rather than wrong-but-valid answers."
+    ]
+  },
+  "limitations": [
+    "SQLite only; no multi-turn conversation or user interface yet.",
+    "The retry loop fixes errors, not semantically wrong answers; a verification step would help.",
+    "The README is still empty; the evaluation sample is small (50 Spider questions)."
+  ],
+  "resumeBullets": [
+    "Built QueryPilot, a natural-language-to-SQL agent (FastAPI, GPT-4.1-mini, SQLite) with schema introspection, a self-correcting retry loop and plain-English explanations.",
+    "Enforced read-only safety in code (single-statement guard + read-only connection) and evaluated with execution-match scoring: 86.0% on a 50-question Spider dev sample and 91.7% on a custom test set."
+  ],
+  "keywords": [
+    "Text-to-SQL",
+    "LLM agents",
+    "self-correction",
+    "prompt engineering",
+    "OpenAI API",
+    "SQL",
+    "SQLite",
+    "FastAPI",
+    "Pydantic",
+    "benchmark evaluation",
+    "Spider",
+    "execution accuracy",
+    "Git feature branches"
+  ]
+}

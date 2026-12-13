@@ -1,0 +1,220 @@
+{
+  "project": "ai-ops-copilot",
+  "summary": "One /api/chat endpoint serves direct, RAG and agent modes, streaming every step to the UI; a critic checks every number and citation before answering.",
+  "direction": "TB",
+  "diagram": "/diagrams/ai-ops-copilot.png",
+  "groups": [
+    {
+      "id": "agent",
+      "label": "LangGraph agent",
+      "description": "A self-checking plan → act → verify loop."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "ui",
+      "label": "React copilot",
+      "kind": "input",
+      "description": "Chat UI with a streaming timeline of every agent step.",
+      "sublabel": "SSE streaming",
+      "details": [],
+      "tech": [
+        "React",
+        "TypeScript",
+        "Vite",
+        "Tailwind",
+        "shadcn/ui",
+        "TanStack Query"
+      ]
+    },
+    {
+      "id": "domain",
+      "label": "Domain pack",
+      "kind": "input",
+      "description": "YAML + prompts define branding, vocabulary, allowed queries, KPIs and entities.",
+      "sublabel": "YAML",
+      "details": [
+        "Swapping it re-skins the app without touching core code.",
+        "A test checks that core code contains no domain words."
+      ],
+      "tech": []
+    },
+    {
+      "id": "api",
+      "label": "FastAPI /api/chat",
+      "kind": "process",
+      "description": "One endpoint, three modes: direct, RAG and agent.",
+      "details": [
+        "Every run is stored and can be replayed step by step."
+      ],
+      "tech": [
+        "FastAPI",
+        "Pydantic v2"
+      ]
+    },
+    {
+      "id": "plan",
+      "label": "Plan",
+      "kind": "model",
+      "description": "A cheap model chooses which tool steps to run.",
+      "group": "agent",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "tools",
+      "label": "Tools",
+      "kind": "process",
+      "description": "search_docs, query_records and compute_stats run in parallel.",
+      "group": "agent",
+      "details": [
+        "Allow-listed parameterised queries, read-only transactions, 3 s timeout, 200-row cap."
+      ],
+      "tech": []
+    },
+    {
+      "id": "db",
+      "label": "Supabase Postgres",
+      "kind": "store",
+      "description": "Document chunks with pgvector (HNSW) plus operational records.",
+      "sublabel": "pgvector + records",
+      "details": [
+        "Heading-aware splitting; questions below a calibrated similarity threshold are refused."
+      ],
+      "tech": [
+        "Supabase",
+        "pgvector",
+        "gemini-embedding-001"
+      ]
+    },
+    {
+      "id": "gate",
+      "label": "Evidence gate",
+      "kind": "process",
+      "description": "Refuses to answer if the evidence is weak.",
+      "group": "agent",
+      "details": [],
+      "tech": []
+    },
+    {
+      "id": "draft",
+      "label": "Draft",
+      "kind": "model",
+      "description": "Writes an answer with [S#], [R:id] and [K#] citation markers.",
+      "group": "agent",
+      "details": [],
+      "tech": [
+        "Gemini",
+        "Anthropic Claude"
+      ]
+    },
+    {
+      "id": "critic",
+      "label": "Critic",
+      "kind": "process",
+      "description": "Matches every number and reference in the draft against the evidence pool.",
+      "sublabel": "numbers + refs check",
+      "group": "agent",
+      "details": [
+        "Rounding tolerances; on failure the graph re-plans and redrafts."
+      ],
+      "tech": []
+    },
+    {
+      "id": "respond",
+      "label": "Respond",
+      "kind": "output",
+      "description": "Answer, citations, data references and a confidence score with its components.",
+      "group": "agent",
+      "details": [],
+      "tech": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "ui",
+      "to": "api",
+      "style": "solid",
+      "id": "e1"
+    },
+    {
+      "from": "domain",
+      "to": "api",
+      "style": "dashed",
+      "id": "e2"
+    },
+    {
+      "from": "api",
+      "to": "plan",
+      "style": "solid",
+      "id": "e3"
+    },
+    {
+      "from": "plan",
+      "to": "tools",
+      "style": "solid",
+      "id": "e4"
+    },
+    {
+      "from": "tools",
+      "to": "db",
+      "style": "solid",
+      "id": "e5"
+    },
+    {
+      "from": "tools",
+      "to": "gate",
+      "style": "solid",
+      "id": "e6"
+    },
+    {
+      "from": "gate",
+      "to": "draft",
+      "style": "solid",
+      "id": "e7"
+    },
+    {
+      "from": "draft",
+      "to": "critic",
+      "style": "solid",
+      "id": "e8"
+    },
+    {
+      "from": "critic",
+      "to": "plan",
+      "style": "dashed",
+      "label": "fail → replan",
+      "id": "e9"
+    },
+    {
+      "from": "critic",
+      "to": "respond",
+      "style": "solid",
+      "id": "e10"
+    },
+    {
+      "from": "respond",
+      "to": "ui",
+      "style": "solid",
+      "label": "stream",
+      "id": "e11"
+    }
+  ],
+  "flows": [
+    {
+      "id": "agent",
+      "label": "Agent answer",
+      "description": "A question answered with checked citations.",
+      "path": [
+        "ui",
+        "api",
+        "plan",
+        "tools",
+        "gate",
+        "draft",
+        "critic",
+        "respond"
+      ]
+    }
+  ]
+}

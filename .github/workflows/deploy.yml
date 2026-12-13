@@ -1,0 +1,61 @@
+name: Deploy
+
+# Deploys main to Cloudflare once CI has passed on it. Skips quietly until
+# the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets exist.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - name: Check Cloudflare secrets
+        if: env.HAS_CF != 'true'
+        run: echo "::notice::Cloudflare secrets not set yet; skipping deploy. See README → Accounts."
+      - uses: actions/checkout@v5
+        if: env.HAS_CF == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v5
+        if: env.HAS_CF == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: env.HAS_CF == 'true'
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build:all
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://portfolio.vidyuthb.workers.dev' }}
+      - name: Apply D1 migrations and deploy
+        if: env.HAS_CF == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+          preCommands: npx wrangler d1 migrations apply portfolio --remote
+          # Copies these GitHub secrets onto the Worker on every deploy, so they
+          # only ever live in GitHub and Cloudflare, never in the repo.
+          secrets: |
+            RESEND_API_KEY
+            TURNSTILE_SECRET_KEY
+            IP_HASH_SALT
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          IP_HASH_SALT: ${{ secrets.IP_HASH_SALT }}

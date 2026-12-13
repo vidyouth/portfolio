@@ -1,0 +1,21 @@
+---
+import Seo from '../components/Seo.astro';
+interface Props {
+  title: string;
+  description: string;
+  noindex?: boolean;
+}
+const { title, description, noindex } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <Seo title={title} description={description} noindex={noindex ?? false} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

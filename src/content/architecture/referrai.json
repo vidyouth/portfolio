@@ -1,0 +1,350 @@
+{
+  "project": "referrai",
+  "summary": "A sale flows through one database transaction; the AI layer runs only after the transaction commits, so a slow or broken model can never block a payout.",
+  "direction": "TB",
+  "diagram": "/diagrams/referrai.png",
+  "groups": [
+    {
+      "id": "txn",
+      "label": "One database transaction",
+      "description": "Everything in here commits or rolls back together."
+    },
+    {
+      "id": "ai",
+      "label": "AI layer",
+      "description": "Runs after commit as background tasks, so models can never block money flows."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "sale",
+      "label": "Sale recorded",
+      "kind": "input",
+      "description": "A conversion reported by an admin or the merchant server.",
+      "sublabel": "admin / server",
+      "details": [
+        "Caller input is never trusted for attribution: the partner is derived from the click or code."
+      ],
+      "tech": []
+    },
+    {
+      "id": "click",
+      "label": "Partner link /r/{slug}",
+      "kind": "input",
+      "description": "A visitor follows a partner's referral link, code or QR code.",
+      "sublabel": "click logged",
+      "details": [
+        "GET /r/{slug} logs IP, user agent, fingerprint and source, then redirects.",
+        "Fraud scoring for the click is scheduled as a background task.",
+        "Client IP comes from trusted proxy headers only (patched a spoofable X-Forwarded-For bug)."
+      ],
+      "tech": [
+        "FastAPI",
+        "nginx",
+        "Uvicorn --proxy-headers"
+      ]
+    },
+    {
+      "id": "derive",
+      "label": "Derive partner",
+      "kind": "process",
+      "description": "Finds the referring partner from the click or referral code.",
+      "sublabel": "from click / code",
+      "group": "txn",
+      "details": [
+        "First-click or last-click attribution within a configurable window."
+      ],
+      "tech": [
+        "FastAPI",
+        "SQLAlchemy 2.0 async"
+      ]
+    },
+    {
+      "id": "lock",
+      "label": "Lock + idempotency",
+      "kind": "process",
+      "description": "Locks the partner row and rejects duplicate conversions.",
+      "group": "txn",
+      "details": [
+        "SELECT ... FOR UPDATE on the partner row.",
+        "Unique constraint on (partner_id, external_reference) is the real idempotency guarantee; the IntegrityError maps to DuplicateConversionError."
+      ],
+      "tech": [
+        "PostgreSQL row locks",
+        "unique constraints"
+      ]
+    },
+    {
+      "id": "commission",
+      "label": "Commission",
+      "kind": "process",
+      "description": "Computes the commission for the sale.",
+      "sublabel": "% / fixed / tier",
+      "group": "txn",
+      "details": [
+        "Percentage, fixed and tier-based plans.",
+        "Decimal maths rounded to cents.",
+        "14 admin-tunable business rules stored in the database and audited on change."
+      ],
+      "tech": [
+        "Python Decimal"
+      ]
+    },
+    {
+      "id": "wallet",
+      "label": "Wallet + ledger",
+      "kind": "process",
+      "description": "Credits the partner wallet, writes a ledger row and applies tier upgrades.",
+      "group": "txn",
+      "details": [
+        "Withdrawals are protected three ways: row lock, atomic conditional UPDATE (debit only if balance >= amount) and a CHECK (balance >= 0).",
+        "Concurrency test: 5 parallel withdrawals of 30 against 100, repeated 10 times; exactly 3 succeed every time."
+      ],
+      "tech": [
+        "PostgreSQL",
+        "CHECK constraints"
+      ],
+      "metrics": [
+        {
+          "label": "Overdrafts under concurrency",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "label": "PostgreSQL 16",
+      "kind": "store",
+      "description": "The system of record for partners, clicks, conversions, wallets and AI scores.",
+      "sublabel": "16 tables",
+      "details": [
+        "Async SQLAlchemy 2.0 with asyncpg; UUID primary keys.",
+        "Partial indexes, JSONB settings, advisory locks.",
+        "7 Alembic migrations, including data-repair migrations."
+      ],
+      "tech": [
+        "PostgreSQL 16",
+        "SQLAlchemy 2.0",
+        "Alembic"
+      ],
+      "metrics": [
+        {
+          "label": "Tables",
+          "value": "16"
+        },
+        {
+          "label": "Migrations",
+          "value": "7"
+        }
+      ]
+    },
+    {
+      "id": "fraud",
+      "label": "Fraud scoring",
+      "kind": "process",
+      "description": "Isolation Forest probability plus weighted fraud rules.",
+      "sublabel": "Isolation Forest + rules",
+      "group": "ai",
+      "details": [
+        "Score = calibrated Isolation Forest probability x 100 + weighted count of triggered rules.",
+        "Rules: IP velocity, device spread across partners, self-referral IP.",
+        "Any triggered rule flags on its own; flags go to an admin review queue only. Nobody is suspended automatically.",
+        "Falls back to rules-only if the model is unavailable."
+      ],
+      "tech": [
+        "scikit-learn Isolation Forest"
+      ]
+    },
+    {
+      "id": "quality",
+      "label": "Referral quality",
+      "kind": "process",
+      "description": "Scores how valuable each referral is likely to be.",
+      "sublabel": "Gradient Boosting",
+      "group": "ai",
+      "details": [
+        "Runs after commit in its own database session; CPU-bound inference runs in a worker thread."
+      ],
+      "tech": [
+        "scikit-learn"
+      ]
+    },
+    {
+      "id": "churn",
+      "label": "Churn risk",
+      "kind": "process",
+      "description": "Predicts which partners will go quiet.",
+      "sublabel": "Gradient Boosting",
+      "group": "ai",
+      "details": [
+        "Predicts 'no conversion in the next 30 days' from 11 activity features.",
+        "Recomputed every N hours by a scheduler; a PostgreSQL advisory lock ensures only one of four workers runs each cycle.",
+        "Partner-level holdout (25% of partners by hash) to avoid leakage."
+      ],
+      "tech": [
+        "scikit-learn Gradient Boosting"
+      ]
+    },
+    {
+      "id": "ranking",
+      "label": "Ranking + discovery",
+      "kind": "process",
+      "description": "Ranks partners and finds look-alike businesses to recruit.",
+      "sublabel": "sentence embeddings",
+      "group": "ai",
+      "details": [
+        "Ranking is a transparent weighted formula.",
+        "Discovery compares candidate businesses with the top-25 revenue partners using embeddings, with a TF-IDF fallback when torch is unavailable."
+      ],
+      "tech": [
+        "sentence-transformers all-MiniLM-L6-v2",
+        "TF-IDF"
+      ]
+    },
+    {
+      "id": "shap",
+      "label": "SHAP explanations",
+      "kind": "output",
+      "description": "A plain-language \"why\" for every AI score.",
+      "group": "ai",
+      "details": [
+        "TreeSHAP for tree models, occlusion fallback otherwise.",
+        "Scores carry an explicit status: ok, model_unavailable, insufficient_data or error."
+      ],
+      "tech": [
+        "SHAP"
+      ]
+    },
+    {
+      "id": "ui",
+      "label": "Admin & partner dashboards",
+      "kind": "output",
+      "description": "Around 20 React pages for partners and admins, with CSV exports.",
+      "details": [
+        "Scores show as \"Pending\" until background scoring completes."
+      ],
+      "tech": [
+        "React 18",
+        "Vite",
+        "Tailwind CSS",
+        "TanStack Query",
+        "Recharts"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "sale",
+      "to": "derive",
+      "style": "solid",
+      "id": "e1"
+    },
+    {
+      "from": "derive",
+      "to": "lock",
+      "style": "solid",
+      "id": "e2"
+    },
+    {
+      "from": "lock",
+      "to": "commission",
+      "style": "solid",
+      "id": "e3"
+    },
+    {
+      "from": "commission",
+      "to": "wallet",
+      "style": "solid",
+      "id": "e4"
+    },
+    {
+      "from": "wallet",
+      "to": "db",
+      "style": "solid",
+      "label": "commit",
+      "id": "e5"
+    },
+    {
+      "from": "click",
+      "to": "fraud",
+      "style": "dashed",
+      "description": "Background task after the click is logged",
+      "id": "e6"
+    },
+    {
+      "from": "db",
+      "to": "quality",
+      "style": "dashed",
+      "label": "post-commit",
+      "id": "e7"
+    },
+    {
+      "from": "db",
+      "to": "churn",
+      "style": "dashed",
+      "id": "e8"
+    },
+    {
+      "from": "db",
+      "to": "ranking",
+      "style": "dashed",
+      "id": "e9"
+    },
+    {
+      "from": "fraud",
+      "to": "shap",
+      "style": "solid",
+      "id": "e10"
+    },
+    {
+      "from": "quality",
+      "to": "shap",
+      "style": "solid",
+      "id": "e11"
+    },
+    {
+      "from": "churn",
+      "to": "shap",
+      "style": "solid",
+      "id": "e12"
+    },
+    {
+      "from": "shap",
+      "to": "ui",
+      "style": "solid",
+      "id": "e13"
+    },
+    {
+      "from": "db",
+      "to": "ui",
+      "style": "solid",
+      "id": "e14"
+    }
+  ],
+  "flows": [
+    {
+      "id": "sale-path",
+      "label": "A sale becomes a payout",
+      "description": "From a recorded sale to a credited wallet in one transaction.",
+      "path": [
+        "sale",
+        "derive",
+        "lock",
+        "commission",
+        "wallet",
+        "db"
+      ]
+    },
+    {
+      "id": "ai-path",
+      "label": "Scores and explanations",
+      "description": "How committed data becomes explained AI scores.",
+      "path": [
+        "db",
+        "quality",
+        "shap",
+        "ui"
+      ]
+    }
+  ]
+}

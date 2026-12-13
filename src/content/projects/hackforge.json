@@ -1,0 +1,174 @@
+{
+  "slug": "hackforge",
+  "order": 8,
+  "title": "HackForge – AI Engineering Workspace",
+  "documentTitle": "HackForge",
+  "tagline": "A reusable workspace of agents, skills, hooks and rules that turns Claude Code into a gated build pipeline - from kickoff to verified demo.",
+  "category": "Developer tooling",
+  "when": "Dec 2026",
+  "headline": "Claude Code workspace: 8 subagents, gated pipeline, safety hooks with 48 tests",
+  "lenses": [
+    "ai-engineering",
+    "fullstack"
+  ],
+  "featured": true,
+  "draft": false,
+  "meta": {
+    "type": "Developer tooling",
+    "timeline": "December 2026",
+    "team": "Solo",
+    "role": "Designed and built the whole workspace, installer and test suite",
+    "status": "Sessions 1-3 complete (foundations, agents and skills, hooks and autonomy); used to build the AI Ops Copilot starter"
+  },
+  "links": {
+    "repositories": [
+      "https://github.com/vidyouth/hackforge"
+    ]
+  },
+  "tech": [
+    "Python",
+    "Claude Code (subagents",
+    "skills",
+    "hooks",
+    "MCP)",
+    "JSON settings",
+    "Markdown",
+    "PowerShell / Git Bash"
+  ],
+  "overview": [
+    "AI coding agents are fast but undisciplined: they skip planning, forget tests and can run dangerous commands. HackForge is a set of configuration and code that installs into Claude Code and makes every project follow the same pipeline: /kickoff -> /research -> /architect -> /ui-design -> /plan-tasks -> /build -> /verify -> /ship-demo -> /retro.",
+    "Safety and quality are enforced in code through hooks, not just requested in prompts. A guard hook blocks destructive commands and secret leaks, and a stop hook refuses to let the agent finish while tests are failing."
+  ],
+  "problem": [
+    "For a time-boxed hackathon I wanted to hand an AI agent a spec and have it build overnight while I slept - safely. That needs structure (phases, task lists with acceptance criteria), specialised roles, hard safety rails and a way to keep the agent working only while it is making progress."
+  ],
+  "contributions": {
+    "intro": [
+      "Solo project:"
+    ],
+    "items": [
+      "8 specialised subagents: architect, backend, frontend and AI engineers, researcher, reviewer, QA tester and demo producer.",
+      "Pipeline skills for every phase, plus knowledge skills (FastAPI + Supabase patterns, LLM app patterns, React UI system, hackathon judging) and vendored design skills with attribution.",
+      "Hooks: guard (safety), format, session context, stop gate (quality gate + night shift) and phone notifications.",
+      "An installer that backs up the existing configuration and merges settings without overwriting, a one-command setup script, a status line and per-project templates.",
+      "A validator for agents/skills and 48 hook behaviour tests."
+    ]
+  },
+  "stack": [
+    {
+      "area": "Agent platform",
+      "technology": "Claude Code subagents, skills, hooks",
+      "why": "Specialised roles and repeatable workflows"
+    },
+    {
+      "area": "Hooks",
+      "technology": "Python scripts on PreToolUse / Stop events",
+      "why": "Enforce rules deterministically; exit code 2 blocks an action"
+    },
+    {
+      "area": "Integrations",
+      "technology": "MCP: Context7 docs, Playwright, shadcn, Supabase (read-only)",
+      "why": "Up-to-date docs, browser testing and database access"
+    },
+    {
+      "area": "Testing",
+      "technology": "Custom validator + hook behaviour tests",
+      "why": "Rules that protect the machine must themselves be tested"
+    }
+  ],
+  "architectureText": {
+    "intro": [
+      "Each phase is a slash command; hooks watch every tool call the agents make."
+    ],
+    "steps": [
+      "/kickoff sets up a project with templates (MCP config, settings, quality gate); /research and /architect produce approved documents.",
+      "/plan-tasks writes TODO.md with lanes, dependencies, estimates and acceptance criteria per task.",
+      "/build dispatches lane agents (at most two in parallel), verifies acceptance criteria and commits per task.",
+      "/verify runs all gates, end-to-end checks and a reviewer agent before a milestone is tagged demo-safe.",
+      "/night-shift arms an autonomous run on a separate branch with a morning report; the stop hook keeps the agent working while ready tasks remain and progress is being made, and stops it after repeated no-progress attempts."
+    ]
+  },
+  "features": [
+    "Guard blocks destructive commands, force pushes, curl | sh, dumping environment variables, reading/writing secret files, hard-coded API keys and commits whose staged diff contains secrets",
+    "Quality gate runs the project's test commands when the agent tries to stop with uncommitted changes and hands back the error",
+    "Night shift never pushes, never adds unapproved dependencies and marks a task as blocked after two failures instead of looping",
+    "Status line shows model, context use, usage limits, cost and branch"
+  ],
+  "challenges": [
+    {
+      "title": "Windows Python launcher pitfalls",
+      "problem": "Microsoft Store python stubs and the py launcher broke hook scripts with shebangs.",
+      "fix": "Documented a uv-managed Python on PATH and disabled the Store aliases as a prerequisite.",
+      "lesson": "Tooling must be tested on the machine it will actually run on."
+    },
+    {
+      "title": "Runaway autonomous loops",
+      "problem": "An agent told to 'keep going' can spin forever on a broken task.",
+      "fix": "Stop after 3 consecutive no-progress stops and 30 minutes without a newly finished task; mark failing tasks as blocked.",
+      "lesson": "Autonomy needs explicit stopping rules."
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Hooks fail open on their own bugs",
+      "reasoning": "The permission deny-list remains the hard safety layer."
+    },
+    {
+      "decision": "Settings are merged, never overwritten",
+      "reasoning": "Installing must not destroy a user's existing configuration; a backup is taken first."
+    },
+    {
+      "decision": "Human-only steps are explicit tasks",
+      "reasoning": "Keys, quotas and pushes stay with the human."
+    }
+  ],
+  "results": {
+    "tables": [
+      {
+        "columns": [
+          "Item",
+          "Value"
+        ],
+        "rows": [
+          [
+            "Subagents",
+            "8"
+          ],
+          [
+            "Hook behaviour tests",
+            "48"
+          ],
+          [
+            "Real use",
+            "Built the AI Ops Copilot starter's milestones M0-M2 (53 tasks) largely in unattended night-shift runs"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "What it produced:"
+    ]
+  },
+  "limitations": [
+    "The starter template built with the pipeline is still in progress.",
+    "Hooks rely on pattern matching, so they reduce risk rather than guarantee safety."
+  ],
+  "resumeBullets": [
+    "Built HackForge, a reusable Claude Code workspace (8 subagents, phase skills, Python hooks, MCP config) that enforces a kickoff -> architect -> plan -> build -> verify pipeline with automated quality gates.",
+    "Wrote safety hooks that block destructive commands and secret leaks and a stop hook that enforces tests and safe unattended 'night shift' runs; covered by 48 behaviour tests."
+  ],
+  "keywords": [
+    "Claude Code",
+    "AI agents",
+    "subagents",
+    "prompt engineering",
+    "developer tooling",
+    "automation",
+    "Git hooks",
+    "MCP",
+    "secret scanning",
+    "quality gates",
+    "Python",
+    "workflow design"
+  ]
+}

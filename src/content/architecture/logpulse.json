@@ -1,0 +1,301 @@
+{
+  "project": "logpulse",
+  "summary": "Detection is code and the language model only explains: parsed logs flow through parallel detectors, a calibrated consensus vote, incident correlation and early severity prediction.",
+  "direction": "TB",
+  "diagram": "/diagrams/logpulse.png",
+  "groups": [
+    {
+      "id": "detectors",
+      "label": "Detectors (parallel)",
+      "description": "Three independent detector families run side by side."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "logs",
+      "label": "Raw logs",
+      "kind": "input",
+      "description": "System logs in OpenStack and BGL formats.",
+      "sublabel": "OpenStack, BGL",
+      "details": [
+        "Day 2 ran on the full 4.7M-line BGL supercomputer log.",
+        "A synthetic generator produces logs in the same formats with planted failures and ground truth."
+      ],
+      "tech": [],
+      "metrics": [
+        {
+          "label": "BGL lines parsed",
+          "value": "4,747,647"
+        }
+      ]
+    },
+    {
+      "id": "ingest",
+      "label": "Ingest",
+      "kind": "process",
+      "description": "Splits each line into time, node, rack, component and level, and mines message templates.",
+      "sublabel": "regex + Drain3",
+      "details": [
+        "Malformed lines are quarantined (316 of 4.7M), not silently dropped."
+      ],
+      "tech": [
+        "Regex parsers",
+        "Drain3"
+      ],
+      "metrics": [
+        {
+          "label": "Template-grouping accuracy",
+          "value": "98.15%"
+        }
+      ]
+    },
+    {
+      "id": "features",
+      "label": "Windowed features",
+      "kind": "process",
+      "description": "Cuts the log into 5-minute windows of features per service.",
+      "details": [
+        "Robust z-scores (rolling median/MAD) on error count, error rate, rare messages and volume.",
+        "Baselines use the training period only.",
+        "Windows are labelled anomaly, early warning or benign volume spike."
+      ],
+      "tech": [
+        "pandas",
+        "Parquet"
+      ]
+    },
+    {
+      "id": "seq",
+      "label": "Sequence detector",
+      "kind": "process",
+      "description": "Flags first-seen templates and surprising transitions.",
+      "sublabel": "new templates, Markov",
+      "group": "detectors",
+      "details": [],
+      "tech": [
+        "Python"
+      ]
+    },
+    {
+      "id": "ml",
+      "label": "ML detector",
+      "kind": "process",
+      "description": "Unsupervised outlier detection over window features.",
+      "sublabel": "Isolation Forest, LOF",
+      "group": "detectors",
+      "details": [
+        "Known issue: still flags a benign 4x burst that the statistical agent suppresses (tracked as a failing test)."
+      ],
+      "tech": [
+        "scikit-learn"
+      ]
+    },
+    {
+      "id": "stat",
+      "label": "Statistical detector",
+      "kind": "process",
+      "description": "Robust statistical change detection.",
+      "sublabel": "z-score, MAD, EWMA",
+      "group": "detectors",
+      "details": [],
+      "tech": [
+        "NumPy",
+        "pandas"
+      ]
+    },
+    {
+      "id": "consensus",
+      "label": "Evidence + consensus vote",
+      "kind": "process",
+      "description": "Attaches raw log lines as evidence and merges detectors with a weighted vote.",
+      "sublabel": "weights = measured F1",
+      "details": [
+        "Weights come from a calibration step on five planted-failure scenarios the evaluation never touches.",
+        "A failing detector degrades the run instead of killing it."
+      ],
+      "tech": [],
+      "metrics": [
+        {
+          "label": "Ensemble F1 (planted failures)",
+          "value": "0.819"
+        },
+        {
+          "label": "Best single detector",
+          "value": "0.655"
+        },
+        {
+          "label": "Lead time",
+          "value": "21.1 min"
+        }
+      ]
+    },
+    {
+      "id": "correlate",
+      "label": "Correlation",
+      "kind": "process",
+      "description": "Groups related errors into incidents and finds the root cause.",
+      "sublabel": "incidents + root cause",
+      "details": [
+        "Links errors close in time that share a node, midplane, rack or event.",
+        "Union-find groups them; root cause is the earliest rare error."
+      ],
+      "tech": [
+        "union-find"
+      ]
+    },
+    {
+      "id": "predict",
+      "label": "Severity prediction",
+      "kind": "process",
+      "description": "Five minutes after an incident starts, rates 'will this be severe?' as High / Medium / Low.",
+      "sublabel": "GBM triage",
+      "details": [
+        "Returns drivers, a risk pattern and evidence lines.",
+        "Time-ordered cross-validation with a 60-minute purge gap and a 10-day holdout."
+      ],
+      "tech": [
+        "scikit-learn gradient boosting"
+      ],
+      "metrics": [
+        {
+          "label": "Severity triage AUC (BGL)",
+          "value": "0.92"
+        }
+      ]
+    },
+    {
+      "id": "advisor",
+      "label": "Advisor LLM",
+      "kind": "model",
+      "description": "On click, explains one incident and suggests next-best actions.",
+      "sublabel": "explains only",
+      "details": [
+        "Sends one incident as JSON; returns actions with cited log lines.",
+        "Citations not in the incident are removed in code; no code path executes an action.",
+        "Everything runs end to end without LLM credentials."
+      ],
+      "tech": [
+        "Cerebras gpt-oss-120b",
+        "LangGraph"
+      ]
+    },
+    {
+      "id": "dash",
+      "label": "Streamlit dashboard",
+      "kind": "output",
+      "description": "Incidents, timelines, evidence and recommendations for operators.",
+      "details": [],
+      "tech": [
+        "Streamlit",
+        "Docker Compose"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "logs",
+      "to": "ingest",
+      "style": "solid",
+      "id": "e1"
+    },
+    {
+      "from": "ingest",
+      "to": "features",
+      "style": "solid",
+      "id": "e2"
+    },
+    {
+      "from": "features",
+      "to": "seq",
+      "style": "solid",
+      "id": "e3"
+    },
+    {
+      "from": "features",
+      "to": "ml",
+      "style": "solid",
+      "id": "e4"
+    },
+    {
+      "from": "features",
+      "to": "stat",
+      "style": "solid",
+      "id": "e5"
+    },
+    {
+      "from": "seq",
+      "to": "consensus",
+      "style": "solid",
+      "id": "e6"
+    },
+    {
+      "from": "ml",
+      "to": "consensus",
+      "style": "solid",
+      "id": "e7"
+    },
+    {
+      "from": "stat",
+      "to": "consensus",
+      "style": "solid",
+      "id": "e8"
+    },
+    {
+      "from": "consensus",
+      "to": "correlate",
+      "style": "solid",
+      "id": "e9"
+    },
+    {
+      "from": "correlate",
+      "to": "predict",
+      "style": "solid",
+      "id": "e10"
+    },
+    {
+      "from": "predict",
+      "to": "advisor",
+      "style": "solid",
+      "id": "e11"
+    },
+    {
+      "from": "advisor",
+      "to": "dash",
+      "style": "solid",
+      "id": "e12"
+    },
+    {
+      "from": "consensus",
+      "to": "dash",
+      "style": "dashed",
+      "description": "Findings are shown even without the LLM",
+      "id": "e13"
+    }
+  ],
+  "flows": [
+    {
+      "id": "detect",
+      "label": "From log line to incident",
+      "description": "How a raw line becomes a scored incident.",
+      "path": [
+        "logs",
+        "ingest",
+        "features",
+        "stat",
+        "consensus",
+        "correlate",
+        "predict"
+      ]
+    },
+    {
+      "id": "explain",
+      "label": "Explanation on demand",
+      "description": "The LLM only explains incidents that code already found.",
+      "path": [
+        "predict",
+        "advisor",
+        "dash"
+      ]
+    }
+  ]
+}
