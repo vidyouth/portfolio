@@ -1,6 +1,6 @@
 {
   "slug": "vuln-triage",
-  "order": 2,
+  "order": 4,
   "title": "Explainable Vulnerability Triage",
   "documentTitle": "SA-Conditioned Retrieval for Explainable Vulnerability Triage",
   "tagline": "An LLM pipeline that flags vulnerable C/C++ functions and explains why - which weakness (CWE) and which lines - using static-analyzer warnings to steer which past examples it retrieves.",

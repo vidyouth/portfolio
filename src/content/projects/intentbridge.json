@@ -1,6 +1,6 @@
 {
   "slug": "intentbridge",
-  "order": 4,
+  "order": 5,
   "title": "IntentBridge – Intent-Aware Prompt Routing",
   "documentTitle": "IntentBridge",
   "tagline": "Turns a vague prompt into a precise one by detecting its intent, finding what is missing, asking targeted clarifying questions and compiling a final prompt with a change log.",

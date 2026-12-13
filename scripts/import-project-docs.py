@@ -36,14 +36,14 @@ PROJECTS = {
 # The projects shown on the site, in this order, with their display titles.
 # Anything not listed here is imported as a draft: kept in the data, never published.
 SHOWN = [
+    ('referrai', 'ReferrAI – Referral and Commission Platform'),
+    ('rectifyclip', 'RectifyCLIP – Perspective Robustness Optimization'),
     ('logpulse', 'LogPulse – Predictive Incident Intelligence'),
     ('vuln-triage', 'Explainable Vulnerability Triage'),
-    ('rectifyclip', 'RectifyCLIP – Perspective Robustness Optimization'),
     ('intentbridge', 'IntentBridge – Intent-Aware Prompt Routing'),
-    ('referrai', 'ReferrAI – Referral and Commission Platform'),
     ('floorplan-rlvr', 'Verifier-Grounded RLVR for Floor-Plan Generation'),
-    ('hackforge', 'HackForge – AI Engineering Workspace'),
     ('quill', 'Quill – Document Intelligence RAG App'),
+    ('hackforge', 'HackForge – AI Engineering Workspace'),
 ]
 SHOWN_ORDER = {slug: i + 1 for i, (slug, _) in enumerate(SHOWN)}
 SHOWN_TITLE = dict(SHOWN)

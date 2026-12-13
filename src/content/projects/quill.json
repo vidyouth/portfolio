@@ -1,6 +1,6 @@
 {
   "slug": "quill",
-  "order": 8,
+  "order": 7,
   "title": "Quill – Document Intelligence RAG App",
   "documentTitle": "Quill - Document Intelligence",
   "tagline": "Upload PDFs, ask questions, and get grounded answers with citations - a full-stack retrieval-augmented generation app with hybrid search and reranking.",

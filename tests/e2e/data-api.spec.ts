@@ -12,7 +12,9 @@ test('data index lists endpoints and lenses', async ({ request }) => {
 test('projects list and every project detail resolve', async ({ request }) => {
   const list = await (await request.get('/data/projects.json')).json();
   expect(list.count).toBe(8);
-  expect(list.projects[0].slug).toBe('logpulse');
+  expect(list.projects.map((p: { slug: string }) => p.slug)).toEqual([
+    'referrai', 'rectifyclip', 'logpulse', 'vuln-triage', 'intentbridge', 'floorplan-rlvr', 'quill', 'hackforge',
+  ]);
   expect(list.projects.map((p: { slug: string }) => p.slug)).not.toContain('cardioai');
   for (const p of list.projects) {
     const detail = await request.get(p.urls.detail);

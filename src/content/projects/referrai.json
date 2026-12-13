@@ -1,6 +1,6 @@
 {
   "slug": "referrai",
-  "order": 5,
+  "order": 1,
   "title": "ReferrAI – Referral and Commission Platform",
   "documentTitle": "ReferrAI",
   "tagline": "A full-stack referral and commission platform with an explainable machine-learning layer for fraud, churn, quality scoring and partner discovery.",
