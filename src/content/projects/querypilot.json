@@ -1,7 +1,8 @@
 {
   "slug": "querypilot",
-  "order": 9,
+  "order": 109,
   "title": "QueryPilot",
+  "documentTitle": "QueryPilot",
   "tagline": "Ask a database a question in plain English and get back safe SQL, the results and a plain-English explanation - with automatic self-correction when a query fails.",
   "category": "LLM application",
   "when": "Jun 2026",
@@ -11,7 +12,7 @@
     "fullstack"
   ],
   "featured": false,
-  "draft": false,
+  "draft": true,
   "meta": {
     "type": "Personal project - LLM application",
     "timeline": "June 2026",

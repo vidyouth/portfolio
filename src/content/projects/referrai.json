@@ -1,7 +1,8 @@
 {
   "slug": "referrai",
-  "order": 1,
-  "title": "ReferrAI",
+  "order": 5,
+  "title": "ReferrAI – Referral and Commission Platform",
+  "documentTitle": "ReferrAI",
   "tagline": "A full-stack referral and commission platform with an explainable machine-learning layer for fraud, churn, quality scoring and partner discovery.",
   "category": "Internship (AI/ML)",
   "when": "May-Jul 2026",

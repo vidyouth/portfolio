@@ -1,7 +1,8 @@
 {
   "slug": "quill",
-  "order": 10,
-  "title": "Quill - Document Intelligence",
+  "order": 8,
+  "title": "Quill – Document Intelligence RAG App",
+  "documentTitle": "Quill - Document Intelligence",
   "tagline": "Upload PDFs, ask questions, and get grounded answers with citations - a full-stack retrieval-augmented generation app with hybrid search and reranking.",
   "category": "Full-stack RAG",
   "when": "Jun 2026",
@@ -10,7 +11,7 @@
     "ai-engineering",
     "fullstack"
   ],
-  "featured": false,
+  "featured": true,
   "draft": false,
   "meta": {
     "type": "Personal project - full-stack RAG application",

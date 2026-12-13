@@ -33,7 +33,21 @@ PROJECTS = {
     '12': ('estateiq', ['fullstack']),
     '13': ('robust-anomaly-detector', ['ml-research']),
 }
-FEATURED = {'referrai', 'logpulse', 'floorplan-rlvr', 'vuln-triage', 'rectifyclip', 'ai-ops-copilot'}
+# The projects shown on the site, in this order, with their display titles.
+# Anything not listed here is imported as a draft: kept in the data, never published.
+SHOWN = [
+    ('logpulse', 'LogPulse – Predictive Incident Intelligence'),
+    ('vuln-triage', 'Explainable Vulnerability Triage'),
+    ('rectifyclip', 'RectifyCLIP – Perspective Robustness Optimization'),
+    ('intentbridge', 'IntentBridge – Intent-Aware Prompt Routing'),
+    ('referrai', 'ReferrAI – Referral and Commission Platform'),
+    ('floorplan-rlvr', 'Verifier-Grounded RLVR for Floor-Plan Generation'),
+    ('hackforge', 'HackForge – AI Engineering Workspace'),
+    ('quill', 'Quill – Document Intelligence RAG App'),
+]
+SHOWN_ORDER = {slug: i + 1 for i, (slug, _) in enumerate(SHOWN)}
+SHOWN_TITLE = dict(SHOWN)
+FEATURED = set(SHOWN_ORDER)
 
 
 def iter_blocks(document):
@@ -147,15 +161,16 @@ def parse(path: Path, number: str, overview_rows: dict):
 
     return slug, {
         'slug': slug,
-        'order': int(number),
-        'title': title,
+        'order': SHOWN_ORDER.get(slug, 100 + int(number)),
+        'title': SHOWN_TITLE.get(slug, title),
+        'documentTitle': title,
         'tagline': tagline,
         'category': ov.get('type', meta.get('Type', '')),
         'when': ov.get('when', meta.get('Timeline', '')),
         'headline': ov.get('headline', ''),
         'lenses': lenses,
         'featured': slug in FEATURED,
-        'draft': False,
+        'draft': slug not in SHOWN_ORDER,
         'meta': {
             'type': meta.get('Type', ''),
             'timeline': meta.get('Timeline', ''),

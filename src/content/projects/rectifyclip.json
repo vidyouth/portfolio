@@ -1,7 +1,8 @@
 {
   "slug": "rectifyclip",
-  "order": 5,
-  "title": "RectifyCLIP",
+  "order": 3,
+  "title": "RectifyCLIP – Perspective Robustness Optimization",
+  "documentTitle": "RectifyCLIP",
   "tagline": "A controlled study of whether classical perspective rectification restores the zero-shot accuracy that frozen CLIP-family models lose when building photos are taken at an angle.",
   "category": "Research (vision)",
   "when": "Oct 2026",

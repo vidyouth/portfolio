@@ -1,7 +1,8 @@
 {
   "slug": "floorplan-rlvr",
-  "order": 3,
-  "title": "Verifier-Grounded RLVR for Vector Floor-Plan Generation",
+  "order": 6,
+  "title": "Verifier-Grounded RLVR for Floor-Plan Generation",
+  "documentTitle": "Verifier-Grounded RLVR for Vector Floor-Plan Generation",
   "tagline": "A small LLM that writes floor plans as JSON polygons, scored by deterministic building-code verifiers inside a feasibility-first reward for reinforcement learning.",
   "category": "Research (LLM + RL)",
   "when": "Aug-Sep 2026",

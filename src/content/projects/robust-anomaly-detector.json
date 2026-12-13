@@ -1,7 +1,8 @@
 {
   "slug": "robust-anomaly-detector",
-  "order": 13,
+  "order": 113,
   "title": "Robust Anomaly Detector",
+  "documentTitle": "Robust Anomaly Detector",
   "tagline": "A planned industrial visual-defect detector that combines a classical machine-vision preprocessing front end with PatchCore-style deep patch features and adaptive thresholding.",
   "category": "Vision research",
   "when": "Aug 2026 -",
@@ -10,7 +11,7 @@
     "ml-research"
   ],
   "featured": false,
-  "draft": false,
+  "draft": true,
   "meta": {
     "type": "Computer-vision research project",
     "timeline": "Started August 2026",

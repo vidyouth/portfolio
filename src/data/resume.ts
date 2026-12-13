@@ -101,8 +101,8 @@ export const certifications = [
 /** Projects featured on each resume PDF, in order (slugs). */
 export const resumeProjects: Record<Lens, string[]> = {
   'ml-research': ['floorplan-rlvr', 'vuln-triage', 'rectifyclip'],
-  'ai-engineering': ['logpulse', 'ai-ops-copilot', 'quill'],
-  fullstack: ['ai-ops-copilot', 'quill', 'querypilot'],
+  'ai-engineering': ['logpulse', 'quill', 'intentbridge'],
+  fullstack: ['quill', 'intentbridge', 'hackforge'],
 };
 
 export const includes = (item: Item, lens: Lens) => !item.lenses || item.lenses.includes(lens);

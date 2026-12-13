@@ -89,6 +89,8 @@ export const projectSchema = z.object({
   slug: id,
   order: z.number().int(),
   title: z.string(),
+  /** The title used in the source write-up, when the site shows a different one. */
+  documentTitle: z.string().optional(),
   tagline: z.string(),
   category: z.string(),
   when: z.string(),

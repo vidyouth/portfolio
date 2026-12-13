@@ -1,7 +1,8 @@
 {
   "slug": "estateiq",
-  "order": 12,
+  "order": 112,
   "title": "EstateIQ",
+  "documentTitle": "EstateIQ",
   "tagline": "A front-end prototype of a real-estate marketplace for Chennai with property listings, a price estimator, buyer-seller chat and role-based dashboards.",
   "category": "Front-end prototype",
   "when": "May 2026",
@@ -10,7 +11,7 @@
     "fullstack"
   ],
   "featured": false,
-  "draft": false,
+  "draft": true,
   "meta": {
     "type": "Web front-end prototype",
     "timeline": "May 2026",

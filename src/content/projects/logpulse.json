@@ -1,7 +1,8 @@
 {
   "slug": "logpulse",
-  "order": 2,
-  "title": "LogPulse",
+  "order": 1,
+  "title": "LogPulse – Predictive Incident Intelligence",
+  "documentTitle": "LogPulse",
   "tagline": "Multi-agent log analysis that detects anomalies, groups them into incidents, rates their severity early and explains them - where detection is code and the language model only explains.",
   "category": "Hackathon (team lead)",
   "when": "Dec 2026",

@@ -1,7 +1,8 @@
 {
   "slug": "intentbridge",
-  "order": 8,
-  "title": "IntentBridge",
+  "order": 4,
+  "title": "IntentBridge – Intent-Aware Prompt Routing",
+  "documentTitle": "IntentBridge",
   "tagline": "Turns a vague prompt into a precise one by detecting its intent, finding what is missing, asking targeted clarifying questions and compiling a final prompt with a change log.",
   "category": "Course project (NLP)",
   "when": "Sep 2026",
@@ -11,7 +12,7 @@
     "fullstack",
     "ml-research"
   ],
-  "featured": false,
+  "featured": true,
   "draft": false,
   "meta": {
     "type": "Course project (Speech and Language Processing) and web application",

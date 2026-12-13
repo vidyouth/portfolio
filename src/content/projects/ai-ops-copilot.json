@@ -1,7 +1,8 @@
 {
   "slug": "ai-ops-copilot",
-  "order": 6,
+  "order": 106,
   "title": "AI Ops Copilot (ai-starter)",
+  "documentTitle": "AI Ops Copilot (ai-starter)",
   "tagline": "A production-grade, domain-swappable AI application starter: streaming chat, RAG with citations and a self-checking LangGraph agent, shipped with a manufacturing-operations demo domain.",
   "category": "AI engineering",
   "when": "Dec 2026",
@@ -10,8 +11,8 @@
     "ai-engineering",
     "fullstack"
   ],
-  "featured": true,
-  "draft": false,
+  "featured": false,
+  "draft": true,
   "meta": {
     "type": "Engineering project - reusable starter app for a corporate AI hackathon",
     "timeline": "2 - 3 December 2026",

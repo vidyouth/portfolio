@@ -23,9 +23,6 @@ export function loadProjects(): Promise<ProjectWithArchitecture[]> {
       if (!arch) throw new Error(`Project "${p.slug}" has no src/content/architecture/${p.slug}.json`);
       out.push({ ...p, architecture: { ...arch, layout: await layoutArchitecture(arch) } });
     }
-    for (const slug of archs.keys()) {
-      if (!projects.some((p) => p.slug === slug)) console.warn(`architecture/${slug}.json has no matching project`);
-    }
     return out;
   })();
   return cache;

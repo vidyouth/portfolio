@@ -1,7 +1,8 @@
 {
   "slug": "hackforge",
   "order": 7,
-  "title": "HackForge",
+  "title": "HackForge – AI Engineering Workspace",
+  "documentTitle": "HackForge",
   "tagline": "A reusable workspace of agents, skills, hooks and rules that turns Claude Code into a gated build pipeline - from kickoff to verified demo.",
   "category": "Developer tooling",
   "when": "Dec 2026",
@@ -10,7 +11,7 @@
     "ai-engineering",
     "fullstack"
   ],
-  "featured": false,
+  "featured": true,
   "draft": false,
   "meta": {
     "type": "Developer tooling",

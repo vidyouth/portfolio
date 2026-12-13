@@ -1,7 +1,8 @@
 {
   "slug": "cardioai",
-  "order": 11,
+  "order": 111,
   "title": "CardioAI",
+  "documentTitle": "CardioAI",
   "tagline": "A machine-learning study that predicts heart-disease risk from clinical measurements and compares Logistic Regression, Random Forest and XGBoost.",
   "category": "Machine learning",
   "when": "May 2026",
@@ -10,7 +11,7 @@
     "ml-research"
   ],
   "featured": false,
-  "draft": false,
+  "draft": true,
   "meta": {
     "type": "Machine-learning notebook project",
     "timeline": "May 2026",
