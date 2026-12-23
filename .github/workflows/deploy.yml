@@ -40,7 +40,7 @@ jobs:
           npx playwright install --with-deps chromium
           npm run build:all
         env:
-          SITE_URL: ${{ vars.SITE_URL || 'https://portfolio.vidyuthb.workers.dev' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://vidyuthb.com' }}
       - name: Apply D1 migrations and deploy
         if: env.HAS_CF == 'true'
         uses: cloudflare/wrangler-action@v3

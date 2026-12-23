@@ -68,7 +68,8 @@ importer, write `src/content/architecture/<slug>.json`, and drop a diagram PNG i
 | --- | --- |
 | Cloudflare account ID | `97975e1cd6a1342738721e28a4285307` |
 | D1 database | `portfolio`, id in `wrangler.jsonc` |
-| Live URL (until a domain is chosen) | `https://portfolio.vidyuthb.workers.dev` |
+| Domain | `vidyuthb.com`, registered at Northwest, DNS on Cloudflare |
+| Live URL | `https://vidyuthb.com` (also `https://portfolio.vidyuthb.workers.dev`) |
 | Turnstile widget | `portfolio-contact`, site key `0x4AAAAAAGtZPjge0sfm5cv0` (public, for the frontend widget) |
 | Resend | account created; sends from `onboarding@resend.dev` until a domain is verified |
 
@@ -86,11 +87,10 @@ The Deploy workflow copies the last three onto the Worker on every deploy, so
 `wrangler secret put` is never needed by hand. Until the Cloudflare secrets exist
 the workflow skips itself.
 
-**When a domain is chosen:** verify it in Resend and set `MAIL_FROM` to an address on
+**Still to do for the domain:** verify it in Resend and set `MAIL_FROM` to an address on
 it (until then Resend only delivers to the account owner, so visitor auto-replies
-fail quietly), update `SITE_URL` in `wrangler.jsonc` and the `SITE_URL` repository
-variable, add the hostname to the Turnstile widget, and add it as a custom domain on
-the Worker.
+fail quietly), and add the hostname to the Turnstile widget. If a `SITE_URL` repository
+variable exists, set it to `https://vidyuthb.com`; it overrides the workflow default.
 
 ## Reading enquiries
 
