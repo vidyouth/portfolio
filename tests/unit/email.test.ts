@@ -11,7 +11,8 @@ describe('emails', () => {
     expect(n.html).not.toContain('<img');
     expect(n.html).not.toContain('<script');
     expect(n.replyTo).toContain('ada@example.com');
-    const a = autoReplyEmail(e, 'Vidyuth', 'https://vidyuth.dev', 'from@x.com');
+    const a = autoReplyEmail(e, 'Vidyuth', 'https://vidyuth.dev', 'from@x.com', 'me@x.com');
+    expect(a.replyTo).toBe('me@x.com');
     expect(a.to).toBe('ada@example.com');
     expect(a.html).not.toContain('<img');
   });

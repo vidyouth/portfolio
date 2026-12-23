@@ -105,7 +105,7 @@ async function deliver(env: Env, deps: Deps, id: string, enquiry: import('./vali
     // Never auto-reply to my own address.
     enquiry.email === env.CONTACT_TO.toLowerCase()
       ? Promise.resolve(false)
-      : sendViaResend(autoReplyEmail(enquiry, env.SITE_OWNER, env.SITE_URL, env.MAIL_FROM), env.RESEND_API_KEY, `${id}-ack`, deps.fetch).catch(() => false),
+      : sendViaResend(autoReplyEmail(enquiry, env.SITE_OWNER, env.SITE_URL, env.MAIL_FROM, env.CONTACT_TO), env.RESEND_API_KEY, `${id}-ack`, deps.fetch).catch(() => false),
   ]);
   await env.DB.prepare(`UPDATE enquiries SET notified = ?2, acknowledged = ?3 WHERE id = ?1`)
     .bind(id, notified ? 1 : 0, acknowledged ? 1 : 0)
