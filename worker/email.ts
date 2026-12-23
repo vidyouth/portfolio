@@ -37,8 +37,8 @@ export function notificationEmail(e: Enquiry, id: string, from: string, to: stri
   };
 }
 
-/** The instant acknowledgement the visitor receives. */
-export function autoReplyEmail(e: Enquiry, owner: string, siteUrl: string, from: string): OutgoingEmail {
+/** The instant acknowledgement the visitor receives. Reply-To is my inbox, since `from` can't receive mail. */
+export function autoReplyEmail(e: Enquiry, owner: string, siteUrl: string, from: string, replyTo: string): OutgoingEmail {
   const first = e.name.split(' ')[0] ?? e.name;
   const text =
     `Hi ${first},\n\nThanks for getting in touch. I've received your message and will reply within two working days.\n\n` +
@@ -49,7 +49,7 @@ export function autoReplyEmail(e: Enquiry, owner: string, siteUrl: string, from:
     `<p style="color:#666">For reference, you wrote:</p>` +
     `<blockquote style="border-left:3px solid #ddd;margin:0;padding-left:12px;color:#444">${paragraphs(e.message)}</blockquote>` +
     `<p>${escapeHtml(owner)}<br><a href="${escapeHtml(siteUrl)}">${escapeHtml(siteUrl.replace(/^https?:\/\//, ''))}</a></p>`;
-  return { from, to: e.email, subject: `Thanks for your message, ${first}`, text, html };
+  return { from, to: e.email, replyTo, subject: `Thanks for your message, ${first}`, text, html };
 }
 
 export async function sendViaResend(

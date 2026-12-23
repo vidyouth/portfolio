@@ -32,10 +32,9 @@
     "SITE_URL": "https://vidyuthb.com",
     "SITE_OWNER": "Vidyuth",
     "CONTACT_TO": "vidyuthb@gmail.com",
-    // Resend's shared test sender. Until a domain is verified in Resend it can
-    // only deliver to the Resend account's own address (CONTACT_TO), so the
-    // visitor auto-reply is skipped by Resend until then.
-    "MAIL_FROM": "Vidyuth <onboarding@resend.dev>"
+    // vidyuthb.com is verified in Resend. Mail sent *to* this address is not
+    // received anywhere; replies use the Reply-To set in worker/email.ts.
+    "MAIL_FROM": "Vidyuth <hello@vidyuthb.com>"
   }
   // Secrets (set with `npx wrangler secret put NAME`):
   //   RESEND_API_KEY, TURNSTILE_SECRET_KEY, IP_HASH_SALT
