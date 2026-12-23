@@ -132,3 +132,37 @@ test('works with reduced motion', async ({ browser }) => {
   expect(found).toEqual([]);
   await context.close();
 });
+
+// Test machines have no graphics card, so the tests above see the flat version.
+// This one asks for the 3D anyway, on a small screen to keep it quick.
+test('3D scene draws on the homepage and a project page', async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 300 });
+  await page.addInitScript(() => {
+    // Report the software renderer under a neutral name.
+    const original = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (name: number) {
+      return name === 0x9246 ? 'Test GPU' : original.call(this, name);
+    };
+  });
+  const found = problems(page);
+  await page.goto('/projects/logpulse/');
+  await ready(page);
+  await expect(page.locator('#stage')).toBeVisible();
+  await expect(page.locator('body')).not.toHaveClass(/flat/);
+  await page.locator('#hero nav a').click();
+  await expect(page.locator('#open h1')).toBeVisible();
+  expect(found).toEqual([]);
+});
+
+test('without a graphics card the page falls back to flat icons', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  const found = problems(page);
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveClass(/flat/);
+  await expect(page.locator('#stage')).toBeHidden();
+  await expect(page.locator('#grid .slot').first()).toHaveCSS('background-color', 'rgb(217, 73, 43)');
+  await expect(page.locator('#grid .slot svg')).toHaveCount(SLUGS.length);
+  expect(found).toEqual([]);
+});
