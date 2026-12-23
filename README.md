@@ -63,7 +63,7 @@ npm run check && npm test && npm run test:e2e
 | `src/site/results.js` | Interactive results per project. **The numbers are copied from the write-ups, so update them here too** |
 | `src/site/contact.js` | Contact form and Turnstile |
 
-Without WebGL the cases become flat colours, and with "reduce motion" on nothing moves by itself.
+Without WebGL or a graphics card the cases become flat icons, and with "reduce motion" on nothing moves by itself.
 `public/og-default.png` is the picture shown when the site is shared; it is a screenshot of the homepage.
 
 ## Updating projects

@@ -69,7 +69,26 @@ function spine(p, ink) {
   return t;
 }
 
+/** False when the browser would draw WebGL on the processor, which is too slow to scroll through. */
+function hasGpu() {
+  const probe = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+  if (!probe) return false;
+  // Some browsers don't count their software renderer as a caveat, so check its name too.
+  const info = probe.getExtension('WEBGL_debug_renderer_info');
+  const name = String(probe.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : probe.RENDERER));
+  probe.getExtension('WEBGL_lose_context')?.loseContext();
+  return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
+
+/** A project's icon as a flat drawing, for when there is no 3D. */
+function flatIcon({ icon, shapes }) {
+  const outline = (points) => `M${points.map((q) => `${q.x.toFixed(3)} ${(-q.y).toFixed(3)}`).join('L')}Z`;
+  const paths = shapes().map((s) => `<path d="${[s, ...s.holes].map((c) => outline(c.getPoints(24))).join('')}"/>`);
+  return `<svg viewBox="-1 -.9 2 1.8" fill="${icon}" fill-rule="evenodd" aria-hidden="true">${paths.join('')}</svg>`;
+}
+
 function build() {
+  if (!hasGpu()) throw new Error('No hardware-accelerated WebGL');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.82;
@@ -573,9 +592,10 @@ await Promise.race([document.fonts.load('700 62px "Schibsted Grotesk"'), new Pro
 try {
   build();
 } catch (err) {
-  console.warn('3D unavailable, showing flat colours', err);
+  console.warn('3D unavailable, showing flat icons', err);
   document.body.classList.add('flat');
   canvas.hidden = true;
+  $$('.slot[data-c]').forEach((el) => (el.innerHTML = flatIcon(ICONS[el.dataset.slug])));
 }
 show();
 age = 9;

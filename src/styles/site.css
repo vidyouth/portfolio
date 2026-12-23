@@ -1215,6 +1215,15 @@ body.project #stage {
   border-radius: 16px;
   margin-top: 24px;
 }
+/* without 3D */
+.flat .slot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.flat #intro {
+  margin-block: auto;
+}
 /* 404 */
 .lost {
   min-height: 100vh;
