@@ -4,8 +4,9 @@ interface Props {
   title: string;
   description: string;
   noindex?: boolean;
+  bodyClass?: string;
 }
-const { title, description, noindex } = Astro.props;
+const { title, description, noindex, bodyClass } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
@@ -15,7 +16,7 @@ const { title, description, noindex } = Astro.props;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <Seo title={title} description={description} noindex={noindex ?? false} />
   </head>
-  <body>
+  <body class={bodyClass}>
     <slot />
   </body>
 </html>

@@ -1,6 +1,10 @@
 ---
+import '@fontsource/schibsted-grotesk/latin-400.css';
+import '@fontsource/schibsted-grotesk/latin-500.css';
+import '@fontsource/schibsted-grotesk/latin-700.css';
+import '../styles/site.css';
 import Base from '../layouts/Base.astro';
 ---
 <Base title="Not found" description="This page does not exist." noindex>
-  <main><h1>Page not found</h1><p><a href="/">Go home</a></p></main>
+  <main class="lost pad"><h1>Page not found</h1><a class="btn" href="/">Go to the homepage</a></main>
 </Base>

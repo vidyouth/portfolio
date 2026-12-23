@@ -3,10 +3,9 @@
 Personal site for Vidyuth. Static Astro site served from Cloudflare's CDN, with one
 Cloudflare Worker in front for the contact API. Runs on free tiers; the only cost is the domain.
 
-> **Status:** backend, data and tooling are in place, with all 13 projects and their
-> interactive architecture graphs. The visual design (frontend) is still to come;
-> `src/pages/index.astro` is a placeholder. See [FRONTEND.md](FRONTEND.md) for the
-> contract the frontend builds on.
+The homepage tells the projects as one scroll: 3D cases arrive, hold and leave. Each project
+page has its architecture drawn on the page, which follows your scroll and opens each component
+in place. [FRONTEND.md](FRONTEND.md) describes the data API behind it.
 
 ## How it fits together
 
@@ -21,7 +20,8 @@ Visitor ─► Cloudflare CDN ─► static files from dist/  (HTML, PDFs, sitem
 
 | Part | Where | Notes |
 | --- | --- | --- |
-| Site | `src/` (Astro 7, React islands, MDX, TypeScript strictest) | Every page is pre-rendered HTML |
+| Site | `src/` (Astro 7, MDX, TypeScript strictest) | Every page is pre-rendered HTML |
+| Frontend | `src/site/`, `src/styles/site.css`, `src/layouts/Site.astro` | See [Frontend](#frontend) |
 | Projects | `src/content/projects/*.json` | Imported from the project write-ups by `scripts/import-project-docs.py`; schema in `src/lib/schemas.ts` |
 | Architectures | `src/content/architecture/*.json` | Hand-written graph per project: components, connections, groups and walk-through flows; validated at build |
 | Data API | `src/pages/data/` | Static JSON built at deploy time: `/data/index.json` lists every endpoint |
@@ -50,6 +50,22 @@ npm run preview                         # site + Worker + local D1 on :8787
 npm run check && npm test && npm run test:e2e
 ```
 
+## Frontend
+
+| File | What it does |
+| --- | --- |
+| `src/lib/site.ts` | The data the pages show, taken from the projects, architectures and resume |
+| `src/data/skill-projects.ts` | Which projects each skill lights up on the homepage |
+| `src/site/templates.ts` | HTML of the homepage and project pages, used at build time and in the browser |
+| `src/site/main.js` | The 3D scene (Three.js) and moving between pages without a reload |
+| `src/site/icons.js` | Each project's icon shape and colours |
+| `src/site/arch.js` | The architecture on the page: components, lines, routes |
+| `src/site/results.js` | Interactive results per project. **The numbers are copied from the write-ups, so update them here too** |
+| `src/site/contact.js` | Contact form and Turnstile |
+
+Without WebGL the cases become flat colours, and with "reduce motion" on nothing moves by itself.
+`public/og-default.png` is the picture shown when the site is shared; it is a screenshot of the homepage.
+
 ## Updating projects
 
 1. Edit the write-up in the `portfolio` folder (one `.docx` per project).
@@ -61,6 +77,7 @@ npm run check && npm test && npm run test:e2e
 
 To add a new project: add its `.docx` with the next number, add the number to `PROJECTS` in the
 importer, write `src/content/architecture/<slug>.json`, and drop a diagram PNG in `public/diagrams/`.
+Then give it an icon in `src/site/icons.js` (the build fails without one) and results in `src/site/results.js`.
 
 ## Accounts (set up)
 
