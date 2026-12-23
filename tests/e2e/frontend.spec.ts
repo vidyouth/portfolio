@@ -1,0 +1,134 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const SLUGS = ['referrai', 'rectifyclip', 'logpulse', 'vuln-triage', 'intentbridge', 'floorplan-rlvr', 'quill', 'hackforge'];
+
+/** Collects page errors and blocked resources, so a Content-Security-Policy mistake fails the test. */
+function problems(page: Page): string[] {
+  const found: string[] = [];
+  page.on('pageerror', (e) => found.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') found.push(m.text());
+  });
+  return found;
+}
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+const ready = (page: Page) => page.waitForSelector('#live .node');
+
+test('homepage lists every project and fits the screen', async ({ page }) => {
+  const found = problems(page);
+  await page.goto('/');
+  await expect(page.locator('#grid a')).toHaveCount(SLUGS.length);
+  await expect(page.locator('#tour .step')).toHaveCount(SLUGS.length);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  expect(found).toEqual([]);
+});
+
+test('homepage text is in the HTML before any script runs', async ({ request }) => {
+  const html = await (await request.get('/')).text();
+  expect(html).toContain('I build AI that checks its own work');
+  expect(html).not.toContain('@gmail.com');
+});
+
+test('a skill lights up the projects that use it', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'FAISS' }).click();
+  await expect(page.locator('#proof')).toHaveText('FAISS: used in 1 project.');
+  await expect(page.locator('#row a:not(.off)')).toHaveCount(1);
+});
+
+test('opening a project and coming back keeps your place', async ({ page }) => {
+  await page.goto('/');
+  const link = page.locator('#grid a').nth(6);
+  await link.scrollIntoViewIfNeeded();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
+  const before = await page.evaluate(() => scrollY);
+  await link.click();
+  await expect(page).toHaveURL('/projects/quill/');
+  await expect(page).toHaveTitle(/^Quill/);
+  await expect(page.locator('#page h1')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#home')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(before, -2);
+  await page.goForward();
+  await expect(page.locator('#page h1')).toBeVisible();
+});
+
+for (const slug of SLUGS) {
+  test(`${slug} has its own page with a working architecture`, async ({ page, request }) => {
+    const found = problems(page);
+    const { architecture } = await (await request.get(`/data/projects/${slug}.json`)).json();
+    await page.goto(`/projects/${slug}/`);
+    await ready(page);
+    await expect(page.locator('h1:visible')).toHaveCount(1);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/projects/${slug}/$`));
+
+    const nodes = page.locator('#live .node');
+    await expect(nodes).toHaveCount(architecture.nodes.length);
+    await nodes.last().locator('> button').click();
+    await expect(page.locator('#live .node.open')).toHaveCount(1);
+    await expect(nodes.last().locator('.more p').first()).toBeVisible();
+
+    await expect(page.locator('#results h2')).toBeVisible();
+    for (const view of await page.locator('.pick button').all()) {
+      await view.click();
+      await expect(view).toHaveAttribute('aria-pressed', 'true');
+    }
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(found).toEqual([]);
+  });
+}
+
+test.describe('contact form', () => {
+  // Stand-in for Cloudflare's script, so these tests don't depend on their network.
+  test.beforeEach(async ({ page }) => {
+    await page.route('https://challenges.cloudflare.com/**', (r) =>
+      r.fulfill({
+        contentType: 'text/javascript',
+        body: 'window.turnstile={render(el,o){setTimeout(()=>o.callback("token-1"));return "w"},reset(){}}',
+      }),
+    );
+    await page.goto('/');
+    await page.getByLabel('Name').fill('Test Person');
+    await page.getByLabel('Email').fill('test@example.com');
+    await page.getByLabel('Message').fill('Hello from the end-to-end tests.');
+  });
+
+  test('sends the message with the spam-check token', async ({ page }) => {
+    let sent: Record<string, string> = {};
+    await page.route('/api/contact', (r) => {
+      sent = r.request().postDataJSON();
+      return r.fulfill({ status: 201, json: { ok: true, id: 'x' } });
+    });
+    await page.getByRole('button', { name: 'Send message' }).click();
+    await expect(page.locator('#sent')).toContainText('your message was sent');
+    expect(sent).toEqual({
+      name: 'Test Person',
+      email: 'test@example.com',
+      message: 'Hello from the end-to-end tests.',
+      website: '',
+      turnstileToken: 'token-1',
+    });
+    await expect(page.getByLabel('Message')).toHaveValue('');
+  });
+
+  test('shows what the server rejected and keeps the message', async ({ page }) => {
+    await page.route('/api/contact', (r) =>
+      r.fulfill({ status: 422, json: { error: 'Please check the form.', fields: { email: 'Please enter a valid email address.' } } }),
+    );
+    await page.getByRole('button', { name: 'Send message' }).click();
+    await expect(page.locator('#e-email')).toHaveText('Please enter a valid email address.');
+    await expect(page.getByLabel('Message')).toHaveValue('Hello from the end-to-end tests.');
+  });
+});
+
+test('works with reduced motion', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const found = problems(page);
+  await page.goto('/projects/logpulse/');
+  await ready(page);
+  await page.locator('#hero nav a').click();
+  await expect(page.locator('#open h1')).toBeVisible();
+  expect(found).toEqual([]);
+  await context.close();
+});

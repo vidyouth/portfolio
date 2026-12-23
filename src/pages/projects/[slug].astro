@@ -1,0 +1,14 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Site from '../../layouts/Site.astro';
+import { loadSite } from '../../lib/site';
+
+export const getStaticPaths = (async () =>
+  (await loadSite()).projects.map((p) => ({
+    params: { slug: p.slug },
+    props: { title: p.title, description: p.tagline },
+  }))) satisfies GetStaticPaths;
+
+const { title, description } = Astro.props;
+---
+<Site title={title} description={description} slug={Astro.params.slug} />

@@ -1,0 +1,36 @@
+/**
+ * Which projects show each resume skill in use (project slugs). The homepage's
+ * skills section lights these up. Skills not listed here are shown as plain text.
+ */
+export const skillProjects: Record<string, string[]> = {
+  'Python (proficient)': ['referrai', 'rectifyclip', 'logpulse', 'vuln-triage', 'intentbridge', 'floorplan-rlvr', 'quill', 'hackforge'],
+  SQL: ['referrai'],
+  TypeScript: ['intentbridge'],
+  PyTorch: ['rectifyclip', 'floorplan-rlvr'],
+  'scikit-learn': ['referrai', 'rectifyclip', 'logpulse', 'intentbridge'],
+  'Hugging Face Transformers': ['vuln-triage', 'floorplan-rlvr'],
+  'QLoRA / PEFT': ['floorplan-rlvr'],
+  SHAP: ['referrai'],
+  'Sentence-Transformers': ['referrai'],
+  'RAG (hybrid search, reranking)': ['vuln-triage', 'quill'],
+  'LangGraph agents': ['logpulse'],
+  'Structured outputs': ['vuln-triage', 'intentbridge'],
+  'Evaluation design': ['rectifyclip', 'vuln-triage'],
+  FastAPI: ['referrai', 'intentbridge', 'quill'],
+  Pydantic: ['intentbridge', 'quill'],
+  PostgreSQL: ['referrai'],
+  'SQLAlchemy 2.0': ['referrai'],
+  Alembic: ['referrai'],
+  ChromaDB: ['quill'],
+  FAISS: ['vuln-triage'],
+  BM25: ['quill'],
+  React: ['referrai', 'intentbridge', 'quill'],
+  Vite: ['referrai', 'intentbridge', 'quill'],
+  'Tailwind CSS': ['referrai', 'intentbridge'],
+  'TanStack Query': ['referrai'],
+  Docker: ['referrai', 'logpulse'],
+  pytest: ['referrai', 'logpulse', 'vuln-triage', 'intentbridge', 'floorplan-rlvr', 'quill'],
+  Playwright: ['hackforge'],
+  'Claude Code': ['hackforge'],
+  Cppcheck: ['vuln-triage'],
+};

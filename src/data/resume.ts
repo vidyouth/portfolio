@@ -17,7 +17,8 @@ export interface Experience extends Item {
   end?: string;
   /** Project slug for a link to its architecture. */
   project?: string;
-  bullets: (string | { text: string; lenses: Lens[] })[];
+  /** `pdfOnly` keeps a bullet in the resume PDFs but off the homepage. */
+  bullets: (string | { text: string; lenses: Lens[]; pdfOnly?: true })[];
 }
 export interface Education extends Item {
   school: string;
@@ -69,14 +70,22 @@ export const experience: Experience[] = [
     project: 'referrai',
     bullets: [
       'Co-built a full-stack referral and commission platform in a 12-week, 2-engineer build; owned the data architecture and the entire AI/ML track end-to-end.',
-      'Designed the async SQLAlchemy 2.0 / PostgreSQL schema (16 tables, UUID primary keys) and managed all Alembic migrations across the project lifecycle.',
+      {
+        text: 'Designed the async SQLAlchemy 2.0 / PostgreSQL schema (16 tables, UUID primary keys) and managed all Alembic migrations across the project lifecycle.',
+        lenses: ['ml-research', 'ai-engineering', 'fullstack'],
+        pdfOnly: true,
+      },
       'Built and deployed 3 production scikit-learn models (Isolation Forest fraud detection, Gradient Boosting churn prediction, Random Forest quality scoring) served via FastAPI non-blocking background tasks.',
       'Implemented SHAP-based explainability generating feature-level, plain-language justifications for every AI prediction; engineered a semantic partner-discovery engine using Sentence-Transformer embeddings.',
       {
         text: 'Hardened payouts against race conditions with row locks, atomic conditional updates and CHECK constraints; verified with concurrent-request tests (5 parallel withdrawals x 10 runs, zero overdrafts).',
         lenses: ['fullstack', 'ai-engineering'],
       },
-      'Diagnosed and patched a spoofable IP-attribution bug (X-Forwarded-For parsing) in the fraud pipeline; isolated AI inference failures from core referral, commission and payout flows.',
+      {
+        text: 'Diagnosed and patched a spoofable IP-attribution bug (X-Forwarded-For parsing) in the fraud pipeline; isolated AI inference failures from core referral, commission and payout flows.',
+        lenses: ['ml-research', 'ai-engineering', 'fullstack'],
+        pdfOnly: true,
+      },
     ],
   },
 ];
