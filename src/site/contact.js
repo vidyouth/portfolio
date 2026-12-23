@@ -65,7 +65,7 @@ export function mountContact(form) {
     ev.preventDefault();
     showErrors();
     if (!token) {
-      say('Checking that you are a person. Press Send again in a moment.');
+      say('Please complete the check above, then press Send again.');
       return start();
     }
     const value = (name) => form.elements[name].value;

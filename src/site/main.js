@@ -363,7 +363,8 @@ function frame(now) {
     return;
   }
   // Devices without a capable GPU: trade sharpness for speed after a run of slow frames.
-  slow = now - last > 45 ? slow + 1 : 0;
+  // Longer gaps are the browser pausing a covered window, not a slow device.
+  slow = now - last > 45 && now - last < 500 ? slow + 1 : 0;
   if (slow > 5 && sharp > 0.5) {
     sharp = Math.max(0.5, sharp * 0.6);
     slow = 0;
