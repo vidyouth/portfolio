@@ -4,6 +4,14 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
+  // The zone must exist in this Cloudflare account before deploying; wrangler
+  // then creates the DNS records and certificates itself.
+  "routes": [
+    { "pattern": "vidyuthb.com", "custom_domain": true },
+    { "pattern": "www.vidyuthb.com", "custom_domain": true }
+  ],
+  // Keep the old workers.dev URL reachable alongside the custom domain.
+  "workers_dev": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -21,8 +29,7 @@
     }
   ],
   "vars": {
-    // Free workers.dev URL until a custom domain is chosen.
-    "SITE_URL": "https://portfolio.vidyuthb.workers.dev",
+    "SITE_URL": "https://vidyuthb.com",
     "SITE_OWNER": "Vidyuth",
     "CONTACT_TO": "vidyuthb@gmail.com",
     // Resend's shared test sender. Until a domain is verified in Resend it can
