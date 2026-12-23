@@ -333,13 +333,22 @@ function where(o, y, ys, t, u, r) {
 let ys = 0,
   age = 9,
   last = 0,
-  running = false;
+  running = false,
+  sharp = Math.min(devicePixelRatio, 2), // canvas pixels per page pixel
+  slow = 0;
 function frame(now) {
   if (!running) return;
   requestAnimationFrame(frame);
   if (document.hidden || (!page.hidden && scrollY > innerHeight)) {
     last = now;
     return;
+  }
+  // Devices without a capable GPU: trade sharpness for speed after a run of slow frames.
+  slow = now - last > 45 ? slow + 1 : 0;
+  if (slow > 5 && sharp > 0.5) {
+    sharp = Math.max(0.5, sharp * 0.6);
+    slow = 0;
+    gl.W = 0; // resize on the next draw
   }
   draw(Math.min((now - last) / 1000, 0.05), now / 1000);
   last = now;
@@ -352,7 +361,7 @@ function draw(dt, now) {
   if (w !== gl.W || h !== gl.H) {
     gl.W = w;
     gl.H = h;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(sharp);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
