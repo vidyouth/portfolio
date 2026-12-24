@@ -13,6 +13,7 @@ Status: overnight rounds until 06:29 UTC on 25 December 2026 (11:59 AM the owner
 | 8.0 | The building on the cover is the index of projects; simpler skills and experience; the big number introduces the results | Shared |
 | 9.0 | Every project fills the screen, with the rest of the building beside it; no list rows and less text | Shared |
 | 10.0 | The next project waits at the end of each page as a live panel; whole posters; clearer diagrams | Shared |
+| 11.0 | Skills shown on the building; Experience and Education together with a poster; Contact on one screen | Shared |
 
 ## How a round works
 

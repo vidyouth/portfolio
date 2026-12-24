@@ -42,9 +42,11 @@ $$('#groups button').forEach(
       $$('#groups button').forEach((y) => y.setAttribute('aria-pressed', on && y === b));
       const skill = on ? new Set(b.dataset.used.split(' ')) : null;
       $('#groups').classList.toggle('on', on);
-      $$('#row a').forEach((a) => {
-        a.classList.toggle('on', !!skill?.has(a.dataset.slug));
-        a.classList.toggle('off', !!skill && !skill.has(a.dataset.slug));
+      using = skill ?? new Set();
+      $$('#row li').forEach((li) => {
+        const a = $('a', li);
+        li.classList.toggle('on', !!skill?.has(a.dataset.slug));
+        li.classList.toggle('off', !!skill && !skill.has(a.dataset.slug));
       });
       $('#proof').textContent = on
         ? `${b.firstChild.textContent}: used in ${skill.size === N ? 'all ' + N : skill.size} project${skill.size > 1 ? 's' : ''}.`
@@ -205,9 +207,11 @@ function measure() {
     else Object.assign(s, { a: i ? top + (i - 0.8) * step : top - H * 0.9, b: i < N - 1 ? top + (i + 0.8) * step : top + tour.height });
     stops[i].push(s);
   });
+  const skills = $('#skills').getBoundingClientRect();
+  P.forEach((p, i) => stops[i].push({ kind: 'used', a: skills.top + y - H, b: skills.bottom + y - H * 0.8, in: 0.01, out: 0.6 }));
   const pile = at($('#pile')),
     mid = pile.y - H / 2;
-  P.forEach((p, i) => stops[i].push({ kind: 'pile', a: mid - H * 0.3, b: mid + H * 0.5, in: 0.5, out: 0.3, ...pile }));
+  P.forEach((p, i) => stops[i].push({ kind: 'pile', a: mid - H * 0.05, b: mid + H * 0.5, in: 0.6, out: 0.3, ...pile }));
   const max = document.documentElement.scrollHeight - innerHeight;
   for (const s of stops) for (const t of s) t.a = Math.max(0, Math.min(t.a, max - 2));
   M = { H, W, stops };
@@ -224,26 +228,32 @@ const A = mk(),
   T = mk(),
   Q2 = new THREE.Quaternion();
 /* The names beside the building. Each one follows its floor, and pointing at it pulls the floor out. */
+let using = new Set(); // the projects that use the chosen skill
+let settled = false; // the building stands beside the skills
 const labels = $$('#plan li');
 let pick = -1;
 labels.forEach((el, i) => {
   for (const type of ['pointerenter', 'focusin']) el.addEventListener(type, () => (pick = i));
   for (const type of ['pointerleave', 'focusout']) el.addEventListener(type, () => (pick = -1));
 });
-function label(u, h) {
-  if (open || home.hidden || scrollY > h || !labels[0].offsetParent) return;
-  const { left } = labels[0].getBoundingClientRect(),
+/** Puts the names in `list` beside the floors of the building that stands in `slot`. */
+function label(list, slot, u, h) {
+  const items = $$('li', list),
+    box = list.getBoundingClientRect();
+  if (!items[0].offsetParent || box.top > h || slot.getBoundingClientRect().bottom < 0) return;
+  const { left } = items[0].getBoundingClientRect(),
     ends = bodies.map((o) => {
       V.copy(o.g.position).project(gl.camera);
-      return { x: ((V.x + 1) / 2) * gl.W + (o.k * 1.2) / u, y: ((1 - V.y) / 2) * h + scrollY };
+      return { x: ((V.x + 1) / 2) * gl.W + (o.k * 1.2) / u, y: ((1 - V.y) / 2) * h - box.top };
     }),
+    low = slot.getBoundingClientRect().bottom - box.top - 20,
     top = ends[0].y - 24,
-    step = (Math.min(ends[N - 1].y + 24, $('#tower').offsetTop + $('#tower').offsetHeight - 20) - top) / (N - 1); // the names keep even steps, the lines reach for the floors
+    step = (Math.min(ends[N - 1].y + 24, low) - top) / (N - 1); // the names keep even steps, the lines reach for the floors
   ends.forEach((e, i) => {
     const y = top + i * step,
       dx = left - e.x,
       dy = e.y - y;
-    for (const [k, v] of Object.entries({ y: `${y.toFixed(1)}px`, w: `${Math.hypot(dx, dy).toFixed(1)}px`, a: `${Math.atan2(-dy, dx).toFixed(4)}rad` })) labels[i].style.setProperty('--' + k, v);
+    for (const [k, v] of Object.entries({ y: `${y.toFixed(1)}px`, w: `${Math.hypot(dx, dy).toFixed(1)}px`, a: `${Math.atan2(-dy, dx).toFixed(4)}rad` })) items[i].style.setProperty('--' + k, v);
   });
 }
 let lean = 0; // the building turns a little towards the pointer
@@ -268,7 +278,11 @@ function pose(o, s, y, t, u, r) {
     floor(o, s, y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7, 0.16 * Math.sin(t * 0.22));
     if (pick === o.i) r.p.x += r.s * 0.7;
   }
-  else if (s.kind === 'pile') floor(o, s, y, t, u, r, 0, 0.12 * Math.sin(t * 0.2));
+  else if (s.kind === 'used') {
+    const b = $('#used').getBoundingClientRect();
+    floor(o, { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height }, 0, t, u, r, 0.04, 0.12 * Math.sin(t * 0.2));
+    if (using.has(P[o.i].slug)) r.p.x += r.s * 0.85;
+  } else if (s.kind === 'pile') floor(o, s, y, t, u, r, 0, 0.12 * Math.sin(t * 0.2));
   else {
     // it lies flat while its floor is closed, and stands up as the floor opens around it
     const o1 = stacked ? opened[o.i] : 1,
@@ -455,8 +469,13 @@ function draw(dt, now) {
     o.lift += (T.out - o.lift) * f(isOpen ? 1.8 : 5);
     o.mesh.scale.z = 4 * Math.max(0.01, o.lift);
   }
+  settled = !!M && !open && scrollY > M.stops[0].at(-2).a && scrollY < M.stops[0].at(-2).b + 20;
+  $('#row').classList.toggle('gone', !!M && !open && scrollY > M.stops[0].at(-2).b + 20);
   shade(u, h);
-  label(u, h);
+  if (!open && !home.hidden) {
+    if (scrollY < h) label($('#plan'), $('#tower'), u, h);
+    else if (settled) label($('#row'), $('#used'), u, h);
+  }
   renderer.render(scene, camera);
 }
 
@@ -699,7 +718,7 @@ try {
   document.body.classList.add('flat');
   canvas.hidden = true;
   $$('.slot[data-slug]').forEach((el) => (el.innerHTML = still(el.dataset.slug)));
-  for (const el of [$('#tower'), $('#pile')]) el.innerHTML = still('tower');
+  for (const el of [$('#tower'), $('#used'), $('#pile')]) el.innerHTML = still('tower');
 }
 stack();
 show();

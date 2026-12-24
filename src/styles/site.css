@@ -628,52 +628,58 @@ body.project #stage.drag {
     padding: 0;
     list-style: none;
   }
-  #plan li {
-    /* even steps until the building is drawn */
-    --y: calc(var(--bar) + 7vh + var(--i) * 6vh);
-    --w: 9vw;
-    position: absolute;
-    left: 0;
-    width: calc(100% - var(--pad));
-    transform: translateY(calc(var(--y) - 50%));
-  }
-  #plan i {
-    position: absolute;
-    top: 50%;
-    right: 100%;
-    width: var(--w);
-    height: 1px;
-    background: var(--fg);
-    transform-origin: 100% 50%;
-    transform: rotate(var(--a, 0rad));
-    pointer-events: none;
-  }
-  #plan i::before {
-    content: '';
-    position: absolute;
-    left: -3px;
-    top: -3px;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: inherit;
-  }
-  #plan a {
-    display: inline-block;
-    padding: 4px 8px 4px 10px;
-    background: var(--bg); /* the lines stop at the name */
-    font-size: clamp(16px, 1.04vw, 20px);
-    line-height: 1.2;
-    text-decoration: none;
-  }
-  #plan li:hover i,
-  #plan li:focus-within i {
-    background: var(--accent);
-  }
-  #plan a:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
+}
+/* names beside a building, each with a line to its floor */
+.plan {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan li {
+  /* even steps until the building is drawn */
+  --y: calc(var(--bar) + 7vh + var(--i) * 6vh);
+  --w: 9vw;
+  position: absolute;
+  left: 0;
+  width: calc(100% - var(--pad));
+  transform: translateY(calc(var(--y) - 50%));
+}
+.plan i {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: var(--w);
+  height: 1px;
+  background: var(--fg);
+  transform-origin: 100% 50%;
+  transform: rotate(var(--a, 0rad));
+  pointer-events: none;
+}
+.plan i::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: inherit;
+}
+.plan a {
+  display: inline-block;
+  padding: 4px 8px 4px 10px;
+  background: var(--bg); /* the lines stop at the name */
+  font-size: clamp(16px, 1.04vw, 20px);
+  line-height: 1.2;
+  text-decoration: none;
+}
+.plan li:hover i,
+.plan li:focus-within i {
+  background: var(--accent);
+}
+.plan a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .cover {
   position: absolute;
@@ -967,10 +973,6 @@ body.project #stage.drag {
   font-size: min(5.4vw, 11vh);
   margin-bottom: 5vh;
 }
-.sec #edu {
-  margin-top: 16vh;
-  scroll-margin-top: calc(var(--bar) + 6vh);
-}
 .entry {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -989,6 +991,13 @@ body.project #stage.drag {
 }
 .entry h3 + ul {
   margin: 14px 0 34px;
+}
+.entry div > p:first-child {
+  margin-top: 0;
+}
+.entry .sheet {
+  width: min(62%, 300px);
+  margin-top: 22px;
 }
 /* what the job was, said first and large */
 .entry .bullets li:first-child {
@@ -1061,6 +1070,7 @@ body.project #stage.drag {
   color: var(--quiet);
 }
 .shelf {
+  z-index: 3; /* the names are in front of the models */
   position: sticky;
   top: calc(var(--bar) + 6vh);
   padding-top: 18px;
@@ -1070,32 +1080,48 @@ body.project #stage.drag {
   margin-bottom: 14px;
   max-width: 24em;
 }
-#row {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+#used {
+  aspect-ratio: auto;
+  width: 48%;
+  height: min(56vh, 460px);
 }
-#row a {
-  display: block;
-  padding: 6px 0;
-  font-size: clamp(20px, 1.9vw, 30px);
-  line-height: 1.2;
-  letter-spacing: -0.03em;
-  text-decoration: none;
+#row {
+  position: absolute;
+  inset: auto 0 auto 60%;
+  bottom: min(56vh, 460px); /* its top is the top of the building */
+}
+#row li {
+  --y: calc((var(--i) + 0.5) * min(7vh, 57px));
+  --w: 3vw;
+  width: 100%;
+}
+#row a,
+#row i {
   transition:
     color 0.3s,
-    transform 0.5s var(--ease);
+    background-color 0.3s;
+}
+#row {
+  transition: opacity 0.3s;
+}
+#row.gone {
+  opacity: 0;
+}
+#row a {
+  background: none;
 }
 #row .on {
-  color: var(--warm);
-  transform: translateX(16px);
+  font-weight: 700;
 }
-#row .off {
-  color: var(--quiet);
+#row .on i {
+  background: var(--accent);
+  height: 2px;
 }
-#row a:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+#row .off a {
+  color: color-mix(in srgb, var(--quiet) 70%, var(--fg)); /* readable on the shadow too */
+}
+#row .off i {
+  opacity: 0.25;
 }
 
 /* ---------- a project page's title ---------- */
@@ -1145,23 +1171,23 @@ body.project #stage.drag {
 #pile {
   position: absolute;
   aspect-ratio: auto;
-  inset: 34% 16% 5%;
+  inset: 20% 16% 8%;
 }
 .talk {
   position: relative;
   z-index: 3;
-  padding-block: 14vh 9vh;
+  padding-block: 12vh 5vh;
 }
 #end h2 {
   --ink-rgb: 241, 238, 231;
-  font: 400 min(8.4vw, 17vh) / 0.94 var(--helvetica);
+  font: 400 min(8vw, 14vh) / 0.94 var(--helvetica);
   letter-spacing: -0.045em;
   white-space: nowrap;
 }
 #end form {
   display: grid;
-  gap: 16px;
-  margin-top: 6vh;
+  gap: 12px;
+  margin-top: 4vh;
   max-width: 540px;
 }
 #end label {
@@ -1187,7 +1213,7 @@ body.project #stage.drag {
   box-shadow: 0 2px 0 var(--paper);
 }
 #end textarea {
-  min-height: 96px;
+  min-height: 72px;
   resize: vertical;
 }
 #end .btn {
@@ -1208,7 +1234,7 @@ body.project #stage.drag {
   justify-self: start;
 }
 #end h3 {
-  margin: 6vh 0 14px;
+  margin: 4vh 0 12px;
 }
 #sent {
   font-size: 16px;
@@ -2322,6 +2348,9 @@ body.project #stage.drag {
     right: 4vw;
     height: 56%;
   }
+  #skills {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
   #tour {
     --bold: 17vh;
   }
@@ -2432,7 +2461,11 @@ body.project #stage.drag {
     gap: 40px;
   }
   .shelf {
-    position: static;
+    position: relative;
+    top: 0;
+  }
+  .entry .sheet {
+    margin-bottom: 28px;
   }
   .learned details > div {
     margin-left: 0;

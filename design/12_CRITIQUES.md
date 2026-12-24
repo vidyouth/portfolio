@@ -66,3 +66,9 @@ Not taken: resetting the composed names (each one shows what the project does) a
 1. Project pages ended with a cropped photo in a different style from the rest. Fixed: the same live panel as the homepage.
 2. The lines in the diagrams stopped far from the words. Fixed.
 3. Posters were cut by the screen. Fixed: sized to fit.
+
+## Before 11.0
+
+1. Below the projects the page turned into a plain résumé. Fixed: the building stays, and answers the question "where did you use this?".
+2. The left side of Experience was empty. Fixed: the project's poster.
+3. The résumé buttons were below the fold in Contact. Fixed.

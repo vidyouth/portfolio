@@ -1,5 +1,11 @@
 # Changelog
 
+## 11.0
+- The building stands beside the skills. Choosing a skill slides out the floors of the projects that use it. Then it travels on to the contact section.
+- Experience, education and certifications are one table, with the poster of the project the job was about.
+- The whole contact section, with the résumés, fits on a laptop screen.
+- Removed: the separate Education heading and the plain list of projects beside the skills.
+
 ## 10.0
 - Every project page ends with a full-screen panel for the next project: its colour, its lines, its name and its live model. Opening it, the panel becomes the next page.
 - "How it works": the lines now run right up to the words, and the side lanes have more room.

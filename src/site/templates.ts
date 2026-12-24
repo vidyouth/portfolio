@@ -41,6 +41,8 @@ const picture = (name: string, alt: string, w: number, h: number, sizes: string)
   `<img src="/art/${name}-800.webp" srcset="/art/${name}-800.webp 800w, /art/${name}-1400.webp ${Math.min(w, 1400)}w" sizes="${sizes}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 
 /** What the skills section says until you choose one. */
+/** What the two long titles are called on their posters, where space is short. */
+const NICK: Record<string, string> = { 'vuln-triage': 'Vulnerability Triage', 'floorplan-rlvr': 'Floor Plans' };
 export const PROOF = 'Choose a skill to see the projects that use it.';
 
 /** Three small squares that change the colours of the site. */
@@ -66,7 +68,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
     <button class="btn" data-go="tour">See the projects</button>
   </div>
   <span class="slot" id="tower"></span>
-  <ul id="plan" aria-label="Projects in this building">${projects.map((p, i) => `<li style="--i:${i}"><a href="${projectPath(p)}">${esc(short(p))}</a><i></i></li>`).join('')}</ul>
+  <ul id="plan" class="plan" aria-label="Projects in this building">${projects.map((p, i) => `<li style="--i:${i}"><a href="${projectPath(p)}">${esc(short(p))}</a><i></i></li>`).join('')}</ul>
   <p class="mast" aria-hidden="true">${esc(first)}</p>
 </section>
 <section id="about">
@@ -89,16 +91,15 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
 <section id="work" class="sec pad"><h2 data-split>Experience</h2>
 ${me.experience
   .map(
-    (x) => `<div class="entry"><p>${esc([[x.start, x.end].filter(Boolean).join(' to '), x.location?.toLowerCase()].filter(Boolean).join(', '))}</p>
+    (x) => `<div class="entry"><div><p>${esc([[x.start, x.end].filter(Boolean).join(' to '), x.location?.toLowerCase()].filter(Boolean).join(', '))}</p>${x.project ? `<a class="sheet" href="/projects/${x.project}/" tabindex="-1" aria-hidden="true">${poster(x.project, 'work')}</a>` : ''}</div>
   <div><h3>${esc(x.role)}, ${esc(x.org)}</h3><ul class="bullets">${x.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>${x.project ? `<a class="btn line" href="/projects/${x.project}/">Open the ${esc(x.org)} project</a>` : ''}</div></div>`,
   )
   .join('')}
-  <h2 id="edu" data-split>Education</h2>
-  ${me.education.map((d) => `<div class="entry"><p>${esc(d.end)}</p><div><h3>${esc(d.degree)}</h3><p>${esc([d.school, d.details?.join(', ')].filter(Boolean).join('. '))}</p></div></div>`).join('')}
+  ${me.education.map((d) => `<div class="entry"><p>Education<br>${esc(d.end)}</p><div><h3>${esc(d.degree)}</h3><p>${esc([d.school, d.details?.join(', ')].filter(Boolean).join('. '))}</p></div></div>`).join('')}
   <div class="entry"><p>Certifications</p><ul>${me.certifications.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div></section>
 <section id="skills" class="sec pad"><h2 data-split>Skills</h2>
   <div class="shelf"><p id="proof" aria-live="polite">${PROOF}</p>
-  <ul id="row">${projects.map((p) => `<li><a href="${projectPath(p)}" data-slug="${p.slug}">${esc(short(p))}</a></li>`).join('')}</ul></div>
+  <span class="slot" id="used"></span><ul id="row" class="plan">${projects.map((p, i) => `<li style="--i:${i}"><a href="${projectPath(p)}" data-slug="${p.slug}">${esc(NICK[p.slug] ?? short(p))}</a><i></i></li>`).join('')}</ul></div>
   <div id="groups">${me.skills
     .map(
       (g) => `<section><h3>${esc(g.name)}</h3><div>${g.skills

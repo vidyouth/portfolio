@@ -91,7 +91,7 @@ test('a skill lights up the projects that use it', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'FAISS' }).click();
   await expect(page.locator('#proof')).toHaveText('FAISS: used in 1 project.');
-  await expect(page.locator('#row a:not(.off)')).toHaveCount(1);
+  await expect(page.locator('#row li:not(.off)')).toHaveCount(1);
 });
 
 test('opening a project and coming back keeps your place', async ({ page }) => {
