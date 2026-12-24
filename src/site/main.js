@@ -84,7 +84,8 @@ function stand(slug) {
     x = c.x + a.x;
     y = c.y + a.y + a.h / 2 + h * 0.022 - h / 2;
   } else {
-    h = Math.max(10, (a.w + 1.2) / r);
+    // The text beside it takes 27% of the width, or 36% on a project page, plus the margins.
+    h = Math.max(10, (a.w + 0.7) / (page.hidden ? 0.69 : 0.58) / r);
     const w = h * r;
     x = c.x + (w < CELL[0] ? Math.sign(a.x) * ((CELL[0] - w) / 2) : 0);
     y = c.y;
