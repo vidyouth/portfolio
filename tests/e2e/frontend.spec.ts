@@ -23,6 +23,11 @@ test('homepage lists every project and fits the screen', async ({ page }) => {
   expect(found).toEqual([]);
 });
 
+test('every project has a poster', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#grid .poster')).toHaveCount(SLUGS.length);
+});
+
 test('homepage text is in the HTML before any script runs', async ({ request }) => {
   const html = await (await request.get('/')).text();
   expect(html).toContain('I build AI that checks its own work');
@@ -129,6 +134,9 @@ test('works with reduced motion', async ({ browser }) => {
   await ready(page);
   await page.locator('#hero nav a').click();
   await expect(page.locator('#open h1')).toBeVisible();
+  // nothing waits for a scroll animation, and the lettering stays plain text
+  await expect(page.locator('html')).not.toHaveClass(/motion/);
+  await expect(page.locator('.wet')).toHaveCount(0);
   expect(found).toEqual([]);
   await context.close();
 });
@@ -162,7 +170,8 @@ test('without a graphics card the page falls back to flat icons', async ({ page 
   await page.goto('/');
   await expect(page.locator('body')).toHaveClass(/flat/);
   await expect(page.locator('#stage')).toBeHidden();
-  await expect(page.locator('#grid .slot').first()).toHaveCSS('background-color', 'rgb(217, 73, 43)');
-  await expect(page.locator('#grid .slot svg')).toHaveCount(SLUGS.length);
+  // one drawing per project in the tour, on the shelf and as a floor of the two stacked buildings
+  for (const place of ['#tour .slot > svg', '#row .slot > svg', '#tower i > svg', '#pile i > svg'])
+    await expect(page.locator(place)).toHaveCount(SLUGS.length);
   expect(found).toEqual([]);
 });

@@ -3,7 +3,8 @@
 Personal site for Vidyuth. Static Astro site served from Cloudflare's CDN, with one
 Cloudflare Worker in front for the contact API. Runs on free tiers; the only cost is the domain.
 
-The homepage tells the projects as one scroll: 3D cases arrive, hold and leave. Each project
+The homepage is laid out like a magazine: eight paper models stand as one building on the cover,
+come apart as you scroll, and each becomes a project spread. Each project
 page has its architecture drawn on the page, which follows your scroll and opens each component
 in place. [FRONTEND.md](FRONTEND.md) describes the data API behind it.
 
@@ -58,12 +59,18 @@ npm run check && npm test && npm run test:e2e
 | `src/data/skill-projects.ts` | Which projects each skill lights up on the homepage |
 | `src/site/templates.ts` | HTML of the homepage and project pages, used at build time and in the browser |
 | `src/site/main.js` | The 3D scene (Three.js) and moving between pages without a reload |
-| `src/site/icons.js` | Each project's icon shape and colours |
+| `src/site/art.ts` | Each project's art direction: page colour, model colours, layout, headline figure and poster |
+| `src/site/icons.js` | Each project's icon shape, which becomes its 3D model |
+| `src/site/motion.js` | Words and pictures that assemble as you scroll |
+| `src/site/ripple.js` | The water on the large lettering |
+| `src/data/about.ts` | The about text on the homepage |
+| `scripts/artwork/` | Makes the pictures in `public/art/` with Blender's Python package (`bpy`) |
 | `src/site/arch.js` | The architecture on the page: components, lines, routes |
 | `src/site/results.js` | Interactive results per project. **The numbers are copied from the write-ups, so update them here too** |
 | `src/site/contact.js` | Contact form and Turnstile |
 
-Without WebGL or a graphics card the cases become flat icons, and with "reduce motion" on nothing moves by itself.
+Without WebGL or a graphics card the models become flat drawings, and with "reduce motion" on nothing moves by itself.
+Design notes, decisions and image sources are in [design/](design/).
 `public/og-default.png` is the picture shown when the site is shared; it is a screenshot of the homepage.
 
 ## Updating projects
@@ -77,7 +84,7 @@ Without WebGL or a graphics card the cases become flat icons, and with "reduce m
 
 To add a new project: add its `.docx` with the next number, add the number to `PROJECTS` in the
 importer, write `src/content/architecture/<slug>.json`, and drop a diagram PNG in `public/diagrams/`.
-Then give it an icon in `src/site/icons.js` (the build fails without one) and results in `src/site/results.js`.
+Then give it an icon in `src/site/icons.js` and art direction in `src/site/art.ts` (the build fails without them) and results in `src/site/results.js`.
 
 ## Accounts (set up)
 

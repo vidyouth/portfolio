@@ -1,5 +1,5 @@
 // Each project's icon is a set of flat shapes that get extruded into 3D.
-// Coordinates run from about -0.7 to 0.7. Colours: case backing, icon.
+// Coordinates run from about -0.7 to 0.7. Colours are in art.ts.
 import { Shape, Path } from 'three';
 
 const poly = (pts, ...holes) => {
@@ -53,14 +53,9 @@ const curve = (fn) => {
   return s;
 };
 
-// Page colours where the case colours are too light or too grey to carry a page.
-export const PAGE = { 'floorplan-rlvr': ['#2f5fb3', '#e9e4d8'], 'vuln-triage': ['#d99f0c', '#ffe9a8'], hackforge: ['#d9702a', '#ffd9b8'] };
-
 export const ICONS = {
   // people passing a referral along
   referrai: {
-    back: '#d9492b',
-    icon: '#ffe6d3',
     shapes: () => [
       dot(-0.42, 0, 0.23),
       dot(0.42, 0.44, 0.17),
@@ -73,8 +68,6 @@ export const ICONS = {
   },
   // a building facade seen at an angle, windows and all
   rectifyclip: {
-    back: '#2450d8',
-    icon: '#dfe8ff',
     shapes: () => [
       poly(
         [
@@ -105,8 +98,6 @@ export const ICONS = {
   },
   // a log signal with one spike
   logpulse: {
-    back: '#0d7f74',
-    icon: '#d4fff4',
     shapes: () =>
       line(
         [
@@ -123,8 +114,6 @@ export const ICONS = {
   },
   // a shield with a magnifier cut through it
   'vuln-triage': {
-    back: '#eeb211',
-    icon: '#2b2208',
     shapes: () => {
       const s = curve((s) => {
         s.moveTo(0, 0.68);
@@ -141,8 +130,6 @@ export const ICONS = {
   },
   // a suspension bridge
   intentbridge: {
-    back: '#8b2f6d',
-    icon: '#ffd8ec',
     shapes: () => {
       const cable = [];
       for (let i = 0; i <= 10; i++) {
@@ -174,8 +161,6 @@ export const ICONS = {
   },
   // a floor plan: outer walls, rooms, door gaps
   'floorplan-rlvr': {
-    back: '#e6e1d6',
-    icon: '#1d3a6e',
     shapes: () => [
       box(-0.62, 0.5, 1.24, 0.1),
       box(-0.62, -0.6, 0.1, 1.2),
@@ -191,8 +176,6 @@ export const ICONS = {
   },
   // a feather pen
   quill: {
-    back: '#235a3c',
-    icon: '#f6ecd2',
     shapes: () => [
       curve((s) => {
         s.moveTo(0.6, 0.68);
@@ -212,8 +195,6 @@ export const ICONS = {
   },
   // an anvil and hammer
   hackforge: {
-    back: '#33363d',
-    icon: '#ff9a52',
     shapes: () => [
       curve((s) => {
         s.moveTo(-0.68, 0.06);
