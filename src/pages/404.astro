@@ -1,9 +1,11 @@
 ---
-import '@fontsource/caprasimo/400.css';
+import '@fontsource/caprasimo/latin-400.css';
 import '@fontsource-variable/instrument-sans/index.css';
 import '../styles/site.css';
 import Base from '../layouts/Base.astro';
 ---
 <Base title="Not found" description="This page does not exist." noindex>
-  <main class="lost pad"><h1>Page not found</h1><a class="btn" href="/">Go to the homepage</a></main>
+  <main class="lost pad">
+    <svg viewBox="0 0 100 106" aria-hidden="true"><path fill="#a9d3f0" d="M14 98V40a36 36 0 0 1 72 0v58z"/><path fill="none" stroke="#fff4ec" stroke-width="4" d="M14 98V40a36 36 0 0 1 72 0v58z"/><polygon fill="#3d1235" points="37.4,98.0 62.6,98.0 63.9,93.8 62.2,83.7 58.4,74.9 57.1,70.3 60.1,66.1 60.5,60.2 60.1,52.6 55.5,56.4 51.3,56.4 46.6,52.6 45.8,60.2 46.2,66.1 49.2,70.3 44.5,76.2 38.7,84.6 35.7,93.0"/><path fill="none" stroke="#3d1235" stroke-width="3.4" stroke-linecap="round" d="M40 95C24 97 24 84 33 80"/><path fill="#f2452d" d="M6 98h88v6H6z"/></svg>
+    <h1>Page not found</h1><a class="btn" href="/">Go to the homepage</a></main>
 </Base>

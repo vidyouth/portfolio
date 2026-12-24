@@ -96,9 +96,9 @@ function stand(slug) {
 /** The whole building at once. */
 function whole() {
   const r = W / H,
-    h = Math.max(30.5 * 1.09, (48.5 * 1.06) / r);
+    h = Math.max(45, (48.5 * 1.09) / r);
   // On a phone it sits right under the header, with the list of projects below it.
-  return { x: 0, y: stacked() ? 16.4 - h / 2 : 0, h, ex: 0, ey: 0, ez: 46 };
+  return { x: 0, y: stacked() ? 28 - h / 2 : 4.6, h, ex: 0, ey: 0, ez: 46 };
 }
 /** The first room again, with room for the form. */
 function goodbye(t) {
@@ -149,6 +149,7 @@ function measure() {
     const v = whole(),
       k = H / v.h;
     all.style.setProperty('--k', k + 'px');
+    all.style.setProperty('--y', (stacked() ? 5 : v.y) * k + 'px');
   }
   B?.size(W, H, Math.min(devicePixelRatio || 1, stacked() ? 2 : 1.75));
 }

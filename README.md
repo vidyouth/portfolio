@@ -60,6 +60,7 @@ npm run check && npm test && npm run test:e2e
 | `src/site/main.js` | Where the visitor stands as they scroll, and moving between pages without a reload |
 | `src/site/building.js` | The building (Three.js): baked light, and artwork projected onto the rooms |
 | `src/site/rooms.js` | Which room each project has |
+| `src/site/garden.js` | The roof, the garden and the sky around it |
 | `scripts/building/` | Makes the artwork, the rooms and their light; see below |
 | `src/site/arch.js` | The architecture on the page: components, lines, routes |
 | `src/site/results.js` | Interactive results per project. **The numbers are copied from the write-ups, so update them here too** |
@@ -78,7 +79,8 @@ modelled and lit in Blender's Python module and saved as `public/building/room-N
 pip install bpy numpy pillow pyoidn fonttools
 python scripts/building/posters.py      # artwork
 node scripts/building/png.cjs           # the same as PNG, for the light that bounces off it
-python scripts/building/build.py        # rooms and light, about 15 minutes; "3 --fast" does one room roughly
+python scripts/building/build.py        # rooms and light, about 15 minutes; "3 --fast" does one room roughly,
+                                        # "3 --still" only saves a picture of it in /tmp/still
 ```
 
 `build.py`, `rooms.js` and `artOf` in `main.js` have to agree on the order of the rooms and where the artwork is.

@@ -3,6 +3,7 @@
 // when you leave that spot and lines up when you come back.
 // Geometry, light and artwork come from scripts/building.
 import * as THREE from 'three';
+import { garden } from './garden.js';
 import { PREVIEW } from './rooms.js';
 
 const BASE = `${PREVIEW ? '' : '/'}building/`;
@@ -90,7 +91,7 @@ void main() {
     // From the viewpoint itself, everything you can see is painted.
     float cover = art.a * uPaint * mix(facing * seen, 1.0, smoothstep(0.9, 1.0, uAligned));
     base = mix(base, toLinear(art.rgb), cover);
-    lum = mix(lum, vec3(1.0), cover * uAligned * 0.24);
+    lum = mix(lum, vec3(1.0), cover * uAligned * 0.34);
   }
   base *= marks;
   gl_FragColor = vec4(toSrgb(base * lum), 1.0);
@@ -133,7 +134,7 @@ export async function createBuilding(canvas, { background, changed }) {
   // The cut itself: the edges of the walls and floors, like the front of a doll's house.
   const cut = new THREE.MeshBasicMaterial({ color: raw('#FFF4EC') });
   const bar = (x, y, w, h) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), cut);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.04, h + 0.04), cut);
     m.position.set(x, y, 0.001);
     scene.add(m);
   };
@@ -141,6 +142,8 @@ export async function createBuilding(canvas, { background, changed }) {
     bar((i - 0.5) * CW, 0, T, 3 * CH + T);
     bar(0, (i - 0.5) * CH, 3 * CW + T, T);
   }
+
+  scene.add(garden(3 * CW + T, 3 * CH + T));
 
   const files = new THREE.FileLoader().setResponseType('arraybuffer'),
     images = new THREE.ImageLoader();

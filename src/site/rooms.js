@@ -17,7 +17,7 @@ export const ROOMS = {
     fact: ['0', 'overdrafts when withdrawals arrive at once'],
   },
   rectifyclip: {
-    art: 'left', ground: '#FFFFFF',
+    art: 'left', ground: '#CFE6F5',
     says: 'Does straightening a tilted photo of a building help frozen CLIP models read it?',
     fact: ['46,934', 'rows in the tilt test'],
   },

@@ -9,7 +9,7 @@ const OUT = 'dist-preview',
   BUILT = `${OUT}/.build`,
   LIVE = 'https://vidyuthb.com',
   ABOUT =
-    "A software engineer's portfolio, shown as a building cut open. Each room holds one project, with its artwork painted across the walls and columns so that it only lines up from one spot. Scroll to walk through, open a project to read how it works. White, ultramarine and a little yellow-green, in 3D.";
+    "A software engineer's portfolio, shown as a house cut open like a doll's house. Each room holds one project, with its artwork painted across the walls and furniture so that it only lines up from one spot. Scroll to walk through, open a project to read how it works. Plum, pink, tomato and sky blue, in 3D.";
 rmSync(OUT, { recursive: true, force: true });
 execSync(`npx astro build --outDir ${BUILT}`, { stdio: 'inherit', env: { ...process.env, PUBLIC_PREVIEW: '1' } });
 

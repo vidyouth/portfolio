@@ -38,12 +38,19 @@ function cells(projects: SiteProject[], cell: (p: SiteProject) => string, first:
   return [`<li ${at('name')}>${first}</li>`, ...projects.map((p) => `<li ${at(p.slug)}>${cell(p)}</li>`)].join('');
 }
 
+/** The same drawing with every room in the colour of its artwork. */
+const tile = (slug: string) => {
+  const ground = room(slug).ground;
+  const [g, t] = ground === '#F2452D' ? ['#FFC4B8', '--ink'] : ground === '#CFE6F5' ? ['#FFFFFF', '--ink'] : [ground, ['#3D1235', '#1F7F5C'].includes(ground) ? '--light' : '--ink'];
+  return `style="--g:${g};--t:var(${t})"`;
+};
+
 /** Projects in the order of the route through the building. */
 export const inOrder = (projects: SiteProject[]) => [...projects].sort((a, b) => ROUTE.indexOf(a.slug) - ROUTE.indexOf(b.slug));
 
 export function headerHtml(me: Profile): string {
   return `<a href="/" class="me">${esc(me.person.name)}</a>
-  <p id="count" class="off"><svg viewBox="0 0 51 33" aria-hidden="true">${ROUTE.map((slug) => {
+  <p id="count" class="off"><svg viewBox="0 -13 51 46" aria-hidden="true"><path d="M0-1.5 5-8l20.5-4.5L46-8l5 6.5z"/>${ROUTE.map((slug) => {
     const { i, row, col } = place(slug) as { i: number; row: number; col: number };
     return `<rect data-i="${i}" x="${col * 17 + 0.5}" y="${row * 11 + 0.5}" width="16" height="10"/>`;
   }).join('')}</svg><span></span><button type="button" data-go="all">Skip to all projects</button></p>
@@ -56,7 +63,7 @@ export function homeHtml(unordered: SiteProject[], me: Profile): string {
   return `
 <section id="open" class="stop" data-room="name" data-side="right"><div class="pin"><div class="card">
   <div><h1>I build AI that checks its own work</h1><p>${esc(person.title)}</p></div>
-  <p class="how">Each of my ${projects.length} projects is painted across a room and lines up from one spot. Scroll to find it.</p>
+  <p class="how">Each of my ${projects.length} projects is painted across a room and lines up from one spot. Scroll to find it. There is a cat in every room.</p>
   <button class="btn" data-go="first">See the projects</button></div></div></section>
 <div id="tour">${projects
     .map(
@@ -79,11 +86,11 @@ export function homeHtml(unordered: SiteProject[], me: Profile): string {
     .join('')}</div></section>
 ${me.experience
   .map(
-    (x) => `<section id="work" class="band cool">
+    (x) => `<section id="work" class="band soft">
   <h2>Experience</h2><div class="job"><div><h3>${esc(x.org)}</h3><p>${esc(x.role)}</p><p>${esc([[x.start, x.end].filter(Boolean).join(' to '), x.location?.toLowerCase()].filter(Boolean).join(', '))}</p>${x.project ? `<a class="btn" href="/projects/${x.project}/">Open project</a>` : ''}</div>${list(x.bullets)}</div></section>`,
   )
   .join('')}
-<section id="skills" class="band light"><h2>Skills, and where I used them</h2>
+<section id="skills" class="band sky"><h2>Skills, and where I used them</h2>
   <div class="proofs"><div id="groups">${me.skills
     .map(
       (g) => `<section><h3>${esc(g.name)}</h3><div>${g.skills
@@ -91,9 +98,9 @@ ${me.experience
         .join('')}</div></section>`,
     )
     .join('')}</div>
-  <div class="map3"><ul id="row">${cells(projects, (p) => `<a href="${projectPath(p)}" data-slug="${p.slug}">${esc(short(p))}</a>`, '<span></span>')}</ul>
+  <div class="map3"><ul id="row">${cells(projects, (p) => `<a href="${projectPath(p)}" data-slug="${p.slug}" ${tile(p.slug)}>${esc(short(p))}</a>`, '<span></span>')}</ul>
   <p id="proof" aria-live="polite">Choose a skill and the rooms that use it light up.</p></div></div></section>
-<section id="edu" class="band soft">
+<section id="edu" class="band light">
   <div><h2>Education</h2>${me.education.map((d) => `<h3>${esc(d.school)}</h3><p>${esc(d.degree)}. ${esc([d.end, d.details?.join(', ')].filter(Boolean).join('. '))}.</p>`).join('')}</div>
   <div><h2>Certifications</h2>${me.certifications.map((c) => `<h3>${esc(c)}</h3>`).join('')}</div></section>
 <section id="end" data-room="name"><div class="panel"><h2>Get in touch</h2>

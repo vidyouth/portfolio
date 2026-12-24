@@ -155,7 +155,7 @@ def vuln():
         if i == 8:
             o.append(rect(450, y - 36, W - 450, 152, HOT, 76))
         o.append(rect(x, y, min(w * 122, W - 40 - x), 80, LIGHT if i == 8 else (SOFT if i in (1, 4, 9) else COOL), 40))
-    o.append(text('Vulnerability', 330, H - M, H - 2 * M, LIGHT, rot=-90))
+    o.append(text('Vulnerability', 330, H - M, H - 2 * M, SOFT, rot=-90))
     return o
 
 

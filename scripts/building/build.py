@@ -84,7 +84,8 @@ class Room:
         self._paint(new, colour or self.thing, finish)
 
     def shell(self, roof=(), back=(), floor=LIGHT, finish=BOARDS):
-        """Floor, ceiling, sides and back wall, with openings given as (x0, x1, a, b) or as points."""
+        """Floor, ceiling, sides and back wall, with openings given as (x0, x1, a, b) or as points.
+        In the ceiling, a and b are how far in they are."""
         self.quad([(-X, Y0, 0), (X, Y0, 0), (X, Y0, -D), (-X, Y0, -D)], floor, finish)
         self.quad([(-X, Y0, -D), (-X, Y1, -D), (-X, Y1, 0), (-X, Y0, 0)])
         self.quad([(X, Y0, 0), (X, Y1, 0), (X, Y1, -D), (X, Y0, -D)])
@@ -92,7 +93,7 @@ class Room:
         ring = lambda *h: box(*h) if len(h) == 4 else list(h)  # an opening is a rectangle or a list of points
         if roof:
             m = Matrix.Translation((0, Y1, 0)) @ Matrix.Rotation(math.pi / 2, 4, 'X')
-            self.slab(ring(-X, X, -D, 0), [ring(*h) for h in roof], -T, m, self.wall, PLASTER)
+            self.slab(ring(-X, X, -D, 0), [[(x, -z) for x, z in ring(*h)] for h in roof], -T, m, self.wall, PLASTER)
         else:
             self.quad([(-X, Y1, -D), (X, Y1, -D), (X, Y1, 0), (-X, Y1, 0)])
         if back:
@@ -304,6 +305,7 @@ def referrai():
     r.figure(-5.0, -4.2, Y0 + 0.86, 'sit', top=HOT, legs=INK)
     r.figure(-2.2, -4.2, Y0 + 0.86, 'think', top=LEAF, legs=LIGHT, flip=True)
     r.plant(-6.9, -8.6, 3.4, pot=SOFT, n=11, seed=4)
+    r.cat(-0.9, -2.9, s=0.9, flip=True)
     return r
 
 
@@ -384,6 +386,7 @@ def intentbridge():
     r.figure(6.2, -4.1, 5.6, 'walk', top=LIGHT, legs=INK, flip=True)
     r.figure(-4.6, -1.6, Y0, 'stand', top=LEAF, legs=INK, flip=True)
     r.plant(-6.6, -2.2, 2.4, pot=HOT, seed=7)
+    r.cat(-5.5, -0.9, flip=False)
     return r
 
 

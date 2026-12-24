@@ -6,6 +6,7 @@
   --hot: #f2452d;
   --cool: #a9d3f0;
   --leaf: #1f7f5c;
+  --sky: #cfe6f5;
   --quiet: #74506c; /* ink for small print, on light */
   --fat: 'Caprasimo', 'Cooper Black', Georgia, serif;
   --bar: 56px;
@@ -155,8 +156,11 @@ button {
   visibility: hidden;
 }
 #count svg {
-  width: 56px;
+  width: 50px;
   fill: #3d123526;
+}
+#count path {
+  fill: var(--ink);
 }
 #count .on {
   fill: var(--hot);
@@ -258,6 +262,9 @@ article {
   flex-wrap: wrap;
   gap: 10px;
 }
+#open .card {
+  grid-template-columns: minmax(0, 6fr) minmax(0, 6fr) auto;
+}
 #hero .card {
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) auto;
 }
@@ -290,6 +297,7 @@ article {
   margin: 0;
   padding: 0;
   display: grid;
+  transform: translateY(var(--y, 0));
   grid-template: repeat(3, calc(var(--k, 20px) * 10)) / repeat(3, calc(var(--k, 20px) * 16));
 }
 .cells li,
@@ -303,6 +311,10 @@ article {
   text-decoration: none;
 }
 .cells span {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   padding: 5px 12px 6px;
   border-radius: 16px;
   background: var(--light);
@@ -330,6 +342,9 @@ article {
 }
 .cool {
   background: var(--cool);
+}
+.sky {
+  background: var(--sky);
 }
 .soft {
   background: var(--soft);
@@ -386,33 +401,42 @@ small {
   font-size: 15px;
 }
 
+#about {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(28px, 4vw, 64px) 5vw;
+}
+#about h2 {
+  grid-column: 1/-1;
+}
 .lenses {
-  display: flex;
-  gap: 0 clamp(24px, 3.4vw, 60px);
-  margin: clamp(28px, 4vw, 64px) 0 clamp(24px, 3vw, 44px);
+  display: grid;
+  justify-items: start;
 }
 .lenses button {
-  font-size: clamp(30px, 5.7vw, 100px);
-  font-family: var(--fat);
-  line-height: 1.1;
+  font: 400 clamp(38px, 6.6vw, 116px)/1.12 var(--fat);
   letter-spacing: -0.012em;
-  white-space: nowrap;
-  color: #ffffff80;
+  text-align: left;
+  color: #b58fa9;
   transition:
+    transform 0.5s var(--go),
     color 0.3s;
 }
 .lenses button:hover {
-  color: #fff;
+  color: var(--light);
 }
 .lenses [aria-pressed='true'],
 .lenses [aria-pressed='true']:hover {
+  transform: translateX(0.32em);
   color: var(--soft);
 }
+.lens {
+  align-self: center;
+}
 .lens p {
-  max-width: 34em;
-  font-size: clamp(20px, 1.9vw, 28px);
-  line-height: 1.35;
-  min-height: 5.4em;
+  max-width: 30em;
+  font-size: clamp(19px, 1.6vw, 25px);
+  line-height: 1.4;
 }
 .lens .btn {
   margin-top: 24px;
@@ -491,14 +515,24 @@ small {
   position: sticky;
   top: calc(var(--bar) + 32px);
 }
+#row::before {
+  content: '';
+  position: absolute;
+  inset: auto -3% calc(100% - 1px);
+  aspect-ratio: 5.4;
+  background: var(--hot);
+  clip-path: polygon(0 100%, 10% 38%, 50% 0, 90% 38%, 100% 100%);
+}
 #row {
+  position: relative;
+  margin: clamp(60px, 8vw, 116px) 3% 0;
   list-style: none;
   padding: 0;
   display: grid;
   grid-template: repeat(3, 1fr) / repeat(3, minmax(0, 1fr));
   gap: 7px;
   padding: 7px;
-  background: var(--ink);
+  background: var(--light);
   aspect-ratio: 48/30;
 }
 #row li {
@@ -510,7 +544,8 @@ small {
   display: grid;
   align-content: end;
   padding: 10px 12px;
-  background: var(--light);
+  background: var(--g, var(--soft));
+  color: var(--t, var(--ink));
   font-weight: 700;
   font-size: clamp(13px, 1.15vw, 18px);
   line-height: 1.15;
@@ -519,19 +554,14 @@ small {
     background-color 0.35s,
     color 0.35s;
 }
-#row span {
-  background: var(--ink);
-}
 #row a:hover {
-  background: var(--soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-#row.chosen a {
+#row.chosen a:not(.on),
+#row.chosen span {
   background: #5c3354;
   color: #f0d5de;
-}
-#row.chosen a.on {
-  background: var(--soft);
-  color: var(--ink);
 }
 #proof {
   margin-top: 16px;
@@ -1260,6 +1290,9 @@ dt {
 }
 
 /* ---------- not found ---------- */
+.lost svg {
+  width: min(46vw, 300px);
+}
 .lost {
   min-height: 100vh;
   display: grid;
@@ -1297,6 +1330,7 @@ dt {
   justify-items: start;
   max-width: 440px;
   padding: 26px;
+  border-radius: 14px;
 }
 .flat #hero .row {
   display: flex;
@@ -1307,6 +1341,7 @@ dt {
   width: min(100%, 67vh); /* set, so nothing moves when it loads */
   aspect-ratio: 4/5;
   margin-inline: auto;
+  border-radius: 14px;
 }
 .flat [data-side='left'] .card {
   order: -1;
@@ -1357,13 +1392,26 @@ dt {
   }
   #all,
   .whole {
-    height: calc(100vw * 33 / 51.4);
+    height: calc(100vw * 46 / 52.9);
   }
   .whole {
     position: static;
   }
+  #end {
+    min-height: 0;
+    padding-top: 74svh;
+  }
+  .panel {
+    position: static;
+    width: 100%;
+    min-height: 0;
+  }
 }
 @media (max-width: 640px) {
+  #count.touring span {
+    display: none;
+  }
+  #open .card,
   .card,
   #hero .card {
     grid-template-columns: minmax(0, 1fr);
@@ -1398,12 +1446,13 @@ dt {
     gap: 10px;
   }
   #count svg {
-    width: 44px;
+    width: 38px;
   }
   #count.touring svg {
     display: none;
   }
   .me {
+    font-size: clamp(15px, 4vw, 19px);
     white-space: nowrap;
   }
   #bar nav a:nth-child(2) {
@@ -1412,13 +1461,11 @@ dt {
   #grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .lenses {
-    flex-direction: column;
-    align-items: flex-start;
+  #about {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .lenses button {
-    font-size: 44px;
-    min-height: 52px;
+  .lens p {
+    min-height: 8.4em;
   }
   .job,
   .proofs,
@@ -1441,15 +1488,6 @@ dt {
   #row span {
     padding: 6px;
     hyphens: auto;
-  }
-  #end {
-    min-height: 0;
-    padding-top: 74svh;
-  }
-  .panel {
-    position: static;
-    width: 100%;
-    min-height: 0;
   }
   #sum dl {
     grid-template-columns: minmax(0, 1fr);
