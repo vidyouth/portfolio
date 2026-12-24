@@ -327,6 +327,32 @@ article {
   color: var(--ink);
 }
 
+.cat {
+  cursor: pointer;
+}
+#meow {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 9;
+  padding: 8px 16px 9px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--light);
+  font: 400 19px/1.2 var(--fat);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.6;
+  transform-origin: 50% 130%;
+  transition:
+    opacity 0.15s,
+    scale 0.35s var(--go);
+}
+#meow.on {
+  opacity: 1;
+  scale: 1;
+}
+
 /* ---------- the pages below ---------- */
 .band,
 #foot {
@@ -1383,9 +1409,8 @@ dt {
   }
 }
 @media (max-width: 819px), (max-aspect-ratio: 112/100) {
-  .stop,
-  #all {
-    height: 160svh;
+  .stop {
+    height: 215svh;
   }
   .cells span {
     display: none;

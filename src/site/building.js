@@ -143,7 +143,8 @@ export async function createBuilding(canvas, { background, changed }) {
     bar(0, (i - 0.5) * CH, 3 * CW + T, T);
   }
 
-  scene.add(garden(3 * CW + T, 3 * CH + T));
+  const outside = garden(3 * CW + T, 3 * CH + T);
+  scene.add(outside);
 
   const files = new THREE.FileLoader().setResponseType('arraybuffer'),
     images = new THREE.ImageLoader();
@@ -249,6 +250,7 @@ export async function createBuilding(canvas, { background, changed }) {
   return {
     rooms,
     plan,
+    attic: outside.userData.cat,
     load,
     ready: (i) => !!rooms[i]?.mesh,
     /** Paints different artwork in a room, from the same viewpoint. */

@@ -223,7 +223,8 @@ class Room:
         self.cyl(x, z, r * 0.42, Y0, Y0 + 0.05, colour=colour, n=72)
 
     def cat(self, x, z, y=Y0, colour=INK, flip=False, s=0.8, turn=0):
-        """Sitting, looking the other way."""
+        """Sitting, looking the other way. Every room has one, and visitors can find them; see src/site/cats.js."""
+        self.cat_at = [round(v, 2) for v in (x, y + 0.5 * s - CH / 2, z)]
         f = -1 if flip else 1
         body = [(-0.30, 0), (0.30, 0), (0.33, 0.1), (0.29, 0.34), (0.2, 0.55), (0.17, 0.66), (0.24, 0.76), (0.25, 0.9), (0.24, 1.08), (0.13, 0.99), (0.03, 0.99), (-0.08, 1.08), (-0.1, 0.9), (-0.09, 0.76), (-0.02, 0.66), (-0.13, 0.52), (-0.27, 0.32), (-0.34, 0.12)]
         self.flat([(f * a, b) for a, b in body][:: f], x, y, z, turn, colour, 0.08, s)
@@ -284,7 +285,7 @@ def name():
     r.pot(6.95, -1.9, INK, s=0.9)
     r.pot(3.4, -1.2, HOT, s=0.8)
     r.plant(6.6, -8.0, 2.6, Y0 + 0.31 * 15, pot=HOT)
-    r.cat(4.0, -7.6, Y0 + 0.31 * 15, flip=True)
+    r.cat(2.5, -1.3, flip=True)
     return r
 
 
@@ -346,13 +347,15 @@ def logpulse():
     r.figure(-4.2, -4.0, Y0 + 0.06, 'lie', top=COOL, legs=INK)
     r.box(-6.9, -5.9, Y0, 0.95, -3.4, -2.6, colour=INK)
     r.cyl(-6.4, -3.0, 0.34, 0.95, 1.0, colour=HOT, n=40)
-    r.cat(-2.2, -5.6, flip=True)
+    r.cat(-7.0, -1.7)
     return r
 
 
 def vuln():
     r = Room(INK, INK)
     r.shell(back=[arc(5.2, 7.6, 1.2, 0, 351, 39)], floor=INK)
+    r.box(3.7, 6.7, 6.1, 9.1, -D - 0.7, -D - 0.62, colour=INK)  # the only room where it is night
+    r.flat([*arc(5.3, 7.6, 0.72, 60, 300), *arc(5.62, 7.6, 0.63, 278, 82)], 0, 0, -D - 0.12, colour=LIGHT)
     zs = [-8.8, -7.0, -8.2, -5.2, -7.6, -4.2, -6.4, -3.0, -5.6]
     ws = [6.6, 5.2, 7.6, 6.0, 6.9, 5.0, 7.9, 6.2, 7.2]
     for i, (z, w) in enumerate(zip(zs, ws)):
@@ -588,7 +591,7 @@ def main():
         art = ART / f'{file}.png'
         me.materials.append(material(None, eye, world_rect, art if art.exists() else None))
         objs.append(ob)
-        meta.append({'slug': slug, 'file': file, 'at': [ox, oy + CH / 2], 'art': [round(v, 4) for v in world_rect]})
+        meta.append({'slug': slug, 'file': file, 'at': [ox, oy + CH / 2], 'art': [round(v, 4) for v in world_rect], 'cat': r.cat_at})
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / 'building.json').write_text(json.dumps({'cell': [CW, CH], 'depth': D, 'wall': T, 'eye': EYE, 'rooms': meta}))
 

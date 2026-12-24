@@ -61,6 +61,7 @@ npm run check && npm test && npm run test:e2e
 | `src/site/building.js` | The building (Three.js): baked light, and artwork projected onto the rooms |
 | `src/site/rooms.js` | Which room each project has |
 | `src/site/garden.js` | The roof, the garden and the sky around it |
+| `src/site/cats.js` | The cat in every room, which answers when you click it |
 | `scripts/building/` | Makes the artwork, the rooms and their light; see below |
 | `src/site/arch.js` | The architecture on the page: components, lines, routes |
 | `src/site/results.js` | Interactive results per project. **The numbers are copied from the write-ups, so update them here too** |

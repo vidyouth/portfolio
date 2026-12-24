@@ -1,4 +1,5 @@
 // Moves the visitor through the building as they scroll, and between pages without a reload.
+import { mountCats } from './cats.js';
 import { RESULTS, mountResults, mountGuard, mountBlend } from './results.js';
 import { mountArchitecture, mountWithdrawals } from './arch.js';
 import { mountContact } from './contact.js';
@@ -93,6 +94,13 @@ function stand(slug) {
   }
   return { x, y, h, ex: c.x, ey: c.y, ez: EYE };
 }
+/** On a narrow screen only the artwork fits, so the picture then slides over to who lives there. Sliding keeps the artwork lined up. */
+function across(slug, t) {
+  const v = stand(slug),
+    w = (v.h * W) / H;
+  if (stacked() && !calm && w < CELL[0]) v.x = mix(v.x, v.ex - Math.sign(artOf(slug).x) * (CELL[0] / 2 + 0.25 - w / 2), ease((t - 0.35) / 0.5));
+  return v;
+}
 /** The whole building at once. */
 function whole() {
   const r = W / H,
@@ -171,10 +179,10 @@ function viewAt(y) {
   const s = all[i],
     n = all[i + 1],
     at = (q) => (q.slug ? stand(q.slug) : whole());
-  if (!n || y <= s.b) return { v: at(s), room: s.slug, near: s.slug ? [s.slug, n?.slug] : ROUTE, seen: y < wholeAt.end, whole: !s.slug };
+  if (!n || y <= s.b) return { v: s.slug ? across(s.slug, (y - s.a) / Math.max(1, s.b - s.a)) : at(s), room: s.slug, near: s.slug ? [s.slug, n?.slug] : ROUTE, seen: y < wholeAt.end, whole: !s.slug };
   const t = (y - s.b) / (n.a - s.b);
   if (calm) return { v: at(t < 0.5 ? s : n), room: t < 0.5 ? s.slug : n.slug, near: [s.slug, n.slug], seen: true };
-  return { v: between(at(s), at(n), t), room: t < 0.5 ? s.slug : n.slug, near: n.slug ? [s.slug, n.slug] : ROUTE, seen: true };
+  return { v: between(s.slug ? across(s.slug, 1) : at(s), at(n), t), room: t < 0.5 ? s.slug : n.slug, near: n.slug ? [s.slug, n.slug] : ROUTE, seen: true };
 }
 
 /* ---------- drawing ---------- */
@@ -183,6 +191,7 @@ let ys = scrollY,
   last = 0;
 const nudge = { x: 0, y: 0, tx: 0, ty: 0 }, // how far the visitor has stepped off the viewpoint
   hover = { slug: null, k: 0, x: 0, y: 0 };
+let drawn = null; // the picture on screen
 let demo = 0; // the first look: line up, step aside, line up again
 
 const wake = () => {
@@ -233,8 +242,9 @@ function tick(now) {
     else still = false;
     if (demo || nudge.x || nudge.y) still = false;
     const e = { x: mix(v.ex, hover.x, hover.k) + nudge.x, y: mix(v.ey, hover.y, hover.k) + nudge.y, z: mix(v.ez, EYE, hover.k) };
-    B.draw(e, { x: v.x, y: v.y, w: (v.h * W) / H, h: v.h });
-  }
+    drawn = { eye: e, rect: { x: v.x, y: v.y, w: (v.h * W) / H, h: v.h }, w: W, h: H, top: top0, room: s.whole ? null : ROUTE.indexOf(s.room) };
+    B.draw(e, drawn.rect);
+  } else drawn = null;
   if (still) busy = false;
   else requestAnimationFrame(tick);
 }
@@ -403,6 +413,10 @@ try {
   document.body.classList.add('built');
   if (!calm && scrollY < 40 && !home.hidden) demo = performance.now();
   wake();
+  mountCats(
+    [...B.plan.rooms.map((r) => [r.at[0] + r.cat[0], r.at[1] + r.cat[1], r.cat[2]]), B.attic],
+    { look: () => drawn, room: () => drawn.room },
+  );
   // The rest of the building, one room at a time.
   for (let i = 0; i < ROUTE.length; i++) await B.load(i);
 } catch (err) {

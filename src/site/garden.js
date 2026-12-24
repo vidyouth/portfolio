@@ -80,5 +80,6 @@ export function garden(width, height) {
   // The cat gets everywhere.
   const c = [[-0.5, 0], [0.5, 0], [0.58, 0.3], [0.44, 0.85], [0.28, 1.15], [0.4, 1.35], [0.42, 1.95], [0.18, 1.74], [-0.02, 1.74], [-0.24, 1.95], [-0.22, 1.35], [-0.1, 1.15], [-0.38, 0.75], [-0.58, 0.3]];
   add(poly(c.map(([x, y]) => [x + 0.7, y + eaves + 1.5])), SOFT, 0.012);
+  out.userData.cat = [0.7, eaves + 2.5, 0];
   return out;
 }
