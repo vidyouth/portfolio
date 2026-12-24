@@ -176,7 +176,7 @@ img {
   justify-content: space-between;
   align-items: stretch;
   /* Not quite opaque: Chrome cuts the bottom off a WebGL canvas whose top is fully covered. */
-  background: #f1eee7fc;
+  background: #f1eee7fe;
   border-bottom: 1px solid var(--ink);
   font-size: 15px;
 }
@@ -1090,7 +1090,8 @@ figcaption {
   width: fit-content;
   max-width: 100%;
   background: var(--paper);
-  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: -1px;
   margin-top: 32px;
 }
 /* hides the diagram as it passes under the buttons */
@@ -1766,7 +1767,7 @@ figcaption {
     height: 44px;
     padding-inline: var(--pad);
     justify-content: space-between;
-    background: #f1eee7fc;
+    background: #f1eee7fe;
     border-bottom: 1px solid var(--ink);
   }
   .step > div {
