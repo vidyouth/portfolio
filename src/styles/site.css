@@ -1296,14 +1296,16 @@ dt {
 .flat .pin > .art,
 .flat #hero > .art {
   display: block;
-  width: auto;
-  max-height: 84vh;
+  width: min(100%, 67vh); /* set, so nothing moves when it loads */
+  aspect-ratio: 4/5;
   margin-inline: auto;
 }
 .flat [data-side='left'] .card {
   order: -1;
 }
-.flat #all {
+.flat #all,
+.flat #count,
+.flat #open p + p {
   display: none;
 }
 .flat #open .pin {
@@ -1494,7 +1496,7 @@ dt {
   }
   .flat .pin > .art,
   .flat #hero > .art {
-    max-height: 60vh;
+    width: min(100%, 48vh);
     order: -1;
   }
   .flat #open .pin {

@@ -249,7 +249,7 @@ def name():
 
 
 def hello():
-    return [text('SAY', 0, 560, 2000, 560, N, track=-0.03), text('HELLO', 0, 1190, 2000, 560, BLUE, track=-0.03)]
+    return [text('SAY', 14, 566, 1972, 546, N, track=-0.03), text('HELLO', 14, 1184, 1972, 546, BLUE, track=-0.03)]
 
 
 ART = {
