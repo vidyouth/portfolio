@@ -7,6 +7,8 @@ import type { Profile, SiteProject } from '../lib/site';
 import { art, name, poster } from './art';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** The write-ups use a hyphen where print uses a dash. */
+const dash = (s: unknown) => esc(s).replaceAll(' - ', ' – ');
 export const short = (p: Pick<SiteProject, 'title'>) => p.title.split(' – ')[0] ?? p.title;
 export const projectPath = (p: Pick<SiteProject, 'slug'>) => `/projects/${p.slug}/`;
 
@@ -64,7 +66,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
   <div class="back pad"><h2 class="${size(short(p))}" style="${longest(short(p))}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</h2></div>
   <div class="front pad">
     <a class="model" href="${projectPath(p)}" tabindex="-1" aria-hidden="true">${slot(p.slug, 'tour')}</a>
-    <div class="what"><p class="tag">${esc(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div>
+    <div class="what"><p class="tag">${dash(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div>
     <p class="figure"><b>${esc(a.figure[0])}</b>${esc(a.figure[1])}</p>
     <p class="meta">${esc(p.category)}<br>${esc(p.when)}</p>
   </div></section>`;
@@ -91,17 +93,17 @@ ${me.experience
       (g) => `<section><h3>${esc(g.name)}</h3><div>${g.skills
         .map((s) =>
           s.used.length
-            ? `<button aria-pressed="false" data-used="${s.used.join(' ')}">${esc(s.name)}</button>`
+            ? `<button aria-pressed="false" data-used="${s.used.join(' ')}">${esc(s.name)}<sup aria-hidden="true">${s.used.length}</sup></button>`
             : `<span>${esc(s.name)}</span>`,
         )
         .join('')}</div></section>`,
     )
     .join('')}</div>
-  <div class="shelf"><p id="proof" aria-live="polite">Choose a skill to light up the projects that use it.</p>
+  <div class="shelf"><p id="proof" aria-live="polite">Choose a skill to light up the projects that use it. The small number says how many there are.</p>
   <ul id="row">${projects.map((p) => `<li><a href="${projectPath(p)}" data-slug="${p.slug}">${slot(p.slug, 'row')}${esc(short(p))}</a></li>`).join('')}</ul></div></section>
-<section id="edu" class="sec pad">
-  <div><h2 data-split>Education</h2>${me.education.map((d) => `<h3>${esc(d.degree)}</h3><p>${esc([d.school, d.end, d.details?.join(', ')].filter(Boolean).join('. '))}.</p>`).join('')}</div>
-  <div><h2 data-split>Certifications</h2><ul>${me.certifications.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div></section>
+<section id="edu" class="sec pad"><h2 data-split>Education</h2>
+  ${me.education.map((d) => `<div class="line"><p>${esc(d.end)}</p><h3>${esc(d.degree)}</h3><p>${esc([d.school, d.details?.join(', ')].filter(Boolean).join('. '))}</p></div>`).join('')}
+  ${me.certifications.map((c) => `<div class="line"><p>Certification</p><h3>${esc(c)}</h3></div>`).join('')}</section>
 <section id="end">
   <div class="room"><span class="slot" id="pile"></span></div>
   <div class="talk pad"><h2>Get in touch</h2>
@@ -128,7 +130,7 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
   const repos = p.links.repositories;
   return `<header id="hero"><div class="back pad"><h1 class="${size(short(p))}" style="${longest(short(p))}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</h1></div>
   <div class="front pad"><nav><a class="btn line" href="/">All projects</a></nav>
-  <div id="intro">${short(p) === p.title ? '' : `<p class="sub">${esc(p.title.slice(short(p).length + 3))}</p>`}<p class="tag">${esc(p.tagline)}</p>
+  <div id="intro">${short(p) === p.title ? '' : `<p class="sub">${esc(p.title.slice(short(p).length + 3))}</p>`}<p class="tag">${dash(p.tagline)}</p>
   <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${repos.map((u, n) => `<a class="btn line" href="${esc(u)}" ${external}>GitHub${n ? ` ${n + 1}` : ''}</a>`).join('')}</div></div></div></header>
   <section class="band pad facts-band"><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div><div><dt>Result</dt><dd>${esc(p.headline)}</dd></div></dl></section>
   <figure class="shot" data-reveal><img src="/models/${p.slug}-800.webp" srcset="/models/${p.slug}-800.webp 800w, /models/${p.slug}-1600.webp 1600w" sizes="100vw" width="1600" height="1000" alt="${esc(art(p.slug).shot)}" loading="lazy" decoding="async"></figure>

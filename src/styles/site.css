@@ -57,9 +57,9 @@ dd {
 h1,
 h2 {
   font-family: var(--helvetica);
-  font-weight: 500;
-  letter-spacing: -0.05em;
-  line-height: 0.92;
+  font-weight: 400;
+  letter-spacing: -0.042em;
+  line-height: 0.94;
   text-wrap: balance;
 }
 h3 {
@@ -210,6 +210,17 @@ img {
 }
 
 /* ---------- the 3D canvas ---------- */
+#lines {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  pointer-events: none;
+}
+body.project #lines {
+  display: none;
+}
 #stage {
   position: fixed;
   z-index: 1;
@@ -404,7 +415,7 @@ body.project #stage.drag {
 #tower {
   position: absolute;
   aspect-ratio: auto;
-  inset: max(-9vw, -18vh) 4% -7%;
+  inset: max(-1vw, -2vh) 5% 5%;
 }
 .cover {
   position: absolute;
@@ -557,7 +568,7 @@ figcaption {
   text-align: right;
 }
 .model .slot {
-  width: min(100%, 68vh);
+  width: min(100%, 78vh);
   margin: auto;
 }
 .what .tag {
@@ -595,12 +606,12 @@ figcaption {
   line-height: 1.35;
 }
 .lay-a .model {
-  grid-area: 1 / 6 / 4 / 13;
+  grid-area: 1 / 7 / 4 / 13;
   align-self: center;
   margin-top: 13vh;
 }
 .lay-a .slot {
-  margin-right: 3.5vw;
+  margin-right: 1vw;
 }
 .lay-a .what {
   grid-area: 3 / 1 / 4 / 5;
@@ -634,7 +645,7 @@ figcaption {
 .lay-c .model {
   grid-area: 1 / 1 / 4 / 8;
   align-self: end;
-  margin-bottom: 7vh;
+  margin-bottom: -2vh;
 }
 .lay-c .what {
   grid-area: 3 / 8 / 4 / 13;
@@ -777,13 +788,13 @@ figcaption {
   grid-area: 1 / 1 / 2 / -1;
   z-index: 1;
   font-size: min(18.4vw, 44vh);
-  letter-spacing: -0.07em;
+  letter-spacing: -0.045em;
   margin-left: -0.05em;
   white-space: nowrap;
 }
 #work figure {
   grid-area: 1 / 1 / 4 / 5;
-  margin: min(12vw, 28vh) 0 -15vh calc(var(--pad) * -1);
+  margin: min(17.6vw, 42vh) 0 -15vh calc(var(--pad) * -1);
 }
 #work img {
   height: 100%;
@@ -847,17 +858,25 @@ figcaption {
   min-height: 36px;
   display: inline-flex;
   align-items: center;
-  font: 700 clamp(18px, 1.55vw, 23px) / 1.2 var(--helvetica);
+  font: 400 clamp(18px, 1.6vw, 24px) / 1.2 var(--helvetica);
   letter-spacing: -0.03em;
 }
 #groups button {
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-decoration-color: var(--terracotta);
-  text-underline-offset: 5px;
+  transition: box-shadow 0.25s;
+}
+#groups sup {
+  align-self: flex-start;
+  margin: 5px 0 0 3px;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0;
+  color: #9c3a24;
 }
 #groups button:hover {
-  text-decoration-thickness: 4px;
+  box-shadow: inset 0 -3px var(--terracotta);
+}
+#groups [aria-pressed='true'] sup {
+  color: inherit;
 }
 #groups button[aria-pressed='true'] {
   background: var(--terracotta);
@@ -911,33 +930,23 @@ figcaption {
   position: relative;
   background: var(--terracotta);
   color: #fff;
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 56px var(--gap);
 }
 #edu h2 {
-  font-size: min(6.2vw, 14vh);
-  margin-bottom: 6vh;
+  margin-bottom: 7vh;
 }
-#edu h3,
-#edu li {
-  font-size: clamp(22px, 2vw, 32px);
-  font-weight: 700;
-  line-height: 1.14;
-  letter-spacing: -0.03em;
-  max-width: 22em;
-}
-#edu li {
-  padding: 18px 0;
+#edu .line {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) minmax(0, 3fr);
+  gap: 6px var(--gap);
+  align-items: baseline;
+  padding: 20px 0 26px;
   border-top: 1px solid #fff;
 }
-#edu ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-#edu p {
-  margin-top: 14px;
+#edu .line h3 {
+  font-size: clamp(22px, 2.2vw, 34px);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
 }
 
 /* ---------- contact ---------- */
@@ -972,8 +981,8 @@ figcaption {
 }
 #end h2 {
   --ink-rgb: 241, 238, 231;
-  font: 700 min(8.1vw, 17vh) / 0.94 Heros, Arial, sans-serif;
-  letter-spacing: -0.055em;
+  font: 400 min(8.4vw, 17vh) / 0.94 var(--helvetica);
+  letter-spacing: -0.045em;
   white-space: nowrap;
 }
 #end form {
@@ -1977,7 +1986,6 @@ figcaption {
   .res.pic,
   .split,
   .story > div,
-  #edu,
   #end,
   #next {
     grid-template-columns: minmax(0, 1fr);
@@ -2002,7 +2010,7 @@ figcaption {
     inset: calc(var(--bar) + 13vw) 0 41% 24%;
   }
   #tower {
-    inset: -2vw 4% 3%;
+    inset: 9vw 4% 4%;
   }
   .cover {
     width: auto;
@@ -2120,8 +2128,8 @@ figcaption {
   #results h2 {
     font-size: 11.5vw;
   }
-  #edu h2 {
-    font-size: 13vw;
+  #edu .line {
+    grid-template-columns: minmax(0, 1fr);
   }
   #grid li:nth-child(n) {
     grid-column: span 6;

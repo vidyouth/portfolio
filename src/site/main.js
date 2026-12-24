@@ -5,6 +5,7 @@ import { mountArchitecture, mountWithdrawals } from './arch.js';
 import { mountContact } from './contact.js';
 import { mountMotion } from './motion.js';
 import { mountField } from './field.js';
+import { mountLines } from './lines.js';
 import { mountTerrain } from './terrain.js';
 import { homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
@@ -47,8 +48,8 @@ $$('#groups button').forEach(
       skill = on ? new Set(b.dataset.used.split(' ')) : null;
       $$('#row a').forEach((a) => a.classList.toggle('off', !!skill && !skill.has(a.dataset.slug)));
       $('#proof').textContent = on
-        ? `${b.textContent}: used in ${skill.size === N ? 'all ' + N : skill.size} project${skill.size > 1 ? 's' : ''}.`
-        : 'Choose a skill to light up the projects that use it.';
+        ? `${b.firstChild.textContent}: used in ${skill.size === N ? 'all ' + N : skill.size} project${skill.size > 1 ? 's' : ''}.`
+        : 'Choose a skill to light up the projects that use it. The small number says how many there are.';
       if (on && $('#row').getBoundingClientRect().bottom > innerHeight)
         $('#row').scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
     }),
@@ -69,7 +70,7 @@ function hasGpu() {
 
 const still = (name) => `<img src="/models/${name}.webp" alt="" decoding="async">`;
 
-const FLOOR = 0.62; // how tall a model stands when it is one floor of the building
+const FLOOR = 0.44; // how tall a model stands when it is one floor of the building
 const VIEW = 6.3; // world units from the top to the bottom of the screen
 
 async function build() {
@@ -86,7 +87,7 @@ async function build() {
   camera.position.z = VIEW / 2 / Math.tan((camera.fov * Math.PI) / 360);
   scene.add(new THREE.HemisphereLight('#ffffff', '#d6cabb', 1.3));
   const sun = new THREE.DirectionalLight('#fffcf7', 2.35);
-  sun.position.set(-6, 8, 9);
+  sun.position.set(-4.6, 6.4, 11);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0006;
@@ -180,7 +181,7 @@ function pose(o, s, y, t, u, r) {
     // it starts as a plan seen from above and stands up while you scroll past it
     const h = calm ? 0.7 : clamp((y - s.a) / Math.max(1, s.b - s.a), 0, 1);
     flat(s.x, calm ? s.y - y : s.v);
-    r.q.setFromEuler(E.set(-0.12 - ease(h * 1.3) * 0.86 + 0.015 * Math.sin(t * 0.7), 0, 0.62 - h * 1.05 + 0.03 * Math.sin(t * 0.5)));
+    r.q.setFromEuler(E.set(-0.12 - ease(h * 1.3) * 0.86 + 0.015 * Math.sin(t * 0.7), 0, Math.PI / 6 - h * 0.92 + 0.02 * Math.sin(t * 0.5)));
     r.s = (s.w * u) / 2.35;
     r.out = 0.08 + ease(h * 1.35) * 0.92;
     middle(o, r);
@@ -280,6 +281,7 @@ function where(o, y, ys, t, u, r) {
 /** False on stretches of the homepage that have no model, so nothing is drawn there. */
 const near = (y) => M.stops.some((S) => S.some((s) => y > s.a - M.H * 1.1 && y < s.b + M.H * 1.1));
 
+let lines = null;
 let ys = 0,
   age = 9,
   last = 0,
@@ -316,7 +318,7 @@ function draw(dt, now) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    wall.position.z = w <= h ? -1 : -1.9; // small models, shorter shadows
+    wall.position.z = w <= h ? -0.8 : -1.45; // small models, shorter shadows
     const half = (VIEW / 2) * camera.aspect + 2,
       tall = Math.max(half * 0.8, 6.5);
     Object.assign(sun.shadow.camera, { left: -half, right: half, top: tall, bottom: -tall, near: 1, far: 26 });
@@ -324,6 +326,7 @@ function draw(dt, now) {
     measure();
   }
   if (!M && !open) return;
+  if (!home.hidden) lines?.draw(dt, now);
   const vh = VIEW,
     vw = (vh * w) / h,
     u = vh / h,
@@ -580,6 +583,7 @@ addEventListener('popstate', show);
 await Promise.race([Promise.all(['700 1em Heros', '400 1em Heros'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
 try {
   await build();
+  lines = mountLines(canvas, $$('.step'), { calm });
 } catch (err) {
   console.warn('3D unavailable, showing still pictures', err);
   document.body.classList.add('flat');

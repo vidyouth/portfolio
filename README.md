@@ -63,6 +63,7 @@ npm run check && npm test && npm run test:e2e
 | `src/site/models.js` | Loads the eight project objects from `public/models/` |
 | `src/site/motion.js` | Words and pictures that assemble as you scroll |
 | `src/site/field.js` | VIDYUTH on the cover, drawn as fine lines that move with the pointer |
+| `src/site/lines.js` | The same lines behind every project, drawing what it does and parting around the text |
 | `src/site/terrain.js` | The landscape of lines behind the contact form |
 | `src/data/about.ts` | The about text on the homepage |
 | `scripts/artwork/` | Makes the pictures in `public/art/` and the objects in `public/models/` with Blender's Python package (`bpy`) |

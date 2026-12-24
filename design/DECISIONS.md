@@ -14,3 +14,4 @@
 - **Contact stays dark**, because the spam check is set to its dark theme and `contact.js` must not change.
 - **The running head is 99% opaque.** Chrome cut the bottom off the 3D canvas when the head covered its top completely.
 - **Safety rules file is stored, not active.** `PRODUCTION_SAFETY_DENY_RULES.json` would also block the branch pushes the owner approved.
+- **One set of lines (version 4).** The lines have a job on every spread: splitting like a payout, straightening like a photo, jumping like a log. They avoid the text blocks, so the layout itself shapes them. Drawn on the graphics card, only while something moves.

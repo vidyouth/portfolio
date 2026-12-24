@@ -5,7 +5,8 @@ Status: overnight rounds until 06:29 UTC on 25 December 2026 (11:59 AM the owner
 | Version | What it is | State |
 | --- | --- | --- |
 | 1 to 2 | The first redesign, reviewed by the owner (commit `bd91778`) | Shared |
-| 3.0 | Line field, eight original objects, Helvetica only, composed names, new contact picture | Shared |
+| 3.0 | Line field, eight original objects, Helvetica only, composed names, new contact picture (tag `v3.0`) | Shared |
+| 4.0 | One set of lines through every project, one type system, new skills and education | Shared |
 
 ## How a round works
 

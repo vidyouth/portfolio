@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.0
+- The cover's lines run through all eight projects. They draw what each project does, part around the text, and turn from one drawing into the next as you scroll. One line is always terracotta.
+- The building stands below the name, so VIDYUTH is fully readable.
+- Titles are regular weight everywhere; bold is for the name and figures.
+- Skills show how many projects use them. Education is one ruled table.
+- Calmer model angles, shorter shadows.
+
 ## 3.0
 - The water effect is gone. VIDYUTH is drawn in fine lines that bend under the pointer like taut strings.
 - Eight original 3D objects replace the icons, with studio pictures on the project pages.
