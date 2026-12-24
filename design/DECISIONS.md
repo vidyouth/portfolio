@@ -19,4 +19,8 @@
 ## Version 6
 - **One floor open at a time.** The cover says the projects are one building, so the projects section works like one. It also shows all eight names on every screen.
 - **Lessons instead of figures on the homepage.** They are the most personal words in the write-ups. `lesson` in `src/site/art.ts` picks which one.
-- **Versions by colour tokens.** Dark and red change only the tokens under `[data-theme]`; layout and code are shared. The default build is unchanged.
+- **Colours by tokens.** Dark and red change only the tokens under `[data-theme]` in `src/styles/site.css`; layout and code are shared.
+
+## Version 7
+- **The visitor chooses the colours.** Paper is always the default. The choice is read before the first paint, so there is no flash.
+- **One movement between pages.** The model is drawn live through the change, so it is the same object on both pages.

@@ -47,6 +47,17 @@ test('scrolling opens one project floor at a time', async ({ page }) => {
   }
 });
 
+test('the colours you choose stay after a reload', async ({ page, isMobile }) => {
+  await page.goto('/');
+  const place = page.locator(isMobile ? '#foot' : '#bar');
+  await place.getByRole('button', { name: 'Red' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'red');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'red');
+  await place.getByRole('button', { name: 'Paper' }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+});
+
 test('a skill lights up the projects that use it', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'FAISS' }).click();

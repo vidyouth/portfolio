@@ -32,3 +32,15 @@ Bold idea, used in 4.0: "one line set, start to finish".
 
 Idea taken: show the lessons Vidyuth already wrote, in their own words.
 Not taken: posters as one strip, because the owner likes them.
+
+## Before 7.0
+
+1. The same picture four times on a project page. Fixed: the photo is gone.
+2. The "g" of "wrong" was cut off. Fixed: more room in the reveal.
+3. Rough edges on the 3D. Fixed: drawn larger, then scaled down.
+4. Lines ran through the titles. Fixed.
+5. The bridge disappeared into its red floor. Fixed: its deck is paper there.
+6. The diagram looked like a flowchart. Fixed: type and lines only.
+7. Skills were set too large. Fixed.
+
+Not taken: removing the poster wall, the posters and the building on the contact page. The owner likes the posters and the way the objects move.

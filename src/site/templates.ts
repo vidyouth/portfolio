@@ -40,6 +40,15 @@ const picture = (name: string, alt: string, w: number, h: number, sizes: string)
 /** What the skills section says until you choose one. */
 export const PROOF = 'Choose a skill to see the projects that use it. The small number says how many there are.';
 
+/** Three small squares that change the colours of the site. */
+export const coloursHtml = `<div class="colours" role="group" aria-label="Colours">${[
+  ['', 'Paper'],
+  ['dark', 'Dark'],
+  ['red', 'Red'],
+]
+  .map(([id, label]) => `<button type="button" data-theme-is="${id}" aria-pressed="${!id}" title="${label}"><span class="unseen">${label}</span></button>`)
+  .join('')}</div>`;
+
 const external = 'target="_blank" rel="noopener"';
 
 export function homeHtml(projects: SiteProject[], me: Profile): string {
@@ -112,11 +121,11 @@ ${me.experience
     <button class="btn">Send message</button><p id="sent" role="status"></p>
   </form>
   <h3>Resume</h3><div class="row">${me.resumes.map((r) => `<a class="btn line" ${external} href="${esc(r.href)}">${esc(r.label)}</a>`).join('')}</div></div></section>
-<footer id="foot" class="pad"><span>${esc(person.name)}, ${esc(person.location)}</span><span>Set in Heros, a Helvetica</span><span><a href="${esc(person.links.github)}" ${external}>GitHub</a> <a href="${esc(person.links.linkedin)}" ${external}>LinkedIn</a></span></footer>`;
+<footer id="foot" class="pad"><span>${esc(person.name)}, ${esc(person.location)}</span>${coloursHtml}<span><a href="${esc(person.links.github)}" ${external}>GitHub</a> <a href="${esc(person.links.linkedin)}" ${external}>LinkedIn</a></span></footer>`;
 }
 
 const REFERRAI_RESULTS = `<div id="bank"></div>
-<div class="facts"><div><b>149</b>test functions, on real PostgreSQL</div><div><b>16</b>database tables</div><div><b>3</b>machine-learning models</div><div><b>0</b>overdrafts under concurrency</div></div>
+<div class="facts"><div><b>16</b>database tables</div><div><b>3</b>machine-learning models</div></div>
 <p class="foot">The models were measured on synthetic data, which checks the pipeline rather than real-world accuracy. The project has no real users or production traffic.</p>`;
 
 export function projectHtml(projects: SiteProject[], p: SiteProject): string {
@@ -130,7 +139,6 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
   <div id="intro">${short(p) === p.title ? '' : `<p class="sub">${esc(p.title.slice(short(p).length + 3))}</p>`}<p class="tag">${dash(p.tagline)}</p>
   <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${repos.map((u, n) => `<a class="btn line" href="${esc(u)}" ${external}>GitHub${n ? ` ${n + 1}` : ''}</a>`).join('')}</div></div></div></header>
   <section class="band pad facts-band"><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div><div><dt>Result</dt><dd>${esc(p.headline)}</dd></div></dl></section>
-  <figure class="shot" data-reveal><img src="/models/${p.slug}-800.webp" srcset="/models/${p.slug}-800.webp 800w, /models/${p.slug}-1600.webp 1600w" sizes="100vw" width="1600" height="1000" alt="${esc(a.shot)}" loading="lazy" decoding="async"></figure>
   <section class="band pad story"><h2>The problem</h2>${p.problem.map((x, n) => (n ? `<p>${dash(x)}</p>` : opening(x))).join('')}</section>
   <section class="band pad does"><span class="sheet" data-reveal>${poster(p.slug, 'page')}</span><div><h2>What it does</h2>${p.overview.map((x) => `<p>${dash(x)}</p>`).join('')}</div></section>
   <section class="number pad" data-slug="${p.slug}" style="--n:${wide(a.figure[0])}"><b>${esc(a.figure[0])}</b><p>${esc(a.figure[1])}</p></section>

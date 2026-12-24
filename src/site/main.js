@@ -52,6 +52,34 @@ $$('#groups button').forEach(
 );
 mountContact($('#end form'));
 
+/** Runs a change of the page as one movement, where the browser can. */
+const move = (change) => (calm || document.hidden || !document.startViewTransition ? (change(), null) : document.startViewTransition(change));
+
+/* ---------- colours ---------- */
+const root = document.documentElement;
+function pressed() {
+  $$('[data-theme-is]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeIs === (root.dataset.theme ?? '')));
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-theme-is]'),
+    theme = b?.dataset.themeIs;
+  if (!b || theme === (root.dataset.theme ?? '')) return;
+  root.classList.add('repaint');
+  const run = move(() => {
+    if (theme) root.dataset.theme = theme;
+    else delete root.dataset.theme;
+    pressed();
+    if (gl) tone();
+    effects?.();
+    effects = enter(page.hidden ? home : page, false);
+  });
+  (run?.finished ?? Promise.resolve()).finally(() => root.classList.remove('repaint'));
+  try {
+    localStorage.setItem('theme', theme);
+  } catch {} // private windows
+});
+pressed();
+
 /* ---------- 3D ---------- */
 /** False when the browser would draw WebGL on the processor, which is too slow to scroll through. */
 function hasGpu() {
@@ -80,10 +108,7 @@ function shade(u, H) {
 
 async function build() {
   if (!hasGpu()) throw new Error('No hardware-accelerated WebGL');
-  const css = getComputedStyle(document.documentElement),
-    colour = (name) => css.getPropertyValue(name).trim(),
-    night = colour('color-scheme') === 'dark'; // one hard lamp in a dark room
-  const model = await loadModels(colour('--terracotta'));
+  const model = await loadModels();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setClearColor(0, 0);
   // No tone mapping: a lit paper model should match the paper of the page.
@@ -93,8 +118,9 @@ async function build() {
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(18, 1, 6, 36); // a long lens, close to an architect's projection
   camera.position.z = VIEW / 2 / Math.tan((camera.fov * Math.PI) / 360);
-  scene.add(new THREE.HemisphereLight('#ffffff', '#d6cabb', night ? 0.5 : 1.3));
-  const sun = new THREE.DirectionalLight('#fffcf7', night ? 2.7 : 2.35);
+  const sky = new THREE.HemisphereLight('#ffffff', '#d6cabb', 1);
+  scene.add(sky);
+  const sun = new THREE.DirectionalLight('#fffcf7', 1);
   sun.position.set(-4.6, 6.4, 11);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -102,7 +128,7 @@ async function build() {
   sun.shadow.normalBias = 0.012;
   scene.add(sun, sun.target);
   // The page itself catches the shadows.
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.ShadowMaterial({ color: colour('--shade'), opacity: night ? 0.42 : 0.24 }));
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.ShadowMaterial({}));
   wall.position.z = -1.9;
   wall.receiveShadow = true;
   wall.material.onBeforeCompile = (shader) => {
@@ -122,7 +148,19 @@ async function build() {
     scene.add(g);
   });
   bodies.forEach((o, i) => (o.i = i));
-  gl = { renderer, scene, camera, sun, wall, tall: z, W: 0, H: 0 };
+  gl = { renderer, scene, camera, sun, sky, wall, warm: model.warm, tall: z, W: 0, H: 0 };
+}
+
+/** Gives the 3D scene the colours of the page. */
+function tone() {
+  const css = getComputedStyle(document.documentElement),
+    colour = (name) => css.getPropertyValue(name).trim(),
+    night = css.colorScheme === 'dark'; // one hard lamp in a dark room
+  gl.warm.set(colour('--terracotta'));
+  gl.sky.intensity = night ? 0.5 : 1.3;
+  gl.sun.intensity = night ? 2.7 : 2.35;
+  gl.wall.material.color.set(colour('--shade'));
+  gl.wall.material.opacity = night ? 0.42 : 0.24;
 }
 
 /* Every model has a list of stops down the page. Each stop holds for a stretch
@@ -267,7 +305,7 @@ let ys = 0,
   age = 9,
   last = 0,
   running = false,
-  sharp = Math.min(devicePixelRatio, 2), // canvas pixels per page pixel
+  sharp = clamp(devicePixelRatio * 1.25, 1.5, 2), // canvas pixels per page pixel
   slow = 0;
 function frame(now) {
   if (!running) return;
@@ -444,11 +482,40 @@ addEventListener(
   },
   { passive: true },
 );
+/** The part of the page that a project's title page grows out of. */
+const source = (path) => {
+  const i = P.findIndex((p) => projectPath(p) === clean(path)),
+    seen = (el) => {
+      const r = el?.getBoundingClientRect();
+      return r?.width && r.bottom > 60 && r.top < innerHeight ? el : null;
+    };
+  if (i < 0) return null;
+  if (home.hidden) return seen($('#next .big'))?.getAttribute('href') === projectPath(P[i]) ? $('#next .big') : null;
+  return (opened[i] > 0.3 && seen(fields[i])) || seen($$('#grid a')[i]);
+};
+let left = null; // where you came from, to go back into it
 function visit(path) {
-  if (clean(path) !== address) {
-    history.pushState(null, '', path);
+  if (clean(path) === address) return;
+  const el = source(path);
+  history.pushState(null, '', path);
+  travel(el, () => $('#hero'));
+}
+/** Changes the page while `from` grows into the element that `to` finds on the new page. */
+function travel(from, to) {
+  if (from) from.style.viewTransitionName = 'field';
+  const run = move(() => {
+    if (from) from.style.viewTransitionName = '';
     show();
-  }
+    const el = from !== undefined && to();
+    if (el) {
+      el.style.viewTransitionName = 'field';
+      left = el;
+    }
+  });
+  (run?.finished ?? Promise.resolve()).finally(() => {
+    if (left) left.style.viewTransitionName = '';
+    left = null;
+  });
 }
 document.addEventListener('click', (ev) => {
   const a = ev.target.closest('a[href]');
@@ -487,7 +554,8 @@ function show() {
     page.hidden = true;
     home.hidden = false;
     open = null;
-    leave = enter(home, first);
+    effects = enter(home, first);
+    leave = () => effects?.();
     if (was) {
       rise();
       scrollTo(0, from ?? 0);
@@ -513,7 +581,7 @@ function enter(root, first) {
       el,
       open: mast && (() => opened[i]),
       id: P.findIndex((p) => p.slug === el.dataset.slug),
-      words: $$('.step .name, .m .name, .what, .lesson, #intro, nav, .number p', el),
+      words: $$('.name, .what, .lesson, #intro, nav, .number p', el),
     }));
     lines = mountLines(canvas, spreads, { calm });
     stop.push(() => {
@@ -524,6 +592,7 @@ function enter(root, first) {
   return () => stop.forEach((f) => f?.());
 }
 const LINE = (box) => clamp(box.width / 180, 4, 11); // pixels between two lines of the cover
+let effects = null; // stops the effects of the page that is showing
 let leave = null; // stops the effects and the open diagram when you leave their page
 function render(p, ready) {
   if (!ready) {
@@ -534,8 +603,12 @@ function render(p, ready) {
     ev.preventDefault();
     $('#how').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
   };
-  const stop = [enter(page, false), mountArchitecture($('#live'), p, { calm })];
-  leave = () => stop.forEach((f) => f());
+  effects = enter(page, false);
+  const stop = mountArchitecture($('#live'), p, { calm });
+  leave = () => {
+    effects?.();
+    stop();
+  };
   const r = RESULTS[p.slug],
     el = $('#results');
   if (!r) return; // a new project without results yet
@@ -544,7 +617,7 @@ function render(p, ready) {
   else if (r.demo === 'blend') mountBlend(el);
   else mountResults(el, r, { calm });
 }
-addEventListener('popstate', show);
+addEventListener('popstate', () => travel($('#hero'), () => (home.hidden ? null : fields.find((el, i) => opened[i] > 0.6 && el.getBoundingClientRect().bottom > 60 && el.getBoundingClientRect().top < innerHeight))));
 
 await Promise.race([Promise.all(['700 1em Heros', '400 1em Heros'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
 try {
@@ -561,6 +634,7 @@ show();
 if (location.hash && !home.hidden) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 age = 9;
 if (gl) {
+  tone();
   measure();
   running = true;
   last = performance.now();

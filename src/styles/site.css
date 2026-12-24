@@ -55,7 +55,7 @@
   --gap: clamp(16px, 2vw, 32px);
   --ease: cubic-bezier(0.2, 0.75, 0.15, 1);
 }
-/* Two other versions of the same site: build with PUBLIC_THEME=dark or PUBLIC_THEME=red. */
+/* The dark and red colours. The squares in the running head choose between them. */
 [data-theme='dark'] {
   color-scheme: dark;
   --bg: #161513;
@@ -286,6 +286,46 @@ img {
   align-items: center;
   text-decoration: none;
 }
+.colours {
+  display: flex;
+  align-items: center;
+  margin-right: -7px;
+}
+.colours button {
+  width: 30px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.colours button::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  background: #f1eee7;
+  outline: 1px solid currentColor;
+  transition: transform 0.25s var(--ease);
+}
+.colours [data-theme-is='dark']::before {
+  background: #161513;
+}
+.colours [data-theme-is='red']::before {
+  background: #c4281b;
+}
+.colours [aria-pressed='true']::before {
+  outline-width: 2px;
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .colours button:hover::before {
+    transform: scale(1.25);
+  }
+}
+#bar .colours {
+  margin-left: clamp(18px, 2.4vw, 36px);
+}
+#bar nav {
+  margin-left: auto;
+}
 .who {
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -310,6 +350,54 @@ img {
 #bar nav a:hover::after,
 #bar nav a[aria-current]::after {
   transform: none;
+}
+
+/* ---------- moving between pages: the floor you choose grows into the project's title page ---------- */
+#stage {
+  view-transition-name: stage;
+}
+canvas.lines {
+  view-transition-name: lines;
+}
+#bar {
+  view-transition-name: bar;
+}
+::view-transition-group(*) {
+  animation-duration: 0.7s;
+  animation-timing-function: var(--ease);
+}
+::view-transition-group(bar),
+::view-transition-group(stage) {
+  z-index: 2;
+}
+::view-transition-old(field),
+::view-transition-new(field) {
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+}
+/* the models fly there themselves, so there is no old picture of them to fade */
+::view-transition-old(stage),
+::view-transition-old(lines),
+::view-transition-old(bar) {
+  display: none;
+}
+::view-transition-new(stage),
+::view-transition-new(bar) {
+  animation: none;
+}
+/* new colours come down like a sheet of paper */
+.repaint::view-transition-old(root) {
+  animation: none;
+}
+.repaint::view-transition-new(root),
+.repaint::view-transition-new(lines) {
+  animation: sheet 0.8s var(--ease) both;
+}
+@keyframes sheet {
+  from {
+    clip-path: inset(0 0 100%);
+  }
 }
 
 /* ---------- the 3D canvas ---------- */
@@ -350,14 +438,14 @@ body.project #stage.drag {
   overflow: clip;
   overflow-clip-margin: 0.04em;
   vertical-align: bottom;
-  padding-block: 0.12em;
-  margin-block: -0.12em;
+  padding-block: 0.12em 0.24em;
+  margin-block: -0.12em -0.24em;
 }
 .w > span {
   display: inline-block;
 }
 .motion [data-split]:not(.in) .w > span {
-  transform: translateY(115%);
+  transform: translateY(135%);
 }
 .motion .in .w > span {
   transition: transform 0.9s var(--ease) calc(var(--k) * var(--step));
@@ -886,7 +974,7 @@ body.project #stage.drag {
   min-height: 40px;
   display: inline-flex;
   align-items: center;
-  font: 400 clamp(20px, 2vw, 32px) / 1.2 var(--helvetica);
+  font: 400 clamp(19px, 1.6vw, 26px) / 1.2 var(--helvetica);
   letter-spacing: -0.035em;
 }
 #groups button {
@@ -1119,6 +1207,9 @@ body.project #stage.drag {
 #hero .back .xl {
   font-size: min(17.4vw, 40vh);
 }
+#hero .back .l {
+  font-size: min(13vw, 36vh);
+}
 #hero .n-hackforge {
   font-size: 1em;
 }
@@ -1148,14 +1239,6 @@ body.project #stage.drag {
 }
 .facts-band {
   padding-block: 0;
-}
-.shot {
-  position: relative;
-  background: var(--bg);
-}
-.shot img {
-  height: min(62vw, 86vh);
-  object-fit: cover;
 }
 .facts-band dl {
   display: grid;
@@ -1468,17 +1551,17 @@ body.project #stage.drag {
   padding-top: 92px;
 }
 .node {
-  --w: clamp(250px, 21vw, 330px);
+  --w: clamp(270px, 27vw, 430px);
   position: relative;
   width: var(--w);
-  background: var(--sheet);
-  box-shadow: inset 0 0 0 1px var(--stone);
+  background: var(--bg);
+  color: var(--quiet);
   transition:
     width 0.4s,
     margin 0.4s,
     flex-grow 0.4s,
     background-color 0.35s,
-    box-shadow 0.35s,
+    color 0.35s,
     opacity 0.25s;
 }
 .map .line:not(.many) .node {
@@ -1495,24 +1578,17 @@ body.project #stage.drag {
   flex-grow: 2.6;
 }
 .node.lit {
-  box-shadow: inset 0 0 0 2px var(--fg);
+  color: var(--fg);
 }
-.node.model.lit {
-  background: var(--track);
+.node.open {
+  background: var(--sheet);
 }
 .node.output.lit {
   background: var(--accent);
-  color: #fff;
-  box-shadow: none;
-}
-.node.input {
-  border-radius: 38px;
-}
-.node.input.open {
-  border-radius: 26px;
+  color: var(--on-accent);
 }
 .node.store {
-  border-top: 7px double var(--fg);
+  border-top: 7px double currentColor;
 }
 .node.decision {
   background: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 9px) var(--sheet);
@@ -1520,15 +1596,22 @@ body.project #stage.drag {
 .node > button {
   display: block;
   width: 100%;
-  min-height: 76px;
-  padding: 14px 20px;
+  min-height: 64px;
+  padding: 8px 20px 12px;
   text-align: center;
   line-height: 1.25;
   border-radius: inherit;
 }
 .node > button b {
   display: block;
-  font-size: 18px;
+  font-size: clamp(23px, 2.1vw, 34px);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  margin-bottom: 4px;
+}
+.many .node > button b {
+  font-size: clamp(20px, 1.7vw, 27px);
 }
 .node > button span {
   font-size: 15px;
@@ -1587,7 +1670,7 @@ body.project #stage.drag {
 }
 .grp {
   position: absolute;
-  border: 1px dashed var(--quiet);
+  border: 1px solid var(--thread);
 }
 .grp p {
   position: absolute;
@@ -2023,6 +2106,9 @@ body.project #stage.drag {
   }
 }
 @media (max-width: 760px) {
+  #bar .colours {
+    display: none;
+  }
   .map .line,
   .map .line.many {
     flex-direction: column;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 7.0
+- Three squares in the running head (in the footer on phones) switch between paper, dark and red. The choice is remembered in the browser.
+- Opening a project grows its floor, or the "next project" block, into the title page, while the model flies to its new place. Going back does the reverse. This uses the browser's View Transitions and is skipped where it is missing or motion is reduced.
+- "How it works" is set in large type on the lines, without boxes. The last step keeps its colour.
+- Removed from project pages: the studio photo (the model, the poster and the next project already show one) and two ReferrAI figures that repeated the demo.
+- Lines go around the names on project pages too. The 3D is drawn at 1.5 times the screen resolution or more.
+
 ## 6.0
 - The homepage shows each project once. The eight spreads and the skills shelf of models are gone.
 - The projects are the eight floors of the building. Scrolling opens one floor: its name grows, its model stands up and its lines are drawn.

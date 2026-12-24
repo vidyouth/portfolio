@@ -9,11 +9,18 @@ interface Props {
 const { title, description, noindex, bodyClass } = Astro.props;
 ---
 <!doctype html>
-<html lang="en" data-theme={import.meta.env.PUBLIC_THEME}>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      // before the first paint, so the page never flashes in the wrong colours
+      try {
+        const theme = localStorage.getItem('theme');
+        if (theme === 'dark' || theme === 'red') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
     <Seo title={title} description={description} noindex={noindex ?? false} />
   </head>
   <body class={bodyClass}>
