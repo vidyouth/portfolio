@@ -72,12 +72,9 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
 </section>
 <section id="tour" aria-label="The projects, one floor each" style="--count:${count}"><div class="fields" aria-hidden="true">${projects.map((p) => `<i style="${pageColours(p)}"></i>`).join('')}</div><ol>${projects
     .map((p) => {
-      const { lesson } = p.challenges.find((c) => c.lesson.startsWith(art(p.slug).lesson)) ?? p.challenges[0] ?? { lesson: '' };
       return `<li class="step ${size(short(p))}" data-slug="${p.slug}" style="${pageColours(p)};--fit:${(short(p).length * 0.47).toFixed(2)}">
   <h2><a href="${projectPath(p)}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</a></h2>
-  <p class="meta">${esc(p.category)}, ${esc(p.when)}</p>
-  <div class="inside">${slot(p.slug, 'tour')}<div class="what"><p class="tag">${dash(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div>
-  <p class="lesson"><small>What I learned</small>${esc(lesson)}</p></div></li>`;
+  <div class="inside">${slot(p.slug, 'tour')}<div class="what"><p class="meta">${esc(p.category)}, ${esc(p.when)}</p><p class="tag">${dash(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div></div></li>`;
     })
     .join('')}</ol></section>
 <section id="all"><h2 class="unseen">All projects</h2><ul id="grid">${projects
@@ -142,7 +139,7 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
   <section class="band pad facts-band"><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div><div><dt>Result</dt><dd>${esc(p.headline)}</dd></div></dl></section>
   <section class="band pad story"><h2>The problem</h2>${p.problem.map((x, n) => (n ? `<p>${dash(x)}</p>` : opening(x))).join('')}</section>
   <section class="band pad does"><span class="sheet" data-reveal>${poster(p.slug, 'page')}</span><div><h2>What it does</h2>${p.overview.map((x) => `<p>${dash(x)}</p>`).join('')}</div></section>
-  <section class="band pad live-arch" id="how"><div class="lead"><h2 data-split>How it works</h2><p>${dash(p.summary)}</p><p class="hint">Scroll to follow the data. Choose any component to open it.</p></div><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
+  <section class="band pad live-arch" id="how"><div class="lead"><h2 data-split>How it works</h2><p>${dash(p.summary)}</p><p class="hint">Choose any part to open it.</p></div><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
   <section class="number pad" data-slug="${p.slug}" style="--n:${wide(a.figure[0])}"><b>${esc(a.figure[0])}</b><p>${esc(a.figure[1])}</p></section>
   <section class="band pad"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
   ${p.challenges.length ? `<section class="band pad learned"><h2 data-split>What went wrong, and what I learned</h2>${p.challenges

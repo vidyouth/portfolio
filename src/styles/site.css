@@ -725,9 +725,8 @@ body.project #stage.drag {
    --o is how far a floor is open. main.js moves it with the scroll; without it every floor is open. */
 #tour {
   position: relative;
-  --shut: max(34px, 5.4vh);
-  --floor: max(420px, 72vh);
-  --bold: 21vh;
+  --floor: max(480px, 86vh);
+  --bold: 27vh;
 }
 #tour ol {
   list-style: none;
@@ -735,7 +734,7 @@ body.project #stage.drag {
   padding: 0;
 }
 #tour.stack {
-  height: calc(100vh + (var(--count) - 1) * 62vh);
+  height: calc(100vh + (var(--count) - 1) * 78vh);
 }
 #tour.stack {
   display: grid;
@@ -748,7 +747,7 @@ body.project #stage.drag {
   height: 100vh;
   padding-top: var(--bar);
   overflow: clip;
-  --floor: calc(100vh - var(--bar) - (var(--count) - 1) * var(--shut));
+  --floor: calc(100vh - var(--bar));
 }
 /* the coloured floors are their own layer, so that the lines and models fit between them and the words */
 #tour.stack ol {
@@ -762,36 +761,36 @@ body.project #stage.drag {
 .step {
   --o: 1;
   --t: var(--o);
-  --small: calc(var(--shut) * 0.6);
   --large: min(calc(94vw / var(--fit)), var(--bold));
   position: relative;
   overflow: clip;
-  height: calc(var(--shut) + (var(--floor) - var(--shut)) * var(--o));
+  height: calc(var(--floor) * var(--o));
 }
 .step {
-  color: color-mix(in srgb, var(--on) min(100%, var(--o) * 500%), var(--fg));
+  color: var(--on);
 }
 .fields i,
 #tour:not(.stack) .step {
   display: block;
-  background: color-mix(in srgb, var(--field) min(100%, var(--o) * 500%), var(--bg));
-}
-.fields i + i {
-  box-shadow: 0 -1px var(--fg);
+  background: var(--field);
 }
 #tour:not(.stack) .fields {
   display: none;
 }
 .step h2 {
-  font-size: calc(var(--small) + (var(--large) - var(--small)) * var(--o));
-  line-height: calc(var(--shut) * 0.66 * (1 - var(--o)) + 1em * var(--o));
-  letter-spacing: calc(-0.02em - 0.045em * var(--o));
+  position: relative;
+  z-index: 1;
+  font-size: var(--large);
+  line-height: 1;
+  letter-spacing: -0.065em;
 }
 .step h2 a {
-  display: block;
-  padding: calc(var(--shut) * 0.17) var(--pad) 0;
-  min-height: var(--shut);
+  display: inline-block;
+  padding: 2.4vh var(--pad) 0;
   text-decoration: none;
+}
+.step.m h2 a {
+  padding-top: 5vh;
 }
 .step .name {
   font-size: 1em;
@@ -825,34 +824,31 @@ body.project #stage.drag {
 .step .n-hackforge i {
   transform: translateX(calc(var(--o) * (1 - var(--o)) * var(--i) * 0.4em));
 }
-.step .meta {
-  position: absolute;
-  left: 50vw;
-  top: 0;
-  line-height: var(--shut);
-  font-size: 15px;
-  opacity: calc(1 - var(--o) * 2.5);
-  pointer-events: none;
+.meta {
+  font-weight: 700;
+  margin-bottom: 8px;
 }
+/* as high as an open floor, so the next one slides over it */
 .inside {
-  opacity: calc(var(--o) * 2.2 - 1.2);
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--floor);
+  pointer-events: none;
 }
 .step .slot {
   position: absolute;
-  right: calc(var(--pad) + 2vw);
-  bottom: 4%;
-  height: 90%;
+  right: 16vw;
+  bottom: 7%;
+  height: 77%;
   aspect-ratio: 1.3;
 }
 .step.m .slot {
-  height: 72%;
+  height: 74%;
 }
-.what,
-.lesson {
-  position: absolute;
-  bottom: 3.6vh;
-}
+
 .what {
+  position: absolute;
+  bottom: 5vh;
   left: var(--pad);
   width: min(31vw, 30em);
 }
@@ -860,20 +856,6 @@ body.project #stage.drag {
   font-size: clamp(17px, 1.3vw, 20px);
   line-height: 1.36;
   margin-bottom: 18px;
-}
-.lesson {
-  left: 38vw;
-  width: 25vw;
-  font-size: clamp(21px, 2vw, 34px);
-  line-height: 1.12;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-.lesson small {
-  display: block;
-  font-size: 15px;
-  letter-spacing: 0;
-  margin-bottom: 10px;
 }
 .step .btn,
 #hero .btn:not(.line) {
@@ -2300,7 +2282,7 @@ body.project #stage.drag {
     grid-column: 1 / -1 !important;
   }
   .story .opening {
-    font-size: 10.4vw;
+    font-size: 8.6vw;
     margin: 10px 0 4vh;
   }
   .does .sheet {
@@ -2329,24 +2311,21 @@ body.project #stage.drag {
 }
 @media (max-width: 1000px) {
   #tour {
-    --bold: 14vh;
+    --bold: 17vh;
   }
-  .lesson {
-    left: var(--pad);
-    width: 34vw;
-    bottom: auto;
-    top: calc(var(--large) + 5vh);
+  .step.m {
+    --large: min(10vw, 8vh);
   }
-  .step.m .meta {
-    display: none;
+  .step.m .name {
+    white-space: normal;
   }
   .what {
-    width: 38vw;
+    width: 40vw;
   }
   .step .slot,
   .step.m .slot {
     right: 4vw;
-    bottom: 12%;
+    bottom: 20%;
     height: 54%;
   }
   .facts-band dl {
@@ -2391,22 +2370,16 @@ body.project #stage.drag {
     margin-bottom: 2vh;
   }
   #tour {
-    --shut: max(32px, 4.7vh);
-    --bold: 17vw;
+    --bold: 21vw;
   }
   .step {
     --large: min(calc(90vw / var(--fit)), var(--bold));
   }
   .step.m {
-    --small: min(calc(var(--shut) * 0.6), calc(90vw / var(--fit)));
-    --large: 9.4vw;
+    --large: 12.4vw;
   }
   .step.m .name {
     white-space: normal;
-  }
-  .step .meta,
-  .lesson {
-    display: none;
   }
   .what {
     width: auto;
@@ -2418,13 +2391,13 @@ body.project #stage.drag {
     margin-bottom: 14px;
   }
   .step .slot {
-    right: 12vw;
-    bottom: 40%;
-    height: 40%;
+    right: 4vw;
+    bottom: 36%;
+    height: 42%;
   }
   .step.m .slot {
-    bottom: 39%;
-    height: 32%;
+    bottom: 34%;
+    height: 40%;
   }
   #grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

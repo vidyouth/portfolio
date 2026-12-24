@@ -187,6 +187,7 @@ function measure() {
       box = el.getBoundingClientRect(),
       s = { kind: 'tour', el: $('.slot', el), in: 0.01, out: 0.01 };
     if (!stacked) Object.assign(s, { a: box.top + y - H, b: box.bottom + y });
+    else if (W > 1000) Object.assign(s, { a: top - H, b: top + tour.height });
     else Object.assign(s, { a: i ? top + (i - 0.8) * step : top - H * 0.9, b: i < N - 1 ? top + (i + 0.8) * step : top + tour.height });
     stops[i].push(s);
   });
@@ -264,9 +265,17 @@ function pose(o, s, y, t, u, r) {
     r.s = ((b.height * u) / 1.95) * ease((o1 - 0.3) / 0.35); // one model at a time
     r.out = 0.05 + ease(o1 * 1.1 - 0.1) * 0.95;
     middle(o, r);
+    if (stacked && W > 1000) {
+      // beside the open project stands the rest of the building, and each floor leaves it in turn
+      const top = $('.fields').getBoundingClientRect().top;
+      floor(o, { x: W - Math.max(96, W * 0.075), y: top + H * 0.54, w: W * 0.115, h: H * 0.74 }, 0, t, u, HOME, 0, 0.12 * Math.sin(t * 0.2));
+      r.s = (b.height * u) / 1.95;
+      mix(HOME, r, ease((o1 - 0.25) / 0.6), r);
+    }
   }
   return r;
 }
+const HOME = mk();
 const mix = (a, b, t, r) => {
   r.p.lerpVectors(a.p, b.p, t);
   r.q.slerpQuaternions(a.q, b.q, t);
@@ -445,9 +454,16 @@ function rise() {
     if (o === opened[i] && el.style.getPropertyValue('--o')) return;
     opened[i] = o;
     for (const e of [el, fields[i]]) e.style.setProperty('--o', o.toFixed(4));
-    $('.inside', el).inert = o < 0.6;
   });
 }
+/** Brings a floor up when the keyboard reaches a link on it. */
+floors.forEach((el, i) =>
+  el.addEventListener('focusin', () => {
+    if (!stacked || opened[i] > 0.6) return;
+    const box = $('#tour').getBoundingClientRect();
+    scrollTo(0, scrollY + box.top + ((box.height - innerHeight) * i) / (N - 1));
+  }),
+);
 addEventListener('scroll', rise, { passive: true });
 addEventListener('resize', stack);
 
@@ -609,7 +625,7 @@ function enter(root, first) {
       el,
       open: mast && (() => opened[i]),
       id: P.findIndex((p) => p.slug === el.dataset.slug),
-      words: $$('.name, .what, .lesson, #intro, nav, .number p', el),
+      words: $$('.name, .what, #intro, nav, .number p', el),
     }));
     lines = mountLines(canvas, spreads, { calm });
     stop.push(() => {

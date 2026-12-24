@@ -27,3 +27,7 @@
 
 ## Version 8
 - **The building is the index.** Its names are ordinary links in the page. Only their height and the lines follow the 3D, so they work without it and with a keyboard.
+
+## Version 9
+- **One object from the cover to the contact form.** The models are the same eight objects all the way down: the building, the open project, the building again.
+- **One project per screen.** The poster wall right after it is the overview, so the list rows were a repeat.

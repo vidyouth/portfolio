@@ -1,5 +1,11 @@
 # Changelog
 
+## 9.0
+- Each project now fills the screen in its own colour, one sliding over the last. The building stands at the side, and each floor flies out of it, opens into the project's model, and flies back.
+- Removed from the homepage: the rows of closed projects and the "What I learned" lines (they are still on each project page).
+- Tablet and phone: larger names and models.
+- Tabbing to a project's link brings that project up.
+
 ## 8.0
 - Each floor of the building on the cover has a line to the name of its project. Pointing at a name pulls that floor out, and clicking opens the project. Below 1200 px the button stays instead.
 - Skills: no small numbers. All project names are always listed, and choosing a skill lights up the ones that use it.

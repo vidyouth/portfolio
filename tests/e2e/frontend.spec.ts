@@ -58,6 +58,12 @@ test('the colours you choose stay after a reload', async ({ page, isMobile }) =>
   await expect(page.locator('html')).not.toHaveAttribute('data-theme');
 });
 
+test('the keyboard brings up the project it reaches', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.step .btn').nth(4).focus();
+  await expect(page.locator('.step .btn').nth(4)).toBeInViewport();
+});
+
 test('jumping past the projects closes the floors you skipped', async ({ page }) => {
   await page.goto('/');
   await page.locator('#bar a, #bar button').filter({ hasText: 'Experience' }).click();

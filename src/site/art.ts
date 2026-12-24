@@ -13,8 +13,6 @@ const SHEET = { paper: P, ink: I, terracotta: T, stone: S, sand: D };
 export interface Art {
   /** The colour of its floor on the homepage, its page header and its poster. */
   field: keyof typeof SHEET;
-  /** How the lesson shown on the homepage begins. The lessons are in the project's write-up. */
-  lesson: string;
   figure: [value: string, caption: string];
   poster: () => string;
 }
@@ -34,7 +32,6 @@ export const ART: Record<string, Art> = {
   // one partner, the people they bring in, and the people those bring in
   referrai: {
     field: 'terracotta',
-    lesson: 'Graceful degradation is',
     figure: ['149', 'test functions, on real PostgreSQL'],
     poster: () => {
       const out = [130, 215, 300];
@@ -51,7 +48,6 @@ export const ART: Record<string, Art> = {
   // a facade photographed from the street, and the upright rectangle it should be
   rectifyclip: {
     field: 'sand',
-    lesson: 'Treat criticism as',
     figure: ['46,934', 'rows in the grid of controlled measurements'],
     poster: () => {
       const at = (u: number, v: number) => {
@@ -68,7 +64,6 @@ export const ART: Record<string, Art> = {
   // millions of quiet lines and the one that matters
   logpulse: {
     field: 'ink',
-    lesson: 'Check the labels before',
     figure: ['0.92', 'AUC when rating severity on a log of 4.7 million lines'],
     poster: () => {
       const r = seeded(11);
@@ -83,7 +78,6 @@ export const ART: Record<string, Art> = {
   // code, one flagged line, and a closer look
   'vuln-triage': {
     field: 'stone',
-    lesson: 'Trust evidence',
     figure: ['p = 1.0', 'an honest null result, reported as one'],
     poster: () => {
       const r = seeded(5);
@@ -96,7 +90,6 @@ export const ART: Record<string, Art> = {
   // a span between what was asked and what was meant
   intentbridge: {
     field: 'terracotta',
-    lesson: 'Re-design around',
     figure: ['89.5%', 'accuracy at spotting intent, in cross-validation'],
     poster: () => {
       const cable = (x: number) => 266 - (((x - 200) / 104) ** 2) * 168;
@@ -106,7 +99,6 @@ export const ART: Record<string, Art> = {
   // a plan drawn as polygons, checked against the rules
   'floorplan-rlvr': {
     field: 'paper',
-    lesson: 'Check a published split',
     figure: ['13,485', 'floor plans converted, all passing the check'],
     poster: () =>
       `${times(16, (i) => line(20 + i * 24, 20, 20 + i * 24, 356, S, 0.6) + (i < 15 ? line(20, 20 + i * 24, 380, 20 + i * 24, S, 0.6) : ''))}${rect(188, 212, 144, 96, T)}${rect(68, 68, 120, 96, D)}<path d="M60 60H340V316H252M212 316H60V60M196 60V132M196 172V212M60 172H112M152 172H196M196 212H268M308 212H340M196 212V316" fill="none" stroke="${I}" stroke-width="14"/><path d="M252 316A40 40 0 0 0 212 276V316M112 172A40 40 0 0 1 152 132V172M268 212A40 40 0 0 1 308 172V212" fill="none" stroke="${I}" stroke-width="1.4"/>${line(60, 34, 340, 34, I, 1.2)}${line(60, 27, 60, 41, I, 1.2)}${line(340, 27, 340, 41, I, 1.2)}${line(366, 60, 366, 316, I, 1.2)}${line(359, 60, 373, 60, I, 1.2)}${line(359, 316, 373, 316, I, 1.2)}${type('Floor', 22, 418, 74, I)}${type('plans', 22, 474, 74, T)}`,
@@ -114,7 +106,6 @@ export const ART: Record<string, Art> = {
   // passages, and the marks that say where an answer came from
   quill: {
     field: 'sand',
-    lesson: 'Persistence has to live',
     figure: ['70 / 30', 'the blend of meaning and exact words in every search'],
     poster: () => {
       const r = seeded(29);
@@ -130,7 +121,6 @@ export const ART: Record<string, Art> = {
   // a run of gates; the work has to pass every one
   hackforge: {
     field: 'ink',
-    lesson: 'Autonomy needs',
     figure: ['48', 'behaviour tests on the safety hooks'],
     poster: () =>
       `${times(8, (i) => {

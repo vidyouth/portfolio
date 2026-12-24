@@ -51,3 +51,12 @@ Not taken: removing the poster wall, the posters and the building on the contact
 2. Skills and Experience read like a form. Fixed: fewer marks, one large sentence first.
 3. The big number floated between two unrelated parts. Fixed: moved to the results.
 4. On tablets the text ran under the models. Fixed.
+
+## Before 9.0
+
+1. The projects part of the homepage was mostly a table of thin rows. Fixed: one project at a time, full screen.
+2. The building disappeared as soon as you scrolled. Fixed: it stays, and gives up one floor at a time.
+3. Too much text beside each project. Fixed: name, one sentence, one button.
+4. The opening sentence on phones ran to nine lines. Fixed: smaller.
+
+Not taken: resetting the composed names (each one shows what the project does) and removing the names beside the building on the cover (they are the index).
