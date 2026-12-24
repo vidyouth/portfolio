@@ -13,6 +13,6 @@ Enforce the warm paper/ink/terracotta/stone/sand palette, intentional Helvetica 
 
 Reject generic SaaS layouts, identical card grids, neon gradients, random glows, excessive corner radii, unnecessary badges and animation without narrative purpose.
 
-Protect the two signature interactions: localised liquid/ripple typography and scroll-triggered assembly. They must remain readable, responsive, accessible, touch-friendly and reduced-motion aware.
+Protect the two signature interactions: the line field on the cover and contact page and scroll-triggered assembly. They must remain readable, responsive, accessible, touch-friendly and reduced-motion aware.
 
 Never sacrifice real project content, usability, accessibility or performance for visual novelty. Record significant choices in `design/DECISIONS.md`.

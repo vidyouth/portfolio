@@ -214,23 +214,6 @@ def stair():
     shoot("stair", (3.6, -4.6, 8.2), (0.35, 0.3, -4.6), lens=40)
 
 
-def oculus():
-    """A concrete room lit through one round opening."""
-    reset(sun=(47, 0, 14), power=22, sky=0.6)
-    c = concrete(0.55, boards=0.45)
-    roof = box(-4, -9, 7, 4, 5, 7.6, c)
-    cut(roof, cylinder(1.7, 3, (0.2, -1.2, 7.3), (0, 0, 0), c))
-    box(-4.5, -9, 0, -4, 5, 7.6, c)
-    box(4, -9, 0, 4.5, 5, 7.6, c)
-    box(-4.5, -9.5, 0, 4.5, -9, 7.6, c)
-    back = box(-4, 5, 0, 4, 5.5, 7.6, c)
-    cut(back, box(0.9, 4, -0.1, 1.5, 6, 7.7, c))
-    box(-4.5, -9, -0.3, 4.5, 5.5, 0, concrete(0.4))
-    for k in range(5):
-        box(-4, 2.4 + k * 0.5, 0, -0.4, 5, 0.32 * (k + 1), c)
-    shoot("oculus", (1.2, -8.4, 1.7), (-0.35, 5, 4.0), lens=24)
-
-
 def terraces():
     """Stacked blocks with outside stairs, looking up at them in hard sun."""
     reset(sun=(44, 0, -52), power=5, sky=0.1)
@@ -256,48 +239,20 @@ def terraces():
     shoot("terraces", (-7.5, -15, 1.2), (1.6, 2, 12.2), lens=40, size=(1100, 1650))
 
 
-def sculpture():
-    """Liquid metal on warm paper."""
-    s = reset(sun=(38, 12, 30), power=3.2, sky=0.55, colour=(1.0, 0.95, 0.88), size=4)
-    s.view_settings.look = "AgX - Medium High Contrast"
-    ball = bpy.data.metaballs.new("m")
-    ball.resolution = ball.render_resolution = 0.06 if DRAFT else 0.03
-    ball.threshold = 0.35
-    o = bpy.data.objects.new("m", ball)
-    s.collection.objects.link(o)
-    # a closed loop that swells and thins like a drawn-out drop
-    for k in range(72):
-        a = k / 72 * math.tau
-        r = 1.5 + 0.34 * math.sin(2 * a + 0.6) + 0.16 * math.sin(3 * a)
-        e = ball.elements.new()
-        e.co = (r * math.cos(a) * 1.12, 0.7 * math.sin(2 * a + 0.4), r * math.sin(a))
-        e.radius = 0.7 + 0.2 * math.sin(2 * a + 1.1) + 0.12 * math.sin(5 * a)
-    ball.materials.append(plain((0.93, 0.90, 0.86), 0.04, 1.0))
-    paper = plain((0.78, 0.68, 0.55), 0.9)
-    box(-14, 3.2, -9, 14, 3.4, 12, paper)
-    # a banded studio sky for the metal to reflect: floor, horizon, softbox, dark
-    n, l = s.world.node_tree.nodes, s.world.node_tree.links
-    at, split = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeSeparateXYZ")
-    ramp, turn = n.new("ShaderNodeValToRGB"), n.new("ShaderNodeMapping")
-    turn.inputs["Rotation"].default_value = (0, math.radians(24), 0)
-    l.new(at.outputs["Generated"], turn.inputs["Vector"])
-    l.new(turn.outputs["Vector"], split.inputs["Vector"])
-    half = n.new("ShaderNodeMath")
-    half.operation = "MULTIPLY_ADD"
-    half.inputs[1].default_value = half.inputs[2].default_value = 0.5
-    l.new(split.outputs["Z"], half.inputs[0])
-    l.new(half.outputs[0], ramp.inputs["Fac"])
-    stops = [(0.0, (0.02, 0.018, 0.015)), (0.3, (0.30, 0.07, 0.03)), (0.42, (0.9, 0.72, 0.52)), (0.5, (0.03, 0.028, 0.025)),
-             (0.58, (0.35, 0.31, 0.26)), (0.66, (1.6, 1.5, 1.35)), (0.76, (0.12, 0.11, 0.1)), (0.9, (1.3, 1.25, 1.15))]
-    while len(ramp.color_ramp.elements) < len(stops):
-        ramp.color_ramp.elements.new(0.5)
-    for e, (p, col) in zip(ramp.color_ramp.elements, stops):
-        e.position, e.color = p, (*col, 1)
-    l.new(ramp.outputs["Color"], n["Background"].inputs[0])
-    n["Background"].inputs[1].default_value = 1.0
-    shoot("sculpture", (0.4, -11, 0.5), (0, 0, 0), lens=74, size=(1400, 1400))
+def steps():
+    """A wide concrete stair cut by one hard diagonal shadow, with a terracotta block left on it."""
+    reset(sun=(38, 0, 75), power=6.5, sky=0.16, size=0.25)
+    c, light = concrete(0.4, boards=0.5), concrete(0.5)
+    for k in range(16):
+        box(-7, k * 0.95, k * 0.46 - 6, 7, 40, k * 0.46, light)
+    box(-7, 15.2, -2, 7, 40, 7.36, light)
+    box(-12, -8, -4, -3.4, 30, 15.5, c)  # the wall on the left
+    box(3.9, -9, -4, 12, 30, 8.4, c)  # the low one on the right, whose shadow falls across
+    box(-12, 17.5, 11.2, 4.6, 30, 17, c)  # a block reaching over the top
+    box(-1.9, 4.8, 2.3, -0.3, 6.4, 3.9, plain((0.485, 0.07, 0.032), 0.85))
+    shoot("steps", (-0.55, -9.5, 2.4), (0.3, 6, 5.2), lens=33, size=(1200, 1500))
 
 
-SCENES = {f.__name__: f for f in (facade, stair, oculus, terraces, sculpture)}
+SCENES = {f.__name__: f for f in (facade, stair, terraces, steps)}
 for name in args[1:] or SCENES:
     SCENES[name]()

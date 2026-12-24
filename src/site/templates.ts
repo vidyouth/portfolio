@@ -4,7 +4,7 @@
  */
 import { about } from '../data/about';
 import type { Profile, SiteProject } from '../lib/site';
-import { art, poster } from './art';
+import { art, name, poster } from './art';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const short = (p: Pick<SiteProject, 'title'>) => p.title.split(' – ')[0] ?? p.title;
@@ -16,7 +16,7 @@ export const pageColours = (p: Pick<SiteProject, 'slug'>) => {
   return `--field:${field};--on:${on}${field === '#20201e' ? `;--btn:${on};--btn-text:${field}` : ''}`;
 };
 
-/** An empty space on the page that a 3D model sits in. Without WebGL it shows a flat drawing. */
+/** An empty space on the page that a 3D model sits in. Without WebGL it shows a still picture. */
 const slot = (slug: string, kind: string) => `<span class="slot" data-kind="${kind}" data-slug="${slug}"></span>`;
 
 /** Display sizes follow the length of the title, so long names stay inside the page. */
@@ -42,9 +42,9 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
   return `
 <section id="open">
   <div class="block" aria-hidden="true"><span class="slot" id="tower"></span></div>
-  <p class="mast" data-ripple>${esc(first)}</p>
+  <p class="mast">${esc(first)}</p>
   <div class="cover pad">
-    <h1>I build intelligent things. <em>I care about how they’re designed.</em></h1>
+    <h1>I build intelligent things. <span>I care about how they’re designed.</span></h1>
     <p>${esc(person.title)}. I build AI that checks its own work, from research to full products.</p>
     <button class="btn" data-go="first">See the projects</button>
   </div>
@@ -55,13 +55,13 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
   <div class="say">${about.text.map((t) => `<p data-split>${esc(t)}</p>`).join('')}</div>
   <figure class="f1" data-fly="26,14">${picture('stair', 'Looking down into a concrete spiral stair, half in hard sunlight', 1200, 1500, '(max-width: 760px) 70vw, 34vw')}</figure>
   <figure class="f2" data-fly="-22,30">${picture('facade', 'A concrete apartment block seen from the street, with deep shaded balconies', 1200, 1500, '(max-width: 760px) 50vw, 24vw')}</figure>
-  <figure class="f3" data-fly="4,46">${picture('sculpture', 'A loop of liquid metal reflecting cream and terracotta', 1400, 1400, '(max-width: 760px) 46vw, 26vw')}<figcaption>Architecture and form studies, modelled and rendered for this site.</figcaption></figure>
+  <figure class="f3" data-fly="4,46">${picture('steps', 'A concrete stair cut by a diagonal shadow, with a terracotta block standing on it', 1200, 1500, '(max-width: 760px) 46vw, 26vw')}<figcaption>Architecture studies, modelled and rendered for this site.</figcaption></figure>
 </section>
 <div id="tour">${projects
     .map((p, i) => {
       const a = art(p.slug);
       return `<section class="step lay-${a.layout}${i < 3 ? ' lead' : ''}" data-slug="${p.slug}" style="${pageColours(p)}">
-  <div class="back pad"><h2 class="${size(short(p))}" style="${longest(short(p))}" data-split>${esc(short(p))}</h2></div>
+  <div class="back pad"><h2 class="${size(short(p))}" style="${longest(short(p))}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</h2></div>
   <div class="front pad">
     <a class="model" href="${projectPath(p)}" tabindex="-1" aria-hidden="true">${slot(p.slug, 'tour')}</a>
     <div class="what"><p class="tag">${esc(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div>
@@ -103,8 +103,8 @@ ${me.experience
   <div><h2 data-split>Education</h2>${me.education.map((d) => `<h3>${esc(d.degree)}</h3><p>${esc([d.school, d.end, d.details?.join(', ')].filter(Boolean).join('. '))}.</p>`).join('')}</div>
   <div><h2 data-split>Certifications</h2><ul>${me.certifications.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div></section>
 <section id="end">
-  <div class="room">${picture('oculus', 'A dark concrete room lit by a round opening in the roof', 1200, 1500, '(max-width: 760px) 100vw, 50vw')}<span class="slot" id="pile"></span></div>
-  <div class="talk pad"><h2 data-ripple>Get in touch</h2>
+  <div class="room"><span class="slot" id="pile"></span></div>
+  <div class="talk pad"><h2>Get in touch</h2>
   <form method="post" action="/api/contact" data-sitekey="${esc(me.turnstileSiteKey)}">
     <label>Name<input name="name" required minlength="2" maxlength="100" autocomplete="name" aria-describedby="e-name"></label><p class="err" id="e-name"></p>
     <label>Email<input name="email" type="email" required maxlength="254" autocomplete="email" aria-describedby="e-email"></label><p class="err" id="e-email"></p>
@@ -114,7 +114,7 @@ ${me.experience
     <button class="btn">Send message</button><p id="sent" role="status"></p>
   </form>
   <h3>Resume</h3><div class="row">${me.resumes.map((r) => `<a class="btn line" ${external} href="${esc(r.href)}">${esc(r.label)}</a>`).join('')}</div></div></section>
-<footer id="foot" class="pad"><span>${esc(person.name)}, ${esc(person.location)}</span><span>Set in Heros (a Helvetica), Space Grotesk and Newsreader</span><span><a href="${esc(person.links.github)}" ${external}>GitHub</a> <a href="${esc(person.links.linkedin)}" ${external}>LinkedIn</a></span></footer>`;
+<footer id="foot" class="pad"><span>${esc(person.name)}, ${esc(person.location)}</span><span>Set in Heros, a Helvetica</span><span><a href="${esc(person.links.github)}" ${external}>GitHub</a> <a href="${esc(person.links.linkedin)}" ${external}>LinkedIn</a></span></footer>`;
 }
 
 const REFERRAI_RESULTS = `<div id="bank"></div>
@@ -126,11 +126,12 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
   const prev = projects.at(i - 1) ?? p;
   const next = projects[(i + 1) % projects.length] ?? p;
   const repos = p.links.repositories;
-  return `<header id="hero"><div class="back pad"><h1 class="${size(short(p))}" style="${longest(short(p))}" data-split>${esc(short(p))}</h1></div>
+  return `<header id="hero"><div class="back pad"><h1 class="${size(short(p))}" style="${longest(short(p))}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</h1></div>
   <div class="front pad"><nav><a class="btn line" href="/">All projects</a></nav>
   <div id="intro">${short(p) === p.title ? '' : `<p class="sub">${esc(p.title.slice(short(p).length + 3))}</p>`}<p class="tag">${esc(p.tagline)}</p>
   <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${repos.map((u, n) => `<a class="btn line" href="${esc(u)}" ${external}>GitHub${n ? ` ${n + 1}` : ''}</a>`).join('')}</div></div></div></header>
   <section class="band pad facts-band"><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div><div><dt>Result</dt><dd>${esc(p.headline)}</dd></div></dl></section>
+  <figure class="shot" data-reveal><img src="/models/${p.slug}-800.webp" srcset="/models/${p.slug}-800.webp 800w, /models/${p.slug}-1600.webp 1600w" sizes="100vw" width="1600" height="1000" alt="${esc(art(p.slug).shot)}" loading="lazy" decoding="async"></figure>
   <section class="band pad story"><div><h2 data-split>The problem</h2><div>${p.problem.map((x, n) => (n ? `<p>${esc(x)}</p>` : opening(x))).join('')}</div></div><div><div><h2 data-split>What it does</h2><span class="sheet">${poster(p.slug)}</span></div><div>${p.overview.map((x) => `<p>${esc(x)}</p>`).join('')}</div></div></section>
   <section class="band pad live-arch" id="how"><div class="lead"><h2 data-split>How it works</h2><p>${esc(p.summary)}</p><p class="hint">Scroll to follow the data. Choose any component to open it.</p></div><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
   <section class="band pad"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>

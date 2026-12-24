@@ -134,9 +134,8 @@ test('works with reduced motion', async ({ browser }) => {
   await ready(page);
   await page.locator('#hero nav a').click();
   await expect(page.locator('#open h1')).toBeVisible();
-  // nothing waits for a scroll animation, and the lettering stays plain text
+  // nothing waits for a scroll animation
   await expect(page.locator('html')).not.toHaveClass(/motion/);
-  await expect(page.locator('.wet')).toHaveCount(0);
   expect(found).toEqual([]);
   await context.close();
 });
@@ -162,7 +161,7 @@ test('3D scene draws on the homepage and a project page', async ({ page }) => {
   expect(found).toEqual([]);
 });
 
-test('without a graphics card the page falls back to flat icons', async ({ page }) => {
+test('without a graphics card the page falls back to still pictures', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
@@ -170,8 +169,10 @@ test('without a graphics card the page falls back to flat icons', async ({ page 
   await page.goto('/');
   await expect(page.locator('body')).toHaveClass(/flat/);
   await expect(page.locator('#stage')).toBeHidden();
-  // one drawing per project in the tour, on the shelf and as a floor of the two stacked buildings
-  for (const place of ['#tour .slot > svg', '#row .slot > svg', '#tower i > svg', '#pile i > svg'])
-    await expect(page.locator(place)).toHaveCount(SLUGS.length);
+  // one picture per project in the tour and on the shelf, and the stacked building twice
+  for (const place of ['#tour .slot > img', '#row .slot > img']) await expect(page.locator(place)).toHaveCount(SLUGS.length);
+  await expect(page.locator('#tower > img, #pile > img')).toHaveCount(2);
+  // the lettering is drawn as lines only when the browser can
+  await expect(page.locator('.mast')).not.toHaveClass(/lined/);
   expect(found).toEqual([]);
 });

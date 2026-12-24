@@ -3,8 +3,12 @@
 - **One idea runs through the site: the building.** The eight project models are stacked as the floors of a building on the cover. Scrolling takes it apart, each floor becomes a project, and the contact page puts it back together.
 - **Name as the masthead.** The cover works like a magazine: VIDYUTH across the page, the building in front of it.
 - **Flat paper colours.** No tone mapping in the 3D scene, so a lit model matches the page. The page itself catches the shadows.
-- **Helvetica.** Neither Windows nor Android has Helvetica, and its files are not free. TeX Gyre Heros is a free Helvetica and looks the same everywhere. Space Grotesk sets headings, and Newsreader italic is kept for a few lines.
-- **Ripple lettering is real text.** The WebGL water is drawn over the heading and the text stays in the page for search, selection and screen readers. It is off on touch, with reduced motion, and without a graphics card.
+- **Helvetica.** Neither Windows nor Android has Helvetica, and its files are not free. TeX Gyre Heros is a free Helvetica and looks the same everywhere. Since version 3 it is the only typeface: regular for titles, bold for the masthead and figures.
+- **The line field replaced the water (version 3).** Four settings were compared: engraved, solid at rest, terrain and coarse. The blend of the first two stayed the most readable. Each line behaves like a taut string, so it reads as a machine drawing and not as water. The real text stays in the page. With reduced motion the lines stand still, and without a graphics card the plain lettering shows.
+- **Every project has its own object (version 3).** Each one shows what the project does, for example a brick drawn out of a wall for vulnerability triage. They are modelled in Blender with the light in their corners calculated there. No icons and no shared template.
+- **Every project name does what its project does (version 3).** RectifyCLIP straightens, IntentBridge meets under a deck, LogPulse spikes. One scroll value drives them all.
+- **Contact picture (version 3).** Compared a landscape of lines, a concrete stair in hard light and a close crop of the building. The landscape won because it repeats the cover's lines and can move. The stair went to the about section.
+- **Colours and theme are fixed.** The owner asked for every later version to keep them, with at most a slight detour.
 - **Scroll effects never hide content for good.** The hidden starting states exist only after the script has loaded.
 - **Posters are SVG drawn in code** (`src/site/art.ts`), so they are sharp, small and original.
 - **Contact stays dark**, because the spam check is set to its dark theme and `contact.js` must not change.

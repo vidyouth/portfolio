@@ -1,18 +1,24 @@
 # Progress
 
-Status: finished, waiting for the owner's approval. NOT DEPLOYED. The branch is `claude/project-thread-srdrqi`.
+Status: overnight rounds until 06:29 UTC on 25 December 2026 (11:59 AM the owner's time). NOT DEPLOYED. The branch is `claude/project-thread-srdrqi`, pull request 8.
 
-| Milestone | State |
-| --- | --- |
-| 1. Design system, cover, ripple lettering, architecture images | Done |
-| 2. Rest of the homepage, eight posters | Done |
-| 3. Project pages, architecture diagrams, results | Done |
-| 4. Phone, tablet, short windows, reduced motion, no WebGL | Done |
-| 5. Independent design critique, full tests, final screenshots | Done |
+| Version | What it is | State |
+| --- | --- | --- |
+| 1 to 2 | The first redesign, reviewed by the owner (commit `bd91778`) | Shared |
+| 3.0 | Line field, eight original objects, Helvetica only, composed names, new contact picture | Shared |
 
-## Continue from here
+## How a round works
+
+1. A fresh critic sees only screenshots and names the worst things (`design/12_CRITIQUES.md`).
+2. Research what would fix them, and drop ideas that do not suit this site.
+3. Improve, check every size, run the tests, push to the branch.
+4. Make a new preview for the version, so that every version stays viewable, and share it in the thread.
+
+Keep the colours and the theme. The feedback behind version 3 is in `design/11_ROUND_2_FEEDBACK.md`.
+
+## Set up again
 
 1. `npm ci`, copy `.dev.vars.example` to `.dev.vars`, then `npm run build:all`.
 2. Use the built site for review. `astro dev` also loads draft projects, which have no art direction yet.
-3. Check at 1440x900, 1536x640 (the owner's laptop window), 768x1024 and 390x844.
+3. Check at 1440x900, 1536x690 (the owner's laptop window), 820x1100 and 390x844.
 4. When the owner approves, merge the pull request. Merging deploys the site.

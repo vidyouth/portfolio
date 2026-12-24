@@ -10,7 +10,7 @@ Redesign the existing portfolio as **THE DESIGNED MIND**: editorial/fashion-maga
 - Existing private repository: `vidyouth/portfolio`.
 - Stack: Astro 7 static site, React, TypeScript, Three.js, ELK.js, Cloudflare Worker/D1 contact pipeline, Turnstile, Resend, Vitest and Playwright.
 - Read `README.md` and `FRONTEND.md` before changing code.
-- Key front-end files include `src/styles/site.css`, `src/layouts/Site.astro`, `src/site/templates.ts`, `src/site/main.js`, `src/site/arch.js`, `src/site/icons.js`, `src/site/results.js` and `src/site/contact.js`.
+- Key front-end files include `src/styles/site.css`, `src/layouts/Site.astro`, `src/site/templates.ts`, `src/site/main.js`, `src/site/arch.js`, `src/site/models.js`, `src/site/results.js` and `src/site/contact.js`.
 
 ## Always preserve
 

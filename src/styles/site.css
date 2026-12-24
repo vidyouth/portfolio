@@ -13,19 +13,6 @@
   font-weight: 700;
   font-display: swap;
 }
-@font-face {
-  font-family: 'Newsreader Display';
-  src: url('../assets/fonts/newsreader-display-italic.woff2') format('woff2');
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Space Grotesk';
-  src: url('@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2') format('woff2-variations');
-  font-weight: 300 700;
-  font-display: swap;
-}
 :root {
   color-scheme: light;
   --paper: #f1eee7;
@@ -37,8 +24,6 @@
   --rule: #20201e33;
   --bg: var(--paper);
   --helvetica: Heros, 'Helvetica Neue', Arial, sans-serif;
-  --display: 'Space Grotesk', Heros, Arial, sans-serif;
-  --serif: 'Newsreader Display', Georgia, serif;
   --pad: max(20px, 2.6vw);
   --bar: 52px;
   --gap: clamp(16px, 2vw, 32px);
@@ -71,7 +56,7 @@ dd {
 }
 h1,
 h2 {
-  font-family: var(--display);
+  font-family: var(--helvetica);
   font-weight: 500;
   letter-spacing: -0.05em;
   line-height: 0.92;
@@ -282,21 +267,116 @@ body.project #stage.drag {
   clip-path: inset(var(--open, 0) calc(var(--open, 0%) * 0.6));
 }
 
-/* ---------- water ---------- */
-[data-ripple] {
-  position: relative;
-  width: fit-content;
-}
-.water {
+/* ---------- the line field ---------- */
+.field {
   position: absolute;
+  left: 0;
+  width: 100%;
   pointer-events: none;
-  opacity: 0;
 }
-.wet {
+.lined {
   color: transparent;
 }
-.wet .water {
-  opacity: 1;
+.terrain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- names: each one does what its project does, as --t goes from 0 to 1 ---------- */
+@property --t {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+.name {
+  display: block;
+  width: fit-content;
+  white-space: nowrap;
+}
+.name i {
+  display: inline-block;
+  font-style: normal;
+}
+.name > span {
+  display: inline-block;
+}
+/* the payout runs down the levels */
+.n-referrai i {
+  transform: translateY(calc(var(--i) * var(--t) * 0.06em));
+}
+/* seen from the street, then straightened */
+.n-rectifyclip {
+  transform-origin: 0 100%;
+  transform: perspective(5.4em) rotateY(calc((1 - var(--t)) * 46deg)) rotateX(calc((1 - var(--t)) * 24deg));
+}
+/* the incident rises out of the noise */
+.n-logpulse i {
+  transform-origin: 50% 13%;
+  transform: scaleY(calc(1 + var(--a) * var(--t)));
+}
+.n-logpulse i:nth-child(6) {
+  color: var(--terracotta);
+}
+/* the unsound brick is drawn out */
+.n-vuln-triage > span,
+.n-floorplan-rlvr > span {
+  display: block;
+}
+.n-floorplan-rlvr {
+  font-size: 0.8em;
+}
+.lay-c .n-floorplan-rlvr {
+  margin-left: auto;
+}
+.n-vuln-triage > span:first-child i:nth-child(8) {
+  background: var(--terracotta);
+  color: var(--paper);
+  transform: translateY(calc(var(--t) * -0.11em));
+}
+/* two halves meet under one deck */
+.n-intentbridge > span:first-child {
+  transform: translate(calc((1 - var(--t)) * -0.16em), calc((1 - var(--t)) * 0.34em));
+}
+.n-intentbridge > span:last-child {
+  transform: translate(calc((1 - var(--t)) * 0.5em), calc((1 - var(--t)) * -0.3em));
+}
+.n-intentbridge::before {
+  content: '';
+  display: block;
+  height: 0.075em;
+  margin-bottom: 0.06em;
+  background: var(--ink);
+  transform: scaleX(var(--t));
+}
+/* set out along a dimension line */
+.n-floorplan-rlvr::before {
+  content: '';
+  display: block;
+  height: 0.16em;
+  margin-bottom: 0.1em;
+  background:
+    linear-gradient(currentColor 0 0) 0 50% / 100% 2px no-repeat,
+    linear-gradient(currentColor 0 0) 0 0 / 2px 100% no-repeat,
+    linear-gradient(currentColor 0 0) 100% 0 / 2px 100% no-repeat;
+  transform: scaleX(calc(0.2 + 0.8 * var(--t)));
+  transform-origin: 100% 0;
+}
+.n-floorplan-rlvr i {
+  transform: translateX(calc((var(--n) - var(--i)) * (var(--t) - 1) * 0.12em));
+}
+/* pages turning around one corner */
+.n-quill i {
+  transform-origin: 0 86%;
+  transform: rotate(calc((1 - var(--t)) * (var(--i) * -13deg)));
+}
+/* every gate is smaller than the last */
+.n-hackforge i {
+  transform: translateX(calc((1 - var(--t)) * var(--i) * 0.16em));
+}
+.n-hackforge {
+  font-size: 1.22em;
 }
 
 /* ---------- cover ---------- */
@@ -311,7 +391,7 @@ body.project #stage.drag {
   z-index: 0;
   top: calc(var(--bar) + 0.02em);
   left: calc(var(--pad) - 0.02em);
-  font: 700 min(23.1vw, 52vh) / 0.94 Heros, Arial, sans-serif;
+  font: 700 min(23.1vw, 58vh) / 0.94 Heros, Arial, sans-serif;
   letter-spacing: -0.045em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -324,7 +404,7 @@ body.project #stage.drag {
 #tower {
   position: absolute;
   aspect-ratio: auto;
-  inset: max(-3vw, -6.5vh) 6% 4%;
+  inset: max(-9vw, -18vh) 4% -7%;
 }
 .cover {
   position: absolute;
@@ -338,14 +418,12 @@ body.project #stage.drag {
   letter-spacing: -0.045em;
   white-space: nowrap;
 }
-.cover h1 em {
+.cover h1 span {
   display: block;
-  margin-top: 0.14em;
-  font: italic 400 1.14em/1.05 var(--serif);
-  letter-spacing: -0.025em;
+  font-weight: 400;
 }
 .cover p {
-  margin: 18px 0 22px;
+  margin: 2.6vh 0 3.2vh;
   max-width: 50ch;
 }
 .note-r {
@@ -460,11 +538,13 @@ figcaption {
   margin-left: -0.04em;
 }
 .back .m {
-  font-size: min(8vw, 17.5vh);
-  max-width: 9.5em;
+  font-size: min(9.4vw, 17vh);
   margin-left: -0.03em;
 }
 /* the title stands in front of the model here */
+.lay-b .back h2 {
+  padding-bottom: 0.1em;
+}
 .lay-b .back {
   z-index: 2;
   pointer-events: none;
@@ -491,7 +571,7 @@ figcaption {
 }
 .figure b {
   display: block;
-  font: 500 min(6.4vw, 14vh) / 0.95 var(--display);
+  font: 700 min(6.4vw, 14vh) / 0.95 var(--helvetica);
   letter-spacing: -0.06em;
   margin-bottom: 8px;
   white-space: nowrap;
@@ -767,7 +847,7 @@ figcaption {
   min-height: 36px;
   display: inline-flex;
   align-items: center;
-  font: 500 clamp(18px, 1.55vw, 23px) / 1.2 var(--display);
+  font: 700 clamp(18px, 1.55vw, 23px) / 1.2 var(--helvetica);
   letter-spacing: -0.03em;
 }
 #groups button {
@@ -1002,14 +1082,23 @@ figcaption {
 #hero .back {
   padding-top: calc(var(--bar) + 2.4vh + 40px);
 }
+#hero .back .xl {
+  font-size: min(17.4vw, 40vh);
+}
+#hero .n-hackforge {
+  font-size: 1em;
+}
+#hero .n-floorplan-rlvr::before {
+  transform-origin: 0 0;
+}
 #hero .back .m {
-  font-size: min(7.4vw, 15vh);
+  font-size: min(8.4vw, 15vh);
 }
 #intro {
   width: min(42%, 620px);
 }
 .sub {
-  font: italic 400 clamp(26px, 2.7vw, 42px) / 1.05 var(--serif);
+  font: 400 clamp(26px, 2.7vw, 42px) / 1.05 var(--helvetica);
   letter-spacing: -0.02em;
   margin-bottom: 16px;
 }
@@ -1025,6 +1114,14 @@ figcaption {
 }
 .facts-band {
   padding-block: 0;
+}
+.shot {
+  position: relative;
+  background: var(--paper);
+}
+.shot img {
+  height: min(62vw, 86vh);
+  object-fit: cover;
 }
 .facts-band dl {
   display: grid;
@@ -1052,7 +1149,7 @@ figcaption {
   margin: 5vh 0 0;
 }
 .story .opening {
-  font: italic 400 clamp(28px, 3vw, 48px) / 1.12 var(--serif);
+  font: 400 clamp(28px, 3vw, 48px) / 1.12 var(--helvetica);
   letter-spacing: -0.02em;
   max-width: 24em;
   margin-bottom: 0.7em;
@@ -1088,7 +1185,7 @@ figcaption {
   flex-direction: column;
   justify-content: space-between;
   text-decoration: none;
-  font: 500 clamp(30px, 4.6vw, 76px) / 0.95 var(--display);
+  font: 700 clamp(30px, 4.6vw, 76px) / 0.95 var(--helvetica);
   letter-spacing: -0.05em;
   overflow-wrap: anywhere;
 }
@@ -1308,7 +1405,7 @@ figcaption {
 }
 .nums b {
   display: block;
-  font: 500 30px/1.1 var(--display);
+  font: 700 30px/1.1 var(--helvetica);
   letter-spacing: -0.04em;
 }
 .grp {
@@ -1446,7 +1543,7 @@ figcaption {
   align-items: end;
 }
 .bank > p b {
-  font: 500 72px/1 var(--display);
+  font: 700 72px/1 var(--helvetica);
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
 }
@@ -1507,7 +1604,7 @@ figcaption {
 }
 .facts b {
   display: block;
-  font: 500 clamp(44px, 5.4vw, 84px) / 0.95 var(--display);
+  font: 700 clamp(44px, 5.4vw, 84px) / 0.95 var(--helvetica);
   letter-spacing: -0.06em;
   margin-bottom: 8px;
 }
@@ -1540,7 +1637,7 @@ figcaption {
   margin-bottom: 8px;
 }
 .bars b {
-  font: 500 28px/1 var(--display);
+  font: 700 28px/1 var(--helvetica);
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
@@ -1696,34 +1793,9 @@ figcaption {
 }
 
 /* ---------- without 3D ---------- */
-.flat .slot svg {
-  display: block;
-  width: 100%;
+.flat .slot img {
   height: 100%;
-}
-.flat .slot[data-kind] {
-  box-shadow: 0.8vw 1vw 0 #20201e40;
-}
-.flat #row .slot {
-  width: fit-content;
-  height: 100px;
-  box-shadow: 4px 5px 0 #20201e40;
-}
-.flat #row .slot svg {
-  width: auto;
-}
-.flat #tower,
-.flat #pile {
-  display: grid;
-  place-items: center;
-}
-.flat #tower i,
-.flat #pile i {
-  grid-area: 1 / 1;
-  width: min(62%, 46vh);
-  aspect-ratio: 10/9;
-  transform: translateY(calc((var(--n) - 3.5) * 13%)) rotateX(58deg) rotateZ(45deg);
-  box-shadow: 0.6vw 0.6vw 0 #20201e59;
+  object-fit: contain;
 }
 
 /* ---------- 404 ---------- */
@@ -1833,6 +1905,14 @@ figcaption {
   }
   .facts-band dl {
     grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 1024px) and (orientation: portrait) {
+  .lay-b .front {
+    grid-template-rows: auto auto 1fr;
+  }
+  .lay-b .model {
+    grid-area: 3 / 1 / 4 / 11;
   }
 }
 @media (max-width: 760px) {
@@ -1985,7 +2065,14 @@ figcaption {
   .lay-c .back h2 {
     text-align: left;
   }
-  .back .xl {
+  .lay-c .n-floorplan-rlvr {
+    margin-left: 0;
+  }
+  .n-floorplan-rlvr i {
+    transform: none;
+  }
+  .back .xl,
+  #hero .back .xl {
     font-size: min(calc(170vw / var(--n)), 30vw, 16vh);
   }
   .back .l {

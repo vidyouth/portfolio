@@ -1,12 +1,11 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { ART } from './art';
-import { ICONS } from './icons.js';
+import { loadModels } from './models.js';
 import { RESULTS, mountResults, mountGuard, mountBlend } from './results.js';
 import { mountArchitecture, mountWithdrawals } from './arch.js';
 import { mountContact } from './contact.js';
 import { mountMotion } from './motion.js';
-import { mountRipple } from './ripple.js';
+import { mountField } from './field.js';
+import { mountTerrain } from './terrain.js';
 import { homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
 const $ = (s, r = document) => r.querySelector(s),
@@ -68,38 +67,14 @@ function hasGpu() {
   return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
 }
 
-/** A project's icon as a flat drawing, for when there is no 3D. */
-function flatIcon(slug) {
-  const { shapes } = ICONS[slug],
-    { plate, relief } = ART[slug];
-  const outline = (points) => `M${points.map((q) => `${q.x.toFixed(3)} ${(-q.y).toFixed(3)}`).join('L')}Z`;
-  const paths = shapes().map((s) => `<path d="${[s, ...s.holes].map((c) => outline(c.getPoints(24))).join('')}"/>`);
-  return `<svg viewBox="-1 -.9 2 1.8" style="background:${plate}" fill="${relief}" fill-rule="evenodd" aria-hidden="true">${paths.join('')}</svg>`;
-}
+const still = (name) => `<img src="/models/${name}.webp" alt="" decoding="async">`;
 
-/** Fine grain, so the models read as plaster and card instead of plastic. */
-function grain() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d'),
-    d = g.createImageData(256, 256);
-  for (let i = 0; i < d.data.length; i += 4) {
-    d.data[i] = d.data[i + 1] = d.data[i + 2] = 110 + Math.random() * 70;
-    d.data[i + 3] = 255;
-  }
-  g.putImageData(d, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(2, 2);
-  t.anisotropy = 4;
-  return t;
-}
-
-const TALL = 0.42; // how high the walls of a finished model stand on its base
+const FLOOR = 0.62; // how tall a model stands when it is one floor of the building
 const VIEW = 6.3; // world units from the top to the bottom of the screen
 
-function build() {
+async function build() {
   if (!hasGpu()) throw new Error('No hardware-accelerated WebGL');
+  const model = await loadModels();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setClearColor(0, 0);
   // No tone mapping: a lit paper model should match the paper of the page.
@@ -107,7 +82,7 @@ function build() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(),
-    camera = new THREE.PerspectiveCamera(18, 1, 0.1, 60); // a long lens, close to an architect's projection
+    camera = new THREE.PerspectiveCamera(18, 1, 6, 36); // a long lens, close to an architect's projection
   camera.position.z = VIEW / 2 / Math.tan((camera.fov * Math.PI) / 360);
   scene.add(new THREE.HemisphereLight('#ffffff', '#d6cabb', 1.3));
   const sun = new THREE.DirectionalLight('#fffcf7', 2.35);
@@ -123,21 +98,17 @@ function build() {
   wall.receiveShadow = true;
   scene.add(wall);
 
-  const base = new RoundedBoxGeometry(2, 1.8, 0.12, 2, 0.012).translate(0, 0, -0.06),
-    bumpMap = grain();
-  P.forEach((p, i) => {
-    const { plate, relief } = ART[p.slug];
-    const geo = new THREE.ExtrudeGeometry(ICONS[p.slug].shapes(), { depth: 1, bevelEnabled: false, curveSegments: 32 });
-    const mats = [plate, relief].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.92, bumpMap, bumpScale: 0.35 }));
-    const g = new THREE.Group(),
-      ground = new THREE.Mesh(base, mats[0]),
-      ic = new THREE.Mesh(geo, mats[1]);
-    for (const m of [ground, ic]) m.castShadow = m.receiveShadow = true;
-    g.add(ground, ic);
-    bodies.push({ i, g, ic, mats: mats.map((m) => [m, m.color.clone()]), lift: 0.02, k: 0, dim: 0 });
+  let z = 0;
+  P.toReversed().forEach((p) => {
+    const { mesh, mats, height } = model(p.slug),
+      g = new THREE.Group();
+    g.add(mesh);
+    bodies.unshift({ g, mesh, height, foot: z, mats: mats.map((m) => [m, m.color.clone()]), lift: 0.02, k: 0, dim: 0 });
+    z += height * FLOOR + 0.02;
     scene.add(g);
   });
-  gl = { renderer, scene, camera, sun, wall, W: 0, H: 0 };
+  bodies.forEach((o, i) => (o.i = i));
+  gl = { renderer, scene, camera, sun, wall, tall: z, W: 0, H: 0 };
 }
 
 /* Every model has a list of stops down the page. Each stop holds for a stretch
@@ -187,29 +158,32 @@ const A = mk(),
   Q2 = new THREE.Quaternion();
 let lean = 0; // the building turns a little towards the pointer
 /** One floor of the building made of all the models, inside the box `s`. `apart` pulls the floors apart. */
-function floor(s, y, t, u, r, apart, turn) {
-  const pitch = 0.62,
-    gap = 0.58 + apart,
-    z = Math.min((s.w * u) / 2.75, (s.h * u) / ((N - 1) * 0.58 * Math.cos(pitch) + 2.7 * Math.sin(pitch) + 0.5)),
-    up = ((N - 1) / 2 - s.i) * gap * z;
-  r.p.set((s.x - M.W / 2) * u, (M.H / 2 - (s.y - y)) * u + up * Math.cos(pitch) - 0.1 * z, up * Math.sin(pitch));
-  r.q.setFromEuler(E.set(pitch, 0.785 + turn + lean + apart * 0.5 * Math.sin(s.i * 2.1), 0)).multiply(FLAT);
+function floor(o, s, y, t, u, r, apart, turn) {
+  const pitch = 0.5,
+    z = Math.min((s.w * u) / 2.8, (s.h * u) / (gl.tall * Math.cos(pitch) + 2.8 * Math.sin(pitch))),
+    up = (o.foot - gl.tall / 2 + ((N - 1) / 2 - o.i) * apart) * z;
+  r.p.set((s.x - M.W / 2) * u, (M.H / 2 - (s.y - y)) * u + up * Math.cos(pitch), up * Math.sin(pitch));
+  r.q.setFromEuler(E.set(pitch, 0.785 + turn + lean + apart * 0.6 * Math.sin(o.i * 2.1), 0)).multiply(FLAT);
   r.s = z;
-  r.out = 0.5;
+  r.out = FLOOR;
 }
+/** Moves a model down by half its height, so its middle and not its base sits in the slot. */
+const middle = (o, r) => r.p.sub(V.set(0, 0, r.s * r.out * o.height * 0.45).applyQuaternion(r.q));
+const V = new THREE.Vector3();
 function pose(o, s, y, t, u, r) {
   // u: pixels to world units; y: scroll
   const { H, W } = M,
     flat = (x, py) => r.p.set((x - W / 2) * u, (H / 2 - py) * u, 0);
-  if (s.kind === 'open') floor(s, y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.85, 0.16 * Math.sin(t * 0.22));
-  else if (s.kind === 'pile') floor(s, y, t, u, r, 0, 0.12 * Math.sin(t * 0.2));
+  if (s.kind === 'open') floor(o, s, y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7, 0.16 * Math.sin(t * 0.22));
+  else if (s.kind === 'pile') floor(o, s, y, t, u, r, 0, 0.12 * Math.sin(t * 0.2));
   else if (s.kind === 'tour') {
-    // the drawing rises into a building while you scroll past it
+    // it starts as a plan seen from above and stands up while you scroll past it
     const h = calm ? 0.7 : clamp((y - s.a) / Math.max(1, s.b - s.a), 0, 1);
     flat(s.x, calm ? s.y - y : s.v);
-    r.q.setFromEuler(E.set(-0.3 - h * 0.42 + 0.02 * Math.sin(t * 0.7), 0, 0.5 - h * 0.95 + 0.03 * Math.sin(t * 0.5)));
-    r.s = (s.w * u) / 2.3;
-    r.out = 0.12 + ease(h * 1.5) * 1.05;
+    r.q.setFromEuler(E.set(-0.12 - ease(h * 1.3) * 0.86 + 0.015 * Math.sin(t * 0.7), 0, 0.62 - h * 1.05 + 0.03 * Math.sin(t * 0.5)));
+    r.s = (s.w * u) / 2.35;
+    r.out = 0.08 + ease(h * 1.35) * 0.92;
+    middle(o, r);
   } else {
     // close to the page, so the shadows stay short; scaled to look the same size from there
     const z = gl.wall.position.z + 0.3,
@@ -218,14 +192,15 @@ function pose(o, s, y, t, u, r) {
     const b = s.el.getBoundingClientRect();
     flat(b.left + b.width / 2, b.top + b.height / 2).multiplyScalar(back).setZ(z);
     r.s = ((s.w * u) / 2.3) * back;
-    r.out = o.hot ? 1.2 : 0.5;
-    r.q.setFromEuler(E.set(-0.5, 0, o.hot ? -0.4 : 0.25));
+    r.out = o.hot ? 1 : 0.8;
+    r.q.setFromEuler(E.set(-0.95, 0, o.hot ? -0.4 : 0.35));
     if (skill) {
       if (skill.has(P[o.i].slug)) {
         r.s *= 1.08;
-        r.out = 1.3;
+        r.out = 1;
       } else r.s *= 0.88;
     }
+    middle(o, r);
   }
   return r;
 }
@@ -341,7 +316,7 @@ function draw(dt, now) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    wall.position.z = w <= 760 ? -1.2 : -1.9; // small models, shorter shadows
+    wall.position.z = w <= h ? -1 : -1.9; // small models, shorter shadows
     const half = (VIEW / 2) * camera.aspect + 2,
       tall = Math.max(half * 0.8, 6.5);
     Object.assign(sun.shadow.camera, { left: -half, right: half, top: tall, bottom: -tall, near: 1, far: 26 });
@@ -367,9 +342,10 @@ function draw(dt, now) {
     if (isOpen) {
       const s = small ? vw / 3 : Math.min(vw * 0.17, vh * 0.3);
       T.p.set(small ? 0 : vw * 0.25, small ? vh * 0.055 : -vh * 0.06, 0.6);
-      T.q.setFromEuler(E.set(-0.72 + tilt, 0, 0.45 + spin + (calm ? 0 : Math.sin(now * 0.4) * 0.12)));
+      T.q.setFromEuler(E.set(-1.02 + tilt, 0, 0.45 + spin + (calm ? 0 : Math.sin(now * 0.4) * 0.12)));
       T.s = s;
-      T.out = 1.25;
+      T.out = 1;
+      middle(o, T);
       r = f(4.5);
     } else if (open) {
       T.p.copy(o.g.position);
@@ -394,7 +370,7 @@ function draw(dt, now) {
     o.g.scale.setScalar(Math.max(o.k, 0.001));
     o.g.visible = o.k > 0.01;
     o.lift += (T.out - o.lift) * f(isOpen ? 1.8 : 5);
-    o.ic.scale.z = Math.max(0.01, o.lift * TALL);
+    o.mesh.scale.z = 4 * Math.max(0.01, o.lift);
     if (Math.abs(lit - o.dim) > 0.002) {
       o.dim += (lit - o.dim) * f(7);
       for (const [m, c] of o.mats) m.color.copy(c).multiplyScalar(1 - o.dim);
@@ -413,6 +389,19 @@ function counter() {
   if (k >= 0) $('span', c).textContent = `${k + 1} of ${N}`;
 }
 addEventListener('scroll', counter, { passive: true });
+
+/** Each project's name finds its form while you scroll through its spread. */
+const names = $$('.step');
+function compose() {
+  if (calm || home.hidden) return;
+  for (const el of names) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) continue;
+    const t = ease((innerHeight * 0.55 - r.top) / (innerHeight * 0.85));
+    el.style.setProperty('--t', t.toFixed(4));
+  }
+}
+addEventListener('scroll', compose, { passive: true });
 
 /** Each project's words clear the page while its model travels, so they never cross. */
 const words = $$('.step .front');
@@ -553,12 +542,19 @@ function show() {
   counter();
   here();
 }
-/** Starts the scroll and water effects of the page that is now showing. */
+/** Starts the scroll effects and line drawings of the page that is now showing. */
 function enter(root, first) {
   const stop = [mountMotion(root, { calm })];
-  if (!calm && gl) $$('[data-ripple]', root).forEach((el, i) => stop.push(mountRipple(el, { intro: first && !i })));
-  return () => stop.forEach((f) => f());
+  const mast = $('.mast', root),
+    room = $('.room', root);
+  if (mast) {
+    const field = gl && mountField(mast.parentElement, mast, { calm, gap: LINE, full: 0.86, open: 0.42, fine: 0.12 });
+    if (field && first && !calm) field.pulse(1);
+    stop.push(field, gl && mountTerrain(room, { calm }));
+  }
+  return () => stop.forEach((f) => f?.());
 }
+const LINE = (box) => clamp(box.width / 180, 4, 11); // pixels between two lines of the cover
 let leave = null; // stops the effects and the open diagram when you leave their page
 function render(p, ready) {
   if (!ready) {
@@ -581,15 +577,15 @@ function render(p, ready) {
 }
 addEventListener('popstate', show);
 
-await Promise.race([Promise.all(['700 1em Heros', '500 1em "Space Grotesk"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+await Promise.race([Promise.all(['700 1em Heros', '400 1em Heros'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
 try {
-  build();
+  await build();
 } catch (err) {
-  console.warn('3D unavailable, showing flat icons', err);
+  console.warn('3D unavailable, showing still pictures', err);
   document.body.classList.add('flat');
   canvas.hidden = true;
-  $$('.slot[data-slug]').forEach((el) => (el.innerHTML = flatIcon(el.dataset.slug)));
-  for (const el of [$('#tower'), $('#pile')]) el.innerHTML = P.map((p, i) => `<i style="--n:${i};z-index:${N - i}">${flatIcon(p.slug)}</i>`).join('');
+  $$('.slot[data-slug]').forEach((el) => (el.innerHTML = still(el.dataset.slug)));
+  for (const el of [$('#tower'), $('#pile')]) el.innerHTML = still('tower');
 }
 show();
 if (location.hash && !home.hidden) document.getElementById(location.hash.slice(1))?.scrollIntoView();
@@ -597,6 +593,7 @@ age = 9;
 if (gl) {
   measure();
   fade();
+  compose();
   running = true;
   last = performance.now();
   requestAnimationFrame(frame);
