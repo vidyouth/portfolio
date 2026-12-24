@@ -70,7 +70,7 @@ const centre = (slug) => {
   return { x: (col - 1) * CELL[0], y: (1 - row) * CELL[1] };
 };
 // The artwork's rectangle in its room; the same numbers as in scripts/building/build.py.
-const artOf = (slug) => (slug === 'name' ? { x: -2.05, y: 0.3, w: 10.9, h: 6.54 } : { x: ROOMS[slug].art === 'left' ? -3.75 : 3.75, y: 0, w: 7.2, h: 9 });
+const artOf = (slug) => (slug === 'name' ? { x: -2.05, y: 0.15, w: 10.9, h: 7.085 } : { x: ROOMS[slug].art === 'left' ? -3.75 : 3.75, y: 0, w: 7.2, h: 9 });
 const stacked = () => W < 820 || W / H < 1.12;
 
 /** The view that lines a room's artwork up: what to frame, and where the eye is. */
@@ -395,7 +395,7 @@ show();
 try {
   if (!hasGpu()) throw new Error('No hardware-accelerated WebGL');
   const { createBuilding } = await import('./building.js');
-  B = await createBuilding(canvas, { background: '#F3F5F8', changed: wake });
+  B = await createBuilding(canvas, { background: '#CFE6F5', changed: wake });
   measure();
   const s = viewAt(scrollY);
   await B.load(Math.max(0, ROUTE.indexOf(s.room)));

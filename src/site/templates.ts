@@ -69,21 +69,21 @@ export function homeHtml(unordered: SiteProject[], me: Profile): string {
     (p) => `<a href="${projectPath(p)}" tabindex="-1" data-slug="${p.slug}"><span>${esc(short(p))}</span></a>`,
     '',
   )}</ul></div></section>
-<section class="band chalk" id="index"><h2 id="all-h">All projects</h2><ul id="grid">${projects
+<section class="band light" id="index"><h2 id="all-h">All projects</h2><ul id="grid">${projects
     .map((p) => `<li><a href="${projectPath(p)}">${art(p.slug)}<b>${esc(short(p))}</b><small>${esc(p.category)}, ${esc(p.when)}</small></a></li>`)
     .join('')}</ul></section>
-<section id="about" class="band night"><h2>What are you hiring for?</h2>
+<section id="about" class="band dark"><h2>What are you hiring for?</h2>
   <div class="lenses" role="group" aria-label="Kind of role">${me.lenses.map((l) => `<button data-lens="${l.id}" aria-pressed="${l.id === 'ai-engineering'}">${esc(l.label)}</button>`).join('')}</div>
   <div class="lens" aria-live="polite">${me.lenses
     .map((l) => `<div data-for="${l.id}"${l.id === 'ai-engineering' ? '' : ' hidden'}><p>${esc(l.summary)}</p><a class="btn" ${external} href="${esc(l.href)}">${esc(l.label)} resume (PDF)</a></div>`)
     .join('')}</div></section>
 ${me.experience
   .map(
-    (x) => `<section id="work" class="band blue">
+    (x) => `<section id="work" class="band cool">
   <h2>Experience</h2><div class="job"><div><h3>${esc(x.org)}</h3><p>${esc(x.role)}</p><p>${esc([[x.start, x.end].filter(Boolean).join(' to '), x.location?.toLowerCase()].filter(Boolean).join(', '))}</p>${x.project ? `<a class="btn" href="/projects/${x.project}/">Open project</a>` : ''}</div>${list(x.bullets)}</div></section>`,
   )
   .join('')}
-<section id="skills" class="band chalk"><h2>Skills, and where I used them</h2>
+<section id="skills" class="band light"><h2>Skills, and where I used them</h2>
   <div class="proofs"><div id="groups">${me.skills
     .map(
       (g) => `<section><h3>${esc(g.name)}</h3><div>${g.skills
@@ -93,7 +93,7 @@ ${me.experience
     .join('')}</div>
   <div class="map3"><ul id="row">${cells(projects, (p) => `<a href="${projectPath(p)}" data-slug="${p.slug}">${esc(short(p))}</a>`, '<span></span>')}</ul>
   <p id="proof" aria-live="polite">Choose a skill and the rooms that use it light up.</p></div></div></section>
-<section id="edu" class="band ice">
+<section id="edu" class="band soft">
   <div><h2>Education</h2>${me.education.map((d) => `<h3>${esc(d.school)}</h3><p>${esc(d.degree)}. ${esc([d.end, d.details?.join(', ')].filter(Boolean).join('. '))}.</p>`).join('')}</div>
   <div><h2>Certifications</h2>${me.certifications.map((c) => `<h3>${esc(c)}</h3>`).join('')}</div></section>
 <section id="end" data-room="name"><div class="panel"><h2>Get in touch</h2>
@@ -121,19 +121,19 @@ export function projectHtml(unordered: SiteProject[], p: SiteProject): string {
   return `<header id="hero" data-room="${p.slug}" data-side="${room(p.slug).art === 'left' ? 'right' : 'left'}">${art(p.slug, false)}<div class="card">
   <h1>${esc(p.title)}</h1><p class="how">${esc(p.tagline)}</p>
   <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${p.links.repositories.map((u, n) => `<a class="btn line" href="${esc(u)}" ${external}>GitHub${n ? ` ${n + 1}` : ''}</a>`).join('')}<a class="btn line" id="back" href="/">All projects</a></div></div></header>
-  <section class="band night" id="sum"><p class="lead">${esc(p.headline)}</p><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div></dl></section>
-  <section class="band chalk"><div class="say"><h2>The problem</h2><div>${paras(p.problem)}</div></div><div class="say"><h2>What it does</h2><div>${paras(p.overview)}</div></div></section>
-  <section class="band chalk live-arch" id="how"><h2>How it works</h2><p>${esc(p.summary)}</p><p>Scroll to follow the data. Choose any component to open it.</p><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
-  <section class="band ice"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
-  <section class="band chalk"><div class="say"><h2>My part</h2><div>${paras(p.contributions.intro)}${list(p.contributions.items)}</div></div></section>
+  <section class="band dark" id="sum"><p class="lead">${esc(p.headline)}</p><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div></dl></section>
+  <section class="band light"><div class="say"><h2>The problem</h2><div>${paras(p.problem)}</div></div><div class="say"><h2>What it does</h2><div>${paras(p.overview)}</div></div></section>
+  <section class="band light live-arch" id="how"><h2>How it works</h2><p>${esc(p.summary)}</p><p>Scroll to follow the data. Choose any component to open it.</p><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
+  <section class="band soft"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
+  <section class="band light"><div class="say"><h2>My part</h2><div>${paras(p.contributions.intro)}${list(p.contributions.items)}</div></div></section>
   ${
     p.challenges.length
-      ? `<section class="band blue"><h2>What went wrong, and the fix</h2><div class="fixes">${p.challenges
+      ? `<section class="band cool"><h2>What went wrong, and the fix</h2><div class="fixes">${p.challenges
           .map((c) => `<article><h3>${esc(c.title)}</h3><p>${esc(c.problem)}</p><p>${esc(c.fix)}</p>${c.lesson ? `<p class="lesson">${esc(c.lesson)}</p>` : ''}</article>`)
           .join('')}</div></section>`
       : ''
   }
-  <section class="band chalk"><div class="say"><h2>Decisions</h2><dl class="why">${p.decisions.map((d) => `<div><dt>${esc(d.decision)}</dt><dd>${esc(d.reasoning)}</dd></div>`).join('')}</dl></div>
+  <section class="band light"><div class="say"><h2>Decisions</h2><dl class="why">${p.decisions.map((d) => `<div><dt>${esc(d.decision)}</dt><dd>${esc(d.reasoning)}</dd></div>`).join('')}</dl></div>
   <div class="say"><h2>Limits</h2><div>${list(p.limitations)}</div></div></section>
   <footer id="next">${door(prev, 'Previous')}${door(next, 'Next')}</footer>`;
 }

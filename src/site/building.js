@@ -45,22 +45,32 @@ float line(float x, float w) {
   return (1.0 - smoothstep(w, w + f * 1.2, d)) * clamp(w / max(f, 1e-5) * 1.6, 0.0, 1.0);
 }
 
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = p - i;
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
 void main() {
   vec3 base = toLinear(vTint.rgb);
   vec3 e = texture2D(uLight, vLight).rgb;
   vec3 lum = e * e * 5.0;
   lum = 1.05 * (1.0 - exp(-1.32 * lum));
 
-  // Formwork joints and tie holes. They show through the paint too.
+  // What a surface is made of; build.py writes it in the alpha of the colour. It shows through the paint too.
   float marks = 1.0;
-  if (vTint.a > 0.5) {
-    vec2 q = abs(vNorm.y) > 0.5 ? vPos.xz : abs(vNorm.x) > 0.5 ? vPos.zy : vPos.xy;
-    vec2 g = q / vec2(2.0, 1.25);
-    float j = max(line(g.x, 0.004), line(g.y, 0.0065));
-    vec2 h = (fract(g * vec2(2.0, 1.0)) - 0.5) * vec2(1.0, 1.25);
-    float r = length(h), f = fwidth(r);
-    float hole = (1.0 - smoothstep(0.035, 0.035 + f, r)) * clamp(0.05 / f, 0.0, 1.0);
-    marks = 1.0 - 0.16 * j - 0.22 * hole;
+  vec2 q = abs(vNorm.y) > 0.5 ? vPos.xz : abs(vNorm.x) > 0.5 ? vPos.zy : vPos.xy;
+  if (vTint.a > 0.9) { // plaster, brushed on by hand
+    marks = 0.955 + 0.055 * noise(q * vec2(1.3, 0.9)) + 0.035 * noise(q * vec2(9.0, 2.2) + noise(q * 2.0));
+  } else if (abs(vNorm.y) > 0.5 && vTint.a > 0.5) { // checks
+    vec2 g = q / 1.0, f = fwidth(g) + 1e-4;
+    vec2 t = clamp((abs(fract(g * 0.5) - 0.5) - 0.25) / f * 2.0, -0.5, 0.5);
+    marks = 1.0 - 0.17 * (0.5 - 2.0 * t.x * t.y) * clamp(1.6 - 2.0 * max(f.x, f.y), 0.0, 1.0);
+  } else if (abs(vNorm.y) > 0.5 && vTint.a > 0.2) { // floorboards
+    float row = floor(q.y / 0.55);
+    float board = floor((q.x + hash(vec2(row, 3.0)) * 5.0) / 5.0);
+    marks = (0.93 + 0.07 * hash(vec2(row, board))) * (1.0 - 0.22 * line(q.y / 0.55, 0.014) - 0.2 * line((q.x + hash(vec2(row, 3.0)) * 5.0) / 5.0, 0.002));
   }
 
   vec3 ray = vPos - uEye;
@@ -120,8 +130,8 @@ export async function createBuilding(canvas, { background, changed }) {
   const raw = (h) => new THREE.Color().setStyle(h, THREE.LinearSRGBColorSpace);
   scene.background = raw(background);
 
-  // The cut itself: walls and slabs in solid colour, as in an architect's section.
-  const cut = new THREE.MeshBasicMaterial({ color: raw('#0C1230') });
+  // The cut itself: the edges of the walls and floors, like the front of a doll's house.
+  const cut = new THREE.MeshBasicMaterial({ color: raw('#FFF4EC') });
   const bar = (x, y, w, h) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), cut);
     m.position.set(x, y, 0.001);
