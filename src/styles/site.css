@@ -226,7 +226,8 @@ article {
   color: var(--quiet);
 }
 /* The artwork above it already says the name. */
-.card h2 {
+.card h2,
+.known {
   position: absolute;
   clip-path: inset(50%);
 }
@@ -270,6 +271,11 @@ article {
 }
 #hero .how {
   max-width: 34em;
+}
+/* Room for the tiles of the band below. */
+#hero {
+  padding-bottom: 18px;
+  background: linear-gradient(var(--light) 0 0) bottom / 100% 18px no-repeat;
 }
 #hero .row {
   display: grid;
@@ -368,6 +374,37 @@ article {
 }
 .cool {
   background: var(--cool);
+}
+.brick {
+  background: #c9301c;
+  color: var(--light);
+}
+.leaf {
+  background: var(--leaf);
+  color: var(--light);
+}
+/* A row of roof tiles along the top of the strongest bands. */
+:is(.dark, .brick, .leaf, #sum)::before {
+  content: '';
+  position: absolute;
+  inset: -17px 0 auto;
+  height: 18px;
+  background: inherit;
+  mask: radial-gradient(circle at 50% 100%, #000 17.5px, #0000 18px) 50% 0 / 36px 18px repeat-x;
+}
+/* The cat, on the edge of a band. */
+.cat-sits {
+  position: absolute;
+  right: 9%;
+  bottom: calc(100% + 15px);
+  width: clamp(64px, 7vw, 104px);
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 0;
+  pointer-events: none;
+}
+#next > .cat-sits {
+  bottom: 100%;
 }
 .sky {
   background: var(--sky);
@@ -734,7 +771,8 @@ form .btn {
   margin-top: clamp(36px, 4.4vw, 72px);
 }
 #sum dl div {
-  border-top: 2px solid var(--soft);
+  border-top: 2px solid #ffffff80;
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
   padding-top: 12px;
 }
 dt {
@@ -783,6 +821,9 @@ dt {
   grid-template-columns: 1fr 1fr;
   background: var(--ink);
   color: var(--light);
+}
+#next .art {
+  border-radius: 14px;
 }
 #next a {
   display: grid;
@@ -1101,6 +1142,7 @@ dt {
   opacity: 0;
 }
 .sw i {
+  border-radius: 14px;
   width: 50px;
   height: 28px;
   background: #97798f;
@@ -1108,6 +1150,7 @@ dt {
   transition: background 0.2s;
 }
 .sw i::after {
+  border-radius: 10px;
   content: '';
   position: absolute;
   inset: 4px auto 4px 4px;
@@ -1126,6 +1169,7 @@ dt {
   outline-offset: 3px;
 }
 .bank {
+  border-radius: 18px;
   padding: clamp(20px, 2.6vw, 40px);
   background: var(--ink);
   color: var(--light);
@@ -1140,6 +1184,8 @@ dt {
   font-variant-numeric: tabular-nums;
 }
 .bar {
+  overflow: hidden;
+  border-radius: 10px;
   height: 20px;
   background: #ffffff26;
   margin: 14px 0 18px;
@@ -1206,6 +1252,8 @@ dt {
 }
 .bars > div > div {
   height: 34px;
+  overflow: hidden;
+  border-radius: 17px;
   background: #ffffff73;
 }
 .bars i {
@@ -1223,6 +1271,7 @@ dt {
   min-height: 3.2em;
 }
 .photo {
+  border-radius: 18px;
   background: var(--light);
   padding: 12% 14%;
   overflow: hidden;
@@ -1250,6 +1299,7 @@ dt {
   padding: 6px 14px;
   margin-top: 6px;
   background: var(--light);
+  border-radius: 12px;
   text-align: left;
 }
 .cmds button:hover {
@@ -1287,6 +1337,8 @@ dt {
   height: 432px;
 }
 .rank li {
+  overflow: hidden;
+  border-radius: 12px;
   position: absolute;
   inset: 0 0 auto;
   height: 66px;
