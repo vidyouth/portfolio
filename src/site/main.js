@@ -80,7 +80,8 @@ function stand(slug) {
     r = W / H;
   let h, x, y;
   if (stacked()) {
-    h = Math.max((a.w * 1.09) / r, a.h / 0.56);
+    // The artwork goes above the text, however tall that is.
+    h = Math.max((a.w * 1.09) / r, (a.h * 1.045) / clamp(1 - ((texts[slug] ?? 0) + 24) / H, 0.4, 0.56));
     x = c.x + a.x;
     y = c.y + a.y + a.h / 2 + h * 0.022 - h / 2;
   } else {
@@ -125,6 +126,7 @@ const between = (a, b, t) => {
   return out;
 };
 
+const texts = {}; // height of the text in each room
 let stops = [],
   wholeAt = null,
   endAt = null;
@@ -132,6 +134,7 @@ function measure() {
   top0 = bar.offsetHeight;
   W = document.documentElement.clientWidth;
   H = innerHeight - top0;
+  $$(page.hidden ? '.stop' : '#hero').forEach((el) => (texts[el.dataset.room] = $('.card', el).offsetHeight));
   if (!home.hidden) {
     const y = (el) => el.getBoundingClientRect().top + scrollY;
     stops = $$('.stop').map((el) => {
