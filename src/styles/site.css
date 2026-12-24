@@ -354,7 +354,7 @@ body.project #stage.drag {
   content: '';
   display: block;
   height: 0.075em;
-  margin-bottom: 0.06em;
+  margin: 0 0 0.06em 0.055em;
   background: var(--ink);
   transform: scaleX(var(--t));
 }
@@ -458,7 +458,7 @@ body.project #stage.drag {
 #about h2 {
   grid-area: 1 / 1 / 2 / 10;
   z-index: 3;
-  font-size: min(10.4vw, 24vh);
+  font-size: min(9.6vw, 24vh);
   position: relative;
 }
 .say {
@@ -620,8 +620,7 @@ figcaption {
   align-self: end;
 }
 .lay-a .meta {
-  grid-area: 3 / 11 / 4 / 13;
-  align-self: end;
+  grid-area: 1 / 11 / 2 / 13;
   text-align: right;
 }
 .lay-b .model {
@@ -806,7 +805,7 @@ figcaption {
   z-index: 1;
   font-size: min(18.4vw, 44vh);
   letter-spacing: -0.045em;
-  margin-left: -0.05em;
+  margin-left: -0.03em;
   white-space: nowrap;
 }
 #work figure {
@@ -884,7 +883,7 @@ figcaption {
 #groups sup {
   align-self: flex-start;
   margin: 5px 0 0 3px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
   letter-spacing: 0;
   color: #9c3a24;
@@ -937,8 +936,8 @@ figcaption {
   text-underline-offset: 3px;
 }
 #row .slot {
-  margin-bottom: 8px;
-  max-height: 17vh;
+  margin-bottom: 18px;
+  max-height: 16vh;
 }
 #row .off {
   color: var(--quiet);
@@ -1246,6 +1245,7 @@ figcaption {
   white-space: nowrap;
 }
 .number p {
+  text-wrap: balance;
   position: relative;
   z-index: 3;
   justify-self: end;
@@ -1345,10 +1345,11 @@ figcaption {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: -11px auto;
+  inset: -11px auto -30px;
   left: 0;
   width: 100vw;
-  background: var(--bg);
+  background: linear-gradient(var(--bg) calc(100% - 22px), transparent);
+  pointer-events: none;
 }
 .routes button {
   min-height: 44px;
@@ -1972,6 +1973,12 @@ figcaption {
   .what .tag {
     font-size: 17px;
     margin-bottom: 14px;
+  }
+}
+/* its last letter would run under the model */
+@media (min-width: 761px) {
+  .step .n-referrai {
+    font-size: 0.86em;
   }
 }
 @media (max-width: 1100px) and (min-width: 761px) {

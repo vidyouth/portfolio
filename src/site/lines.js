@@ -47,7 +47,7 @@ float path(int id, float s, float u, float q){
   }
   if (id == 4) {            // IntentBridge: loose on one side, in order on the other
     float loose = 1. - smoothstep(.02, .72, u + (q - 1.) * .3);
-    return y + (noise(u * 7., s * 31.) * .11 + noise(u * 19., s * 73.) * .035) * loose;
+    return y + (noise(u * 7., s * 31.) * .08 + noise(u * 19., s * 73.) * .018) * loose;
   }
   if (id == 5) {            // Floor plans: right angles only, like stairs in section
     float k = u * 9. + .4, f = smoothstep(.47, .53, fract(k));

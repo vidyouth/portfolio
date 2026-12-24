@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0
+- Project pages: the project's own lines continue in the title spread, the problem opens in very large type, the poster fills half a page, and the key number fills a whole one.
+- The next project is shown with its studio picture.
+- Posters on the wall lift like paper and show the model underneath (mouse and keyboard).
+- Fixed: models no longer cover letters, dates no longer sit on shadows, photo no longer runs under the about title.
+
 ## 4.0
 - The cover's lines run through all eight projects. They draw what each project does, part around the text, and turn from one drawing into the next as you scroll. One line is always terracotta.
 - The building stands below the name, so VIDYUTH is fully readable.
