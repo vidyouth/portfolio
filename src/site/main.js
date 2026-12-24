@@ -7,7 +7,7 @@ import { mountMotion } from './motion.js';
 import { mountField } from './field.js';
 import { mountLines } from './lines.js';
 import { mountTerrain } from './terrain.js';
-import { homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
+import { PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -23,8 +23,7 @@ const clamp = THREE.MathUtils.clamp,
 let open = null,
   spin = 0,
   tilt = 0,
-  gl = null,
-  skill = null;
+  gl = null;
 
 /* ---------- homepage ---------- */
 if (!home.firstElementChild) home.innerHTML = homeHtml(P, ME); // opened on a project page
@@ -35,21 +34,17 @@ document.addEventListener('click', (ev) => {
   if (home.hidden) visit('/');
   go(b.dataset.go);
 });
-const go = (id) => (id === 'first' ? $('.step') : $('#' + id)).scrollIntoView({ behavior: 'auto' });
-$('#count button').onclick = () => {
-  go('all');
-  $('#grid a').focus({ preventScroll: true });
-};
+const go = (id) => $('#' + id).scrollIntoView({ behavior: 'auto' });
 $$('#groups button').forEach(
   (b) =>
     (b.onclick = () => {
       const on = b.getAttribute('aria-pressed') !== 'true';
       $$('#groups button').forEach((y) => y.setAttribute('aria-pressed', on && y === b));
-      skill = on ? new Set(b.dataset.used.split(' ')) : null;
+      const skill = on ? new Set(b.dataset.used.split(' ')) : null;
       $$('#row a').forEach((a) => a.classList.toggle('off', !!skill && !skill.has(a.dataset.slug)));
       $('#proof').textContent = on
         ? `${b.firstChild.textContent}: used in ${skill.size === N ? 'all ' + N : skill.size} project${skill.size > 1 ? 's' : ''}.`
-        : 'Choose a skill to light up the projects that use it. The small number says how many there are.';
+        : PROOF;
       if (on && $('#row').getBoundingClientRect().bottom > innerHeight)
         $('#row').scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
     }),
@@ -75,7 +70,10 @@ const VIEW = 6.3; // world units from the top to the bottom of the screen
 
 async function build() {
   if (!hasGpu()) throw new Error('No hardware-accelerated WebGL');
-  const model = await loadModels();
+  const css = getComputedStyle(document.documentElement),
+    colour = (name) => css.getPropertyValue(name).trim(),
+    night = colour('color-scheme') === 'dark'; // one hard lamp in a dark room
+  const model = await loadModels(colour('--terracotta'));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setClearColor(0, 0);
   // No tone mapping: a lit paper model should match the paper of the page.
@@ -85,8 +83,8 @@ async function build() {
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(18, 1, 6, 36); // a long lens, close to an architect's projection
   camera.position.z = VIEW / 2 / Math.tan((camera.fov * Math.PI) / 360);
-  scene.add(new THREE.HemisphereLight('#ffffff', '#d6cabb', 1.3));
-  const sun = new THREE.DirectionalLight('#fffcf7', 2.35);
+  scene.add(new THREE.HemisphereLight('#ffffff', '#d6cabb', night ? 0.5 : 1.3));
+  const sun = new THREE.DirectionalLight('#fffcf7', night ? 2.7 : 2.35);
   sun.position.set(-4.6, 6.4, 11);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -94,17 +92,17 @@ async function build() {
   sun.shadow.normalBias = 0.012;
   scene.add(sun, sun.target);
   // The page itself catches the shadows.
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.ShadowMaterial({ color: '#20201e', opacity: 0.24 }));
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.ShadowMaterial({ color: colour('--shade'), opacity: night ? 0.42 : 0.24 }));
   wall.position.z = -1.9;
   wall.receiveShadow = true;
   scene.add(wall);
 
   let z = 0;
   P.toReversed().forEach((p) => {
-    const { mesh, mats, height } = model(p.slug),
+    const { mesh, height } = model(p.slug),
       g = new THREE.Group();
     g.add(mesh);
-    bodies.unshift({ g, mesh, height, foot: z, mats: mats.map((m) => [m, m.color.clone()]), lift: 0.02, k: 0, dim: 0 });
+    bodies.unshift({ g, mesh, height, foot: z, lift: 0.02, k: 0 });
     z += height * FLOOR + 0.02;
     scene.add(g);
   });
@@ -125,26 +123,24 @@ function measure() {
     const r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + y + r.height / 2, w: r.width, h: r.height };
   };
-  const tower = at($('#tower'));
+  const tower = at($('#tower')),
+    tour = $('#tour').getBoundingClientRect(),
+    top = tour.top + y;
   P.forEach((p, i) => stops[i].push({ kind: 'open', a: 0, b: 0, out: 0.9, ...tower, i }));
-  $$('.step').forEach((s, i) => {
-    const r = s.getBoundingClientRect(),
-      top = r.top + y,
-      inner = $('.front', s).getBoundingClientRect(),
-      b = at($('.slot', s));
-    b.v = b.y - (inner.top + y);
-    stops[i].push({ kind: 'tour', a: top, b: top + r.height - H, in: 0.8, out: 0.8, ...b, top });
+  floors.forEach((el, i) => {
+    const step = (tour.height - H) / (N - 1),
+      box = el.getBoundingClientRect(),
+      s = { kind: 'tour', el: $('.slot', el), in: 0.01, out: 0.01 };
+    if (!stacked) Object.assign(s, { a: box.top + y - H, b: box.bottom + y });
+    else Object.assign(s, { a: i ? top + (i - 0.8) * step : top - H * 0.9, b: i < N - 1 ? top + (i + 0.8) * step : top + tour.height });
+    stops[i].push(s);
   });
-  const add = (kind, el, i) => {
-    const b = at(el),
-      mid = b.y - H / 2;
-    stops[i].push({ kind, a: mid - H * (kind === 'row' ? 0.6 : 0.3), b: mid + H * (kind === 'row' ? 0.75 : 0.5), in: 0.5, out: 0.3, ...b, i, el });
-  };
-  $$('.slot[data-kind=row]').forEach((el, i) => add('row', el, i));
-  P.forEach((p, i) => add('pile', $('#pile'), i));
+  const pile = at($('#pile')),
+    mid = pile.y - H / 2;
+  P.forEach((p, i) => stops[i].push({ kind: 'pile', a: mid - H * 0.3, b: mid + H * 0.5, in: 0.5, out: 0.3, ...pile }));
   const max = document.documentElement.scrollHeight - innerHeight;
   for (const s of stops) for (const t of s) t.a = Math.max(0, Math.min(t.a, max - 2));
-  M = { H, W, stops, tour: $('#tour').getBoundingClientRect().top + y, tourEnd: $('#tour').getBoundingClientRect().bottom + y };
+  M = { H, W, stops };
 }
 new ResizeObserver(() => {
   measure();
@@ -177,30 +173,15 @@ function pose(o, s, y, t, u, r) {
     flat = (x, py) => r.p.set((x - W / 2) * u, (H / 2 - py) * u, 0);
   if (s.kind === 'open') floor(o, s, y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7, 0.16 * Math.sin(t * 0.22));
   else if (s.kind === 'pile') floor(o, s, y, t, u, r, 0, 0.12 * Math.sin(t * 0.2));
-  else if (s.kind === 'tour') {
-    // it starts as a plan seen from above and stands up while you scroll past it
-    const h = calm ? 0.7 : clamp((y - s.a) / Math.max(1, s.b - s.a), 0, 1);
-    flat(s.x, calm ? s.y - y : s.v);
-    r.q.setFromEuler(E.set(-0.12 - ease(h * 1.3) * 0.86 + 0.015 * Math.sin(t * 0.7), 0, Math.PI / 6 - h * 0.92 + 0.02 * Math.sin(t * 0.5)));
-    r.s = (s.w * u) / 2.35;
-    r.out = 0.08 + ease(h * 1.35) * 0.92;
-    middle(o, r);
-  } else {
-    // close to the page, so the shadows stay short; scaled to look the same size from there
-    const z = gl.wall.position.z + 0.3,
-      back = 1 - z / gl.camera.position.z;
-    // read live, because the shelf sticks while the skills scroll past
-    const b = s.el.getBoundingClientRect();
-    flat(b.left + b.width / 2, b.top + b.height / 2).multiplyScalar(back).setZ(z);
-    r.s = ((s.w * u) / 2.3) * back;
-    r.out = o.hot ? 1 : 0.8;
-    r.q.setFromEuler(E.set(-0.95, 0, o.hot ? -0.4 : 0.35));
-    if (skill) {
-      if (skill.has(P[o.i].slug)) {
-        r.s *= 1.08;
-        r.out = 1;
-      } else r.s *= 0.88;
-    }
+  else {
+    // it lies flat while its floor is closed, and stands up as the floor opens around it
+    const o1 = stacked ? opened[o.i] : 1,
+      turn = stacked ? at - o.i : 0,
+      b = s.el.getBoundingClientRect();
+    flat(b.left + b.width / 2, b.top + b.height / 2);
+    r.q.setFromEuler(E.set(-0.14 - ease(o1) * 0.84 + 0.015 * Math.sin(t * 0.7), 0, -0.3 - turn * 0.9 + 0.02 * Math.sin(t * 0.5)));
+    r.s = o1 < 0.04 ? 0 : (b.height * u) / 1.95;
+    r.out = 0.05 + ease(o1 * 1.1 - 0.1) * 0.95;
     middle(o, r);
   }
   return r;
@@ -212,23 +193,10 @@ const mix = (a, b, t, r) => {
   r.out = a.out + (b.out - a.out) * t;
   return r;
 };
-function away(r, s, t, dir, H, u, small, i) {
+function away(r, s, t, dir, i) {
   // t: 0 in place, 1 gone
-  if (s.kind === 'tour') {
-    if (dir > 0) {
-      r.p.x += t * (small ? 0 : 7);
-      r.p.y -= t * (small ? 9 : 2.6);
-      r.p.z += t * 2;
-      Q2.setFromEuler(E.set(-0.5 * t, 1.5 * t, -0.6 * t));
-    } else {
-      r.p.x -= t * (small ? 1.5 : 2.4);
-      r.p.y += t * 7.5;
-      r.p.z -= t * 3;
-      Q2.setFromEuler(E.set(-1.1 * t, 0.5 * t, 0.5 * t));
-    }
-    r.q.premultiply(Q2);
-    if (t > 0.98) r.s = 0;
-  } else if (dir > 0) {
+  if (s.kind === 'tour') return Object.assign(r, { s: 0 });
+  if (dir > 0) {
     r.p.x += Math.sin(i * 2.4) * 4 * t;
     r.p.y -= t * 3;
     r.p.z += t * 2;
@@ -243,8 +211,7 @@ function away(r, s, t, dir, H, u, small, i) {
 function where(o, y, ys, t, u, r) {
   // ys: smoothed scroll, for travel; y: real scroll, for staying glued to the page
   const S = M.stops[o.i],
-    H = M.H,
-    small = M.W <= 760;
+    H = M.H;
   if (calm) {
     let best = S[0],
       bd = 1e9;
@@ -261,21 +228,20 @@ function where(o, y, ys, t, u, r) {
   while (k < S.length - 1 && ys > S[k].b && ys >= S[k + 1].a) k++;
   const s = S[k],
     n = S[k + 1];
-  if (ys <= s.b || !n) return pose(o, s, s.kind === 'tour' ? ys : y, t, u, r);
+  if (ys <= s.b || !n) return pose(o, s, y, t, u, r);
   const gap = Math.max(1, n.a - s.b),
-    cut = s.kind === 'row'; // never fly across the text between the shelf and the last page
-  if (!cut && gap < (s.out + n.in) * H)
-    return mix(pose(o, s, s.kind === 'tour' ? ys : y, t, u, A), pose(o, n, n.kind === 'tour' ? ys : y, t, u, B), ease((ys - s.b) / gap), r);
-  const half = cut ? gap / 2 : 1e9,
-    left = (ys - s.b) / Math.min(s.out * H, half),
-    come = (n.a - ys) / Math.min(n.in * H, half);
-  if (left < 1) return away(pose(o, s, s.kind === 'tour' ? ys : y, t, u, r), s, left * left, -1, H, u, small, o.i);
-  pose(o, n, n.kind === 'tour' ? ys : y, t, u, r);
+    far = s.kind === 'tour' || n.kind === 'tour';
+  if (!far && gap < (s.out + n.in) * H)
+    return mix(pose(o, s, y, t, u, A), pose(o, n, y, t, u, B), ease((ys - s.b) / gap), r);
+  const left = (ys - s.b) / (s.out * H),
+    come = (n.a - ys) / (n.in * H);
+  if (left < 1) return away(pose(o, s, y, t, u, r), s, left * left, -1, o.i);
+  pose(o, n, y, t, u, r);
   if (come >= 1) {
     r.s = 0;
     return r;
   }
-  return away(r, n, Math.pow(come, 1.6), 1, H, u, small, o.i);
+  return away(r, n, Math.pow(come, 1.6), 1, o.i);
 }
 
 /** False on stretches of the homepage that have no model, so nothing is drawn there. */
@@ -340,8 +306,7 @@ function draw(dt, now) {
   lean += (aim * 0.35 - lean) * f(3);
   for (const o of bodies) {
     let r = settle,
-      isOpen = open === o,
-      lit = 0;
+      isOpen = open === o;
     if (isOpen) {
       const s = small ? vw / 3 : Math.min(vw * 0.17, vh * 0.3);
       T.p.set(small ? 0 : vw * 0.25, small ? vh * 0.055 : -vh * 0.06, 0.6);
@@ -359,8 +324,6 @@ function draw(dt, now) {
       r = f(6);
     } else {
       where(o, y, ys, t, u, T);
-      const row = M.stops[o.i].find((s) => s.kind === 'row');
-      if (skill && !skill.has(P[o.i].slug) && Math.abs(y - row.y + h / 2) < h * 1.2) lit = 0.6;
     }
     if (o.k < 0.01) {
       o.g.position.copy(T.p);
@@ -374,61 +337,48 @@ function draw(dt, now) {
     o.g.visible = o.k > 0.01;
     o.lift += (T.out - o.lift) * f(isOpen ? 1.8 : 5);
     o.mesh.scale.z = 4 * Math.max(0.01, o.lift);
-    if (Math.abs(lit - o.dim) > 0.002) {
-      o.dim += (lit - o.dim) * f(7);
-      for (const [m, c] of o.mats) m.color.copy(c).multiplyScalar(1 - o.dim);
-    }
   }
   renderer.render(scene, camera);
 }
-function counter() {
-  const c = $('#count');
-  if (!M || home.hidden) return c.classList.add('off');
-  const k = $$('.step').findIndex((s) => {
-    const r = s.getBoundingClientRect();
-    return r.top < innerHeight * 0.5 && r.bottom > innerHeight * 0.5;
+
+/* The eight floors of the building. The one you have scrolled to is open and the others are closed. */
+const floors = $$('.step'),
+  fields = $$('.fields i'),
+  opened = P.map(() => 1);
+let at = 0, // which floor, with the part of the way to the next one behind the point
+  stacked = false;
+function stack() {
+  stacked = !calm && innerHeight > 540;
+  $('#tour').classList.toggle('stack', stacked);
+  if (!stacked) floors.forEach((el) => el.style.removeProperty('--o'));
+  rise();
+}
+function rise() {
+  if (!stacked || home.hidden) return;
+  const box = $('#tour').getBoundingClientRect();
+  if (box.bottom < -innerHeight || box.top > innerHeight * 2) return;
+  at = clamp(-box.top / (box.height - innerHeight), 0, 1) * (N - 1);
+  floors.forEach((el, i) => {
+    const o = 1 - ease((Math.abs(at - i) - 0.2) / 0.6);
+    if (o === opened[i] && el.style.getPropertyValue('--o')) return;
+    opened[i] = o;
+    for (const e of [el, fields[i]]) e.style.setProperty('--o', o.toFixed(4));
+    $('.inside', el).inert = o < 0.6;
   });
-  c.classList.toggle('off', k < 0);
-  if (k >= 0) $('span', c).textContent = `${k + 1} of ${N}`;
 }
-addEventListener('scroll', counter, { passive: true });
-
-/** Each project's name finds its form while you scroll through its spread. */
-const names = $$('.step');
-function compose() {
-  if (calm || home.hidden) return;
-  for (const el of names) {
-    const r = el.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight) continue;
-    const t = ease((innerHeight * 0.55 - r.top) / (innerHeight * 0.85));
-    el.style.setProperty('--t', t.toFixed(4));
-  }
-}
-addEventListener('scroll', compose, { passive: true });
-
-/** Each project's words clear the page while its model travels, so they never cross. */
-const words = $$('.step .front');
-function fade() {
-  if (!gl || calm || home.hidden) return;
-  const H = innerHeight;
-  for (const el of words) {
-    const r = el.closest('.step').getBoundingClientRect();
-    if (r.bottom < -H || r.top > H * 2) continue;
-    el.style.opacity = Math.min(ease((H * 0.42 - r.top) / (H * 0.3)), ease((r.bottom - H * 0.62) / (H * 0.3))).toFixed(3);
-  }
-}
-addEventListener('scroll', fade, { passive: true });
+addEventListener('scroll', rise, { passive: true });
+addEventListener('resize', stack);
 
 /** Marks the section you are reading in the running head. */
 const heads = $$('#bar [data-go]');
 function here() {
   const line = innerHeight * 0.4;
-  let on = page.hidden ? null : 'all';
+  let on = page.hidden ? null : 'tour';
   if (page.hidden)
     for (const [id, name] of [
       ['about', 'about'],
-      ['tour', 'all'],
-      ['all', 'all'],
+      ['tour', 'tour'],
+      ['all', 'tour'],
       ['work', 'work'],
       ['skills', null],
       ['end', 'end'],
@@ -439,19 +389,6 @@ function here() {
 addEventListener('scroll', here, { passive: true });
 
 /* ---------- pointer ---------- */
-$$('#row a').forEach((a) => {
-  const o = () => bodies[P.findIndex((p) => projectPath(p) === a.getAttribute('href'))];
-  for (const [n, v] of [
-    ['pointerenter', 1],
-    ['pointerleave', 0],
-    ['focus', 1],
-    ['blur', 0],
-  ])
-    a.addEventListener(n, () => {
-      const b = o();
-      if (b) b.hot = v;
-    });
-});
 let press = null,
   aim = 0;
 addEventListener('pointermove', (ev) => ev.pointerType === 'mouse' && (aim = ev.clientX / innerWidth - 0.5), { passive: true });
@@ -482,7 +419,7 @@ addEventListener('keydown', (ev) => {
 history.scrollRestoration = 'manual';
 let kept = 0,
   from = null,
-  at = null;
+  address = null;
 const clean = (path) => path.replace(/\/*$/, '/');
 addEventListener(
   'scroll',
@@ -492,7 +429,7 @@ addEventListener(
   { passive: true },
 );
 function visit(path) {
-  if (clean(path) !== at) {
+  if (clean(path) !== address) {
     history.pushState(null, '', path);
     show();
   }
@@ -506,10 +443,10 @@ document.addEventListener('click', (ev) => {
   }
 });
 function show() {
-  const first = at === null,
+  const first = address === null,
     path = clean(location.pathname);
-  if (path === at) return;
-  at = path;
+  if (path === address) return;
+  address = path;
   leave?.();
   leave = null;
   const i = P.findIndex((p) => projectPath(p) === path),
@@ -519,7 +456,6 @@ function show() {
   document.body.classList.toggle('project', !!p);
   document.body.classList.toggle('home', !p);
   spin = tilt = 0;
-  bodies.forEach((o) => (o.hot = 0));
   if (!first) {
     document.title = p ? `${p.title} · ${ME.person.name}` : ME.person.name;
     $('link[rel=canonical]')?.setAttribute('href', new URL(path, $('link[rel=canonical]').href).href);
@@ -537,12 +473,13 @@ function show() {
     open = null;
     leave = enter(home, first);
     if (was) {
+      rise();
       scrollTo(0, from ?? 0);
+      rise();
       measure();
       ys = scrollY;
     }
   }
-  counter();
   here();
 }
 /** Starts the scroll effects and line drawings of the page that is now showing. */
@@ -555,11 +492,12 @@ function enter(root, first) {
     if (field && first && !calm) field.pulse(1);
     stop.push(field, gl && mountTerrain(room, { calm }));
   }
-  if (gl) {
-    const spreads = $$('.step, #hero, .number', root).map((el) => ({
+  if (gl && (!mast || stacked)) {
+    const spreads = $$('.step, #hero, .number', root).map((el, i) => ({
       el,
+      open: mast && (() => opened[i]),
       id: P.findIndex((p) => p.slug === el.dataset.slug),
-      words: $$('.what, .figure, .meta, .m .name, #intro, nav, .number p', el),
+      words: $$('.m .name, .what, .figure, #intro, nav, .number p', el),
     }));
     lines = mountLines(canvas, spreads, { calm });
     stop.push(() => {
@@ -602,13 +540,12 @@ try {
   $$('.slot[data-slug]').forEach((el) => (el.innerHTML = still(el.dataset.slug)));
   for (const el of [$('#tower'), $('#pile')]) el.innerHTML = still('tower');
 }
+stack();
 show();
 if (location.hash && !home.hidden) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 age = 9;
 if (gl) {
   measure();
-  fade();
-  compose();
   running = true;
   last = performance.now();
   requestAnimationFrame(frame);

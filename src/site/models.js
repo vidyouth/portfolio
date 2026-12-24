@@ -2,10 +2,10 @@
 // reaches every corner (scripts/artwork/models.py); this file reads the result.
 import * as THREE from 'three';
 
-const COLOURS = { paper: '#f1eee7', ink: '#2b2b28', terracotta: '#b94b32', stone: '#a7a69b', sand: '#d8d0c1' };
+const COLOURS = { paper: '#f1eee7', ink: '#2b2b28', stone: '#a7a69b', sand: '#d8d0c1' };
 
-/** Loads the shapes. Rejects when they can't be fetched, and the page then shows still pictures. */
-export async function loadModels() {
+/** Loads the shapes. `terracotta` is the version's own warm colour. Rejects when they can't be fetched, and the page then shows still pictures. */
+export async function loadModels(terracotta) {
   const res = await fetch('/models/models.bin');
   if (!res.ok) throw new Error(`Models: ${res.status}`);
   const buffer = await res.arrayBuffer();
@@ -29,7 +29,7 @@ export async function loadModels() {
     geo.setIndex(new THREE.BufferAttribute(new Uint16Array(buffer, at + m.verts * 16, m.indices), 1));
     const mats = m.groups.map(([colour, first, count], i) => {
       geo.addGroup(first, count, i);
-      return new THREE.MeshStandardMaterial({ color: COLOURS[colour], roughness: 0.9, map: light });
+      return new THREE.MeshStandardMaterial({ color: COLOURS[colour] ?? terracotta, roughness: 0.9, map: light });
     });
     const mesh = new THREE.Mesh(geo, mats);
     mesh.scale.setScalar(4); // positions are stored as a quarter of their size

@@ -34,6 +34,19 @@ test('homepage text is in the HTML before any script runs', async ({ request }) 
   expect(html).not.toContain('@gmail.com');
 });
 
+test('scrolling opens one project floor at a time', async ({ page }) => {
+  await page.goto('/');
+  const open = () => page.locator('.step').evaluateAll((all) => all.map((el) => el.clientHeight).reduce((best, h, i, hs) => (h > hs[best]! ? i : best), 0));
+  for (const part of [0, 3, 7]) {
+    await page.evaluate((k) => {
+      const tour = document.querySelector('#tour')!.getBoundingClientRect();
+      scrollTo(0, scrollY + tour.top + ((tour.height - innerHeight) * k) / 7);
+    }, part);
+    await expect.poll(open).toBe(part);
+    await expect(page.locator('.step .btn').nth(part)).toBeInViewport();
+  }
+});
+
 test('a skill lights up the projects that use it', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'FAISS' }).click();
@@ -169,8 +182,8 @@ test('without a graphics card the page falls back to still pictures', async ({ p
   await page.goto('/');
   await expect(page.locator('body')).toHaveClass(/flat/);
   await expect(page.locator('#stage')).toBeHidden();
-  // one picture per project in the tour and on the shelf, and the stacked building twice
-  for (const place of ['#tour .slot > img', '#row .slot > img']) await expect(page.locator(place)).toHaveCount(SLUGS.length);
+  // one picture per project, and the stacked building twice
+  await expect(page.locator('#tour .slot > img')).toHaveCount(SLUGS.length);
   await expect(page.locator('#tower > img, #pile > img')).toHaveCount(2);
   // the lettering is drawn as lines only when the browser can
   await expect(page.locator('.mast')).not.toHaveClass(/lined/);

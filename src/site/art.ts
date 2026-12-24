@@ -8,13 +8,11 @@ const I = '#20201e';
 const T = '#b94b32';
 const S = '#a7a69b';
 const D = '#d8d0c1';
+const SHEET = { paper: P, ink: I, terracotta: T, stone: S, sand: D };
 
 export interface Art {
-  /** Background and text colour of the project's spread and page header. */
-  field: string;
-  on: string;
-  /** Which of the spread layouts in site.css it uses. */
-  layout: 'a' | 'b' | 'c';
+  /** The colour of its floor on the homepage, its page header and its poster. */
+  field: keyof typeof SHEET;
   figure: [value: string, caption: string];
   /** What the studio picture of its model shows. */
   shot: string;
@@ -35,9 +33,7 @@ const type = (text: string, x: number, y: number, size: number, fill: string, mo
 export const ART: Record<string, Art> = {
   // one partner, the people they bring in, and the people those bring in
   referrai: {
-    field: T,
-    on: '#fffdf9',
-    layout: 'a',
+    field: 'terracotta',
     figure: ['0', 'overdrafts when withdrawals arrive at the same moment'],
     shot: 'A paper model: one tall block feeds three smaller ones, and those feed nine, through terracotta channels',
     poster: () => {
@@ -54,9 +50,7 @@ export const ART: Record<string, Art> = {
   },
   // a facade photographed from the street, and the upright rectangle it should be
   rectifyclip: {
-    field: D,
-    on: I,
-    layout: 'b',
+    field: 'sand',
     figure: ['46,934', 'rows in the grid of controlled measurements'],
     shot: 'A model of a facade that narrows as it rises, seen through an upright black frame',
     poster: () => {
@@ -66,16 +60,14 @@ export const ART: Record<string, Art> = {
       };
       const quad = (u0: number, v0: number, u1: number, v1: number, fill: string) =>
         `<path d="M${[at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)].map((q) => q.map((n) => n.toFixed(1)).join(' ')).join('L')}Z" fill="${fill}"/>`;
-      return `${rect(0, 0, 400, 500, T)}${quad(0, 0, 1, 1, I)}${times(9, (r) =>
+      return `${rect(0, 0, 400, 500, D)}${quad(0, 0, 1, 1, I)}${times(9, (r) =>
         times(5, (c) => quad(0.07 + c * 0.18, 0.04 + r * 0.106, 0.2 + c * 0.18, 0.105 + r * 0.106, (r * 3 + c * 2) % 7 === 0 ? T : P)),
-      )}<rect x="150" y="80" width="230" height="420" fill="none" stroke="${P}" stroke-width="1.5" stroke-dasharray="6 6"/><g transform="rotate(-90)">${type('Rectify', -480, 104, 84, P)}${type('CLIP', -196, 104, 84, I)}</g>`;
+      )}<rect x="150" y="80" width="230" height="420" fill="none" stroke="${I}" stroke-width="1.5" stroke-dasharray="6 6"/><g transform="rotate(-90)">${type('Rectify', -480, 104, 84, I)}${type('CLIP', -196, 104, 84, T)}</g>`;
     },
   },
   // millions of quiet lines and the one that matters
   logpulse: {
-    field: I,
-    on: P,
-    layout: 'c',
+    field: 'ink',
     figure: ['0.92', 'AUC when rating severity on a log of 4.7 million lines'],
     shot: 'Thin paper fins of different heights, with two tall terracotta ones standing out',
     poster: () => {
@@ -90,9 +82,7 @@ export const ART: Record<string, Art> = {
   },
   // code, one flagged line, and a closer look
   'vuln-triage': {
-    field: S,
-    on: I,
-    layout: 'a',
+    field: 'stone',
     figure: ['p = 1.0', 'an honest null result, reported as one'],
     shot: 'A white brick wall with one terracotta brick drawn out of it',
     poster: () => {
@@ -105,9 +95,7 @@ export const ART: Record<string, Art> = {
   },
   // a span between what was asked and what was meant
   intentbridge: {
-    field: T,
-    on: '#fffdf9',
-    layout: 'b',
+    field: 'terracotta',
     figure: ['89.5%', 'accuracy at spotting intent, in cross-validation'],
     shot: 'A model bridge with a terracotta deck, from tumbled blocks on one side to ordered blocks on the other',
     poster: () => {
@@ -117,9 +105,7 @@ export const ART: Record<string, Art> = {
   },
   // a plan drawn as polygons, checked against the rules
   'floorplan-rlvr': {
-    field: P,
-    on: I,
-    layout: 'c',
+    field: 'paper',
     figure: ['13,485', 'floor plans converted, all passing the check'],
     shot: 'A paper model of a house without its roof, one room with a terracotta floor',
     poster: () =>
@@ -127,9 +113,7 @@ export const ART: Record<string, Art> = {
   },
   // passages, and the marks that say where an answer came from
   quill: {
-    field: D,
-    on: I,
-    layout: 'a',
+    field: 'sand',
     figure: ['70 / 30', 'the blend of meaning and exact words in every search'],
     shot: 'A twisted stack of paper sheets with one terracotta page',
     poster: () => {
@@ -145,9 +129,7 @@ export const ART: Record<string, Art> = {
   },
   // a run of gates; the work has to pass every one
   hackforge: {
-    field: I,
-    on: P,
-    layout: 'b',
+    field: 'ink',
     figure: ['48', 'behaviour tests on the safety hooks'],
     shot: 'A row of gates, each smaller than the last, leading to one black block',
     poster: () =>
@@ -169,7 +151,7 @@ export const art = (slug: string): Art => {
 };
 
 export const poster = (slug: string): string =>
-  `<svg class="poster" viewBox="0 0 400 500" aria-hidden="true" focusable="false">${rect(0, 0, 400, 500, art(slug).field)}${art(slug).poster()}</svg>`;
+  `<svg class="poster" viewBox="0 0 400 500" aria-hidden="true" focusable="false">${rect(0, 0, 400, 500, SHEET[art(slug).field])}${art(slug).poster()}</svg>`;
 
 /** Which letters of a name move, and how. The styles are under "names" in site.css. */
 const PULSE = [0, 0.06, 0.03, 0.16, 0.3, 0.62, 0.24, 0.08]; // the height each letter of LogPulse grows by

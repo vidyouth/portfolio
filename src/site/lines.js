@@ -96,13 +96,14 @@ uniform vec2 size;
 uniform float dpr;
 uniform vec4 edges;       // top and bottom of both spreads on the screen
 uniform vec3 upper, lower, upperHero, lowerHero;
+uniform vec2 seen;        // how far each of them is faded in
 out vec4 o;
 void main(){
   float y = size.y - gl_FragCoord.y / dpr;
   bool first = y >= edges.x && y < edges.y;
   if (!first && (y < edges.z || y > edges.w)) discard;
   vec3 c = hero > .5 ? (first ? upperHero : lowerHero) : (first ? upper : lower);
-  float a = hero > .5 ? 1. : .42;
+  float a = (hero > .5 ? 1. : .42) * (first ? seen.x : seen.y);
   o = vec4(c * a, a);
 }`;
 
@@ -125,11 +126,10 @@ function blocks(els) {
   return out;
 }
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-const TERRACOTTA = '#b94b32';
 
 /**
  * Draws the lines behind the given spreads: { el, id, words }, where id picks the drawing
- * and words are the elements to avoid. Returns { draw, stop }, or null when the browser can't.
+ * and words are the elements to avoid. A spread that folds shut also has open(), from 0 to 1. Returns { draw, stop }, or null when the browser can't.
  */
 export function mountLines(before, list, { calm }) {
   const canvas = document.createElement('canvas');
@@ -155,7 +155,7 @@ export function mountLines(before, list, { calm }) {
   gl.useProgram(program);
   const at = (n) => gl.getUniformLocation(program, n);
   const uni = Object.fromEntries(
-    ['size', 'mixed', 'time', 'dpr', 'prog', 'which', 'words', 'hand', 'edges', 'upper', 'lower', 'upperHero', 'lowerHero'].map((n) => [n, at(n)]),
+    ['size', 'mixed', 'time', 'dpr', 'prog', 'which', 'words', 'hand', 'edges', 'upper', 'lower', 'upperHero', 'lowerHero', 'seen'].map((n) => [n, at(n)]),
   );
   // One strip for all the lines, with empty triangles joining them.
   const v = [];
@@ -177,11 +177,12 @@ export function mountLines(before, list, { calm }) {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   before.before(canvas);
 
-  const spreads = list.map(({ el, id, words }) => {
+  const spreads = list.map(({ el, id, words, open }) => {
     const css = getComputedStyle(el),
       field = css.getPropertyValue('--field').trim(),
-      on = css.getPropertyValue('--on').trim();
-    return { el, id, words, on: rgb(on), hero: rgb(field === TERRACOTTA ? '#20201e' : TERRACOTTA) };
+      on = css.getPropertyValue('--on').trim(),
+      warm = css.getPropertyValue('--terracotta').trim();
+    return { el, id, words, open, on: rgb(on), hero: rgb(field === warm ? css.getPropertyValue('--ink').trim() : warm) };
   });
   const hand = { x: 0, y: 0, press: 0, ring: 0, want: 0, moved: 0 };
   const move = (ev) => {
@@ -207,7 +208,7 @@ export function mountLines(before, list, { calm }) {
       h = canvas.clientHeight,
       dpr = Math.min(devicePixelRatio, w > 760 ? 2 : 1.5);
     const boxes = spreads.map((s) => s.el.getBoundingClientRect());
-    let i = boxes.findIndex((r) => r.bottom > 0 && r.top < h);
+    let i = boxes.findIndex((r, k) => r.bottom > 0 && r.top < h && (!spreads[k].open || spreads[k].open() > 0));
     if (i < 0) {
       if (shown) gl.clear(gl.COLOR_BUFFER_BIT);
       shown = false;
@@ -219,7 +220,7 @@ export function mountLines(before, list, { calm }) {
     hand.ring *= Math.exp(-dt * 1.9);
     if (hand.press < 0.004) hand.press = 0;
     if (hand.ring < 0.004) hand.ring = 0;
-    const key = `${i}|${boxes[i].top}|${w}|${h}|${hand.press && hand.x + hand.y * 9 + hand.press}|${hand.ring && now}`;
+    const key = `${i}|${boxes[i].top}|${boxes[i].bottom}|${w}|${h}|${hand.press && hand.x + hand.y * 9 + hand.press}|${hand.ring && now}`;
     if (key === was) return; // nothing moved
     was = key;
     shown = true;
@@ -244,8 +245,11 @@ export function mountLines(before, list, { calm }) {
     );
     gl.uniform4fv(uni.words, words);
     gl.uniform2i(uni.which, a.id, touching ? b.id : a.id);
-    gl.uniform2f(uni.prog, progress(boxes[i]), progress(boxes[j]));
-    gl.uniform1f(uni.mixed, !touching ? 0 : Math.min(1, Math.max(0, 1 - edge / h)));
+    const upper = a.open?.() ?? 1,
+      lower = b.open?.() ?? 1;
+    gl.uniform2f(uni.prog, a.open ? upper : progress(boxes[i]), b.open ? lower : progress(boxes[j]));
+    gl.uniform2f(uni.seen, upper, lower);
+    gl.uniform1f(uni.mixed, !touching ? 0 : b.open ? lower : Math.min(1, Math.max(0, 1 - edge / h)));
     gl.uniform1f(uni.time, now);
     gl.uniform4f(uni.hand, hand.x, hand.y, hand.press, hand.ring);
     gl.uniform4f(uni.edges, boxes[i].top, edge, next.top, next.bottom);

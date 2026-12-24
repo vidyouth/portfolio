@@ -28,7 +28,7 @@ const data = JSON.stringify({ projects, profile }).replaceAll('<', '\\u003c');
     <a class="who" href="/" aria-label={`${profile.person.name}, homepage`}>{first}<span>&nbsp;{rest}</span></a>
     <nav aria-label="Sections">
       <a href="/#about" data-go="about">About</a>
-      <a href="/#all" data-go="all">Projects</a>
+      <a href="/#tour" data-go="tour">Projects</a>
       <a href="/#work" data-go="work">Experience</a>
       <a href="/#end" data-go="end">Contact</a>
     </nav>
@@ -36,7 +36,6 @@ const data = JSON.stringify({ projects, profile }).replaceAll('<', '\\u003c');
   <canvas id="stage" aria-hidden="true"></canvas>
   <div id="main" tabindex="-1">
   <main id="home" hidden={!!project} set:html={project ? '' : homeHtml(projects, profile)} />
-  <div id="count" class="off"><span></span><button type="button">Skip to all projects</button></div>
   <article id="page" hidden={!project} style={project && pageColours(project)} set:html={project ? projectHtml(projects, project) : ''} />
   </div>
   <script type="application/json" id="site-data" is:inline set:html={data} />
