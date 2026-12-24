@@ -121,7 +121,7 @@ export function mountTerrain(host, { calm = false } = {}) {
       running = false;
       return;
     }
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016),
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016,
       k = (rate) => 1 - Math.exp(-dt * rate);
     last = now;
     up += (1 - up) * k(1.6);
@@ -134,7 +134,7 @@ export function mountTerrain(host, { calm = false } = {}) {
   const wake = () => {
     if (!running && seen && alive && !calm) {
       running = true;
-      last = performance.now();
+      last = 0;
       requestAnimationFrame(frame);
     }
   };
