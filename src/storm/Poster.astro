@@ -12,7 +12,7 @@ const x = POSTERS[p.slug]!;
   {p.slug === 'intentbridge' && <Fragment set:html={dialog} />}
   <div class="card">
     <p class="kind">{p.category}, {p.when}</p>
-    <p class="tag">{p.tagline}</p>
+    <p class="tag">{x.line}</p>
     <p class="figure"><b set:html={x.figure[0]} /><span>{x.figure[1]}</span></p>
     {x.controls && <Fragment set:html={x.controls} />}
     <p class="say" aria-live="polite" data-say>{x.hint}</p>

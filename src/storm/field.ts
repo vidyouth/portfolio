@@ -173,13 +173,15 @@ export class Field {
       else { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.8; if (!cloud) ctx.stroke(); }
       const g = glyph(t.ch);
       const p = Math.min(x1 - x0, h) * pad + 1.5;
-      const ratio = (x1 - x0 - 2 * p) / (h - 2 * p);
+      // A plain bar would fill its tile edge to edge and stop looking like a letter.
+      const px = t.ch === 'I' || t.ch === '1' ? Math.max(p, (x1 - x0) * 0.17) : p;
+      const ratio = (x1 - x0 - 2 * px) / (h - 2 * p);
       const k = Math.max(0, Math.min(1, (ratio - g.r[0]) / (g.r[1] - g.r[0])));
       ctx.beginPath();
       for (const c of g.c) {
         for (let i = 0; i < c.length; i += 3) {
           const v = c[i + 2]!;
-          const [l, r] = [left(v) + p, right(v) - p];
+          const [l, r] = [left(v) + px, right(v) - px];
           const x = l + (c[i]! + (c[i + 1]! - c[i]!) * k) * (r - l);
           const [top, bot] = [this.seamY(t.row, x / W, H) + p, this.seamY(t.row + 1, x / W, H) - p];
           to(x, top + v * (bot - top), !i);

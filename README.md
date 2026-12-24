@@ -21,7 +21,7 @@ Visitor ─► Cloudflare CDN ─► static files from dist/  (HTML, PDFs, sitem
 | Part | Where | Notes |
 | --- | --- | --- |
 | Site | `src/` (Astro 7, MDX, TypeScript strictest) | Every page is pre-rendered HTML |
-| Frontend | `src/site/`, `src/styles/site.css`, `src/layouts/Site.astro` | See [Frontend](#frontend) |
+| Frontend | `src/storm/`, `src/styles/storm.css`, `src/layouts/Storm.astro` | See [Frontend](#frontend) |
 | Projects | `src/content/projects/*.json` | Imported from the project write-ups by `scripts/import-project-docs.py`; schema in `src/lib/schemas.ts` |
 | Architectures | `src/content/architecture/*.json` | Hand-written graph per project: components, connections, groups and walk-through flows; validated at build |
 | Data API | `src/pages/data/` | Static JSON built at deploy time: `/data/index.json` lists every endpoint |
@@ -56,14 +56,15 @@ npm run check && npm test && npm run test:e2e
 | --- | --- |
 | `src/lib/site.ts` | The data the pages show, taken from the projects, architectures and resume |
 | `src/data/skill-projects.ts` | Which projects each skill lights up on the homepage |
-| `src/site/templates.ts` | HTML of the homepage and project pages, used at build time and in the browser |
-| `src/site/main.js` | The 3D scene (Three.js) and moving between pages without a reload |
-| `src/site/icons.js` | Each project's icon shape and colours |
-| `src/site/arch.js` | The architecture on the page: components, lines, routes |
-| `src/site/results.js` | Interactive results per project. **The numbers are copied from the write-ups, so update them here too** |
-| `src/site/contact.js` | Contact form and Turnstile |
+| `src/storm/projects.ts` | What each project's poster says |
+| `src/storm/scenes/` | The eight live posters |
+| `src/storm/field.ts`, `bolt.ts`, `clouds.ts` | Letter walls, lightning and the halftone cloud |
+| `src/storm/circuit.ts` | The architecture on the page: components, lines, routes |
+| `src/storm/results.js` | Interactive results per project. **The numbers are copied from the write-ups, so update them here too** |
+| `src/storm/contact.js` | Contact form and Turnstile |
 
-Without WebGL or a graphics card the cases become flat icons, and with "reduce motion" on nothing moves by itself.
+The design and its rules are in [STORM.md](STORM.md). `node scripts/build-preview.mjs out.html` packs the built site into one file.
+Everything is drawn on 2D canvas (WebGL only adds the halftone cloud), and with "reduce motion" on nothing moves by itself.
 `public/og-default.png` is the picture shown when the site is shared; it is a screenshot of the homepage.
 
 ## Updating projects

@@ -24,9 +24,9 @@ export default function short({ stage, root, calm, say }: Setup): Scene {
     const line = code.querySelector<HTMLElement>(code.classList.contains('fixed') ? '[data-fix]' : '[data-bug]')!;
     const c = stage.canvas.getBoundingClientRect();
     const b = line.getBoundingClientRect();
-    const x = b.left - c.left + Math.min(b.width * 0.72, stage.w * 0.5);
+    const x = b.left - c.left + Math.min(b.width * 0.8, stage.w * (stage.w < 700 ? 0.8 : 0.5));
     code.classList.remove('bad', 'good');
-    bolt = strike([x + stage.w * 0.12, band * 0.8], [x, b.top - c.top + b.height * 0.4], { rough: 0.2, forks: 7 });
+    bolt = strike([Math.min(stage.w * 0.94, x + stage.w * 0.12), band * 0.8], [x, b.top - c.top + b.height * 0.4], { rough: 0.2, forks: 7 });
     grow = calm ? 1 : 0;
     if (calm) verdict();
     stage.wake();
@@ -50,7 +50,7 @@ export default function short({ stage, root, calm, say }: Setup): Scene {
         const was = grow;
         grow = Math.min(1, grow + dt / 0.22);
         if (was < 1 && grow === 1) verdict();
-        drawBolt(ctx, bolt, { width: 20, fill: code.classList.contains('fixed') ? C.wht : C.yel, grow });
+        drawBolt(ctx, bolt, { width: Math.min(24, stage.w * 0.032), fill: code.classList.contains('fixed') ? C.wht : C.yel, grow });
       }
       return !fired || grow < 1;
     },

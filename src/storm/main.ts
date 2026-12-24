@@ -1,5 +1,5 @@
 import { Stage, calm } from './stage';
-import { BYE, wall } from './hero';
+import { BYE, strip, wall } from './hero';
 import { mountContact } from './contact.js';
 import { mountResults, RESULTS } from './results.js';
 import { mountCircuit } from './circuit';
@@ -43,6 +43,8 @@ export function mount(page: Document | HTMLElement = document) {
       stage.run(SCENES[root.dataset.scene!]!({ stage, root, calm: still, area, say: (s) => (note.textContent = s || rest) }));
     }, { rootMargin: '60% 0px' }).observe(root);
   });
+
+  page.querySelectorAll<HTMLCanvasElement>('[data-strip]').forEach((c) => strip(c, c.dataset.strip!));
 
   const proof = $('#proof', page);
   page.querySelectorAll<HTMLButtonElement>('[data-used]').forEach((b) => b.addEventListener('click', () => {

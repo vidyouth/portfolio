@@ -21,10 +21,10 @@ const data = JSON.stringify({ slug: p.slug, nodes: p.nodes, edges: p.edges, grou
   </section>
   <section class="how" id="how">
     <h2>How it works</h2>
-    <p>{p.summary}</p>
+    <p>{p.tagline}</p>
     <div id="live"><noscript><img src={`/data/projects/${p.slug}/architecture.svg`} alt={`Architecture diagram of ${POSTERS[p.slug]!.name}`} /></noscript></div>
   </section>
   <section class="results" id="results"></section>
-  <a class="next" href={`/projects/${next.slug}/`}><small>Next project</small><b>{POSTERS[next.slug]!.name}</b></a>
+  <a class="next" href={`/projects/${next.slug}/`}><small>Next project</small><b class="seen-by-readers">{POSTERS[next.slug]!.name}</b><canvas data-strip={POSTERS[next.slug]!.name.toUpperCase()} aria-hidden="true"></canvas></a>
   <script type="application/json" id="project-data" is:inline set:html={data} />
 </Storm>

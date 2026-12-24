@@ -12,7 +12,7 @@ const at = home ? '' : '/';
   <a class="skip" href="#main">Skip to content</a>
   <header class="bar"><a href={home ? '#top' : '/'}>{person.name}</a><nav aria-label="Main"><a href={`${at}#projects`}>Projects</a><a href={`${at}#experience`}>Experience</a><a href={`${at}#contact`}>Contact</a></nav></header>
   <main id="main"><slot /></main>
-  <footer class="foot"><span>{person.name}, {person.location}</span><span><a href={person.links.github}>GitHub</a><a href={person.links.linkedin}>LinkedIn</a></span></footer>
+  <footer class="foot"><span>{person.name}</span><span><a href={person.links.github}>GitHub</a><a href={person.links.linkedin}>LinkedIn</a></span></footer>
   <script>
     import '../storm/main.ts';
   </script>

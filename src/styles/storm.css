@@ -75,7 +75,7 @@ button { cursor: pointer; }
 .index a:focus-visible { outline-offset: -6px; }
 
 /* Posters: one project, one screen */
-.poster { --t: 0px; --b: 0px; position: relative; --h: max(100svh, 640px); height: var(--h); background: var(--bg); color: var(--fg); overflow: hidden; scroll-margin-top: 48px; }
+.poster { --t: 0px; --b: 0px; position: relative; --h: max(100svh - 48px, 640px); height: var(--h); background: var(--bg); color: var(--fg); overflow: hidden; scroll-margin-top: 48px; }
 .poster > canvas { position: absolute; inset: 0; z-index: 2; touch-action: pan-y; }
 .card { position: absolute; z-index: 3; top: var(--t); bottom: var(--b); width: clamp(310px, 27vw, 430px); display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; padding: 30px 30px 34px; background: var(--card); color: var(--on); overflow: auto; }
 .poster.right .card { right: 0; padding-left: 52px; clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%, 22px 56%, 4px 56%); }
@@ -88,8 +88,8 @@ button { cursor: pointer; }
 #quill { --b: min(var(--h) * 0.36, 46vw); }
 #hackforge { --b: min(var(--h) * 0.27, 30vw); }
 .kind { font-weight: 700; margin-bottom: auto; }
-.tag { font: 800 clamp(20px, 1.7vw, 27px)/1.08 var(--big); font-stretch: 84%; text-wrap: balance; }
-.figure b { display: block; font: 900 clamp(52px, 5.4vw, 88px)/0.86 var(--big); font-stretch: 70%; letter-spacing: -0.03em; color: var(--hot, var(--mag)); }
+.tag { font: 800 clamp(24px, 2.15vw, 36px)/1.04 var(--big); font-stretch: 84%; text-wrap: balance; }
+.figure b { display: block; font: 900 clamp(60px, 6.6vw, 112px)/0.86 var(--big); font-stretch: 70%; letter-spacing: -0.03em; color: var(--hot, var(--mag)); }
 .figure span { display: inline-block; line-height: 1.2; }
 .figure b span { font: inherit; }
 .say:empty { display: none; }
@@ -98,7 +98,7 @@ button { cursor: pointer; }
 .poster[style*='--card:#ffe600'] .card, .poster[style*='--card:#b9a2ff'] .card { --go: var(--ink); --go-on: var(--yel); --hot: var(--ink); }
 
 /* Vuln Triage: the code is the artwork */
-.code { position: absolute; z-index: 1; left: 0; right: clamp(310px, 27vw, 430px); top: var(--band, 27svh); bottom: 0; display: flex; flex-direction: column; justify-content: center; padding: 10px 0 10px; font: 700 clamp(15px, 2.15vw, 36px)/1.3 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; white-space: pre; overflow: hidden; }
+.code { position: absolute; z-index: 1; left: 0; right: clamp(310px, 27vw, 430px); top: var(--band, 27svh); bottom: 0; display: flex; flex-direction: column; justify-content: center; padding: 10px 0 10px; font: 700 clamp(15px, 2.7vw, 46px)/1.3 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; white-space: pre; overflow: hidden; }
 .code span { display: block; padding: 0.16em var(--pad); }
 .code i { display: inline-block; width: 1.8em; font-style: normal; opacity: 0.75; }
 .code [data-fix] { display: none; }
@@ -108,7 +108,7 @@ button { cursor: pointer; }
 
 /* IntentBridge: the conversation runs under the spark */
 #intentbridge { height: auto; min-height: var(--h); display: grid; grid-template: minmax(300px, 1fr) auto / 1fr clamp(310px, 30vw, 470px); }
-#intentbridge > canvas { position: relative; grid-area: 1 / 1 / 2 / 3; }
+#intentbridge > canvas { position: relative; grid-area: 1 / 1 / 2 / 3; height: 0; min-height: 100%; }
 #intentbridge .card { position: relative; grid-area: 2 / 2; width: auto; clip-path: none; padding: 26px 30px 30px; }
 .dialog { grid-area: 2 / 1; z-index: 3; display: grid; align-content: space-between; gap: 26px; padding: 28px var(--pad) 32px; background: var(--ink); color: var(--wht); }
 .dialog [data-out] { font: 800 clamp(24px, 3.1vw, 50px)/1.05 var(--big); font-stretch: 78%; color: var(--yel); text-wrap: balance; min-height: 3.2em; }
@@ -120,8 +120,8 @@ button { cursor: pointer; }
 .work { display: grid; grid-template-columns: 1.15fr 1fr; background: var(--yel); scroll-margin-top: 48px; }
 .big { display: flex; flex-direction: column; background: var(--ink); color: var(--yel); padding: var(--pad); gap: 24px; clip-path: polygon(0 0, 100% 0, 90% 55%, 96% 55%, 84% 100%, 0 100%); }
 .work h2, .skills h2, .brief h2, .how h2, .results h2, .edu h2 { font: 900 clamp(30px, 3.4vw, 54px)/0.95 var(--big); font-stretch: 78%; }
-.when { display: grid; font: 900 clamp(54px, 9.4vw, 158px)/0.84 var(--big); font-stretch: 58%; letter-spacing: -0.03em; text-transform: uppercase; }
-.when span + span { color: var(--lil); font-stretch: 84%; }
+.when { display: grid; font: 900 clamp(54px, 11.6vw, 200px)/0.84 var(--big); font-stretch: 58%; letter-spacing: -0.03em; text-transform: uppercase; }
+.when span + span { color: var(--lil); font-stretch: 68%; }
 .job { padding: var(--pad); display: grid; gap: 20px; align-content: center; }
 .job h3 { font: 800 clamp(23px, 2.2vw, 34px)/1.08 var(--big); font-stretch: 84%; }
 .job ul, .panel ul { display: grid; gap: 12px; }
@@ -191,7 +191,7 @@ button { cursor: pointer; }
 .map { position: relative; display: grid; gap: 58px; }
 .map canvas { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .line { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 26px clamp(18px, 3vw, 48px); }
-.node { position: relative; flex: 0 1 230px; min-height: 64px; padding: 12px 16px; border: 3px solid var(--ink); background: var(--wht); text-align: left; line-height: 1.15; }
+.node { position: relative; flex: 0 1 270px; min-height: 74px; font-size: 1.08em; padding: 12px 16px; border: 3px solid var(--ink); background: var(--wht); text-align: left; line-height: 1.15; }
 .node span { display: block; font-size: 0.86em; margin-top: 4px; }
 .node.input { background: var(--ink); color: var(--yel); }
 .node.model { background: var(--yel); }
@@ -219,10 +219,9 @@ button { cursor: pointer; }
 .facts div:nth-child(3n + 2) { background: var(--lil); color: var(--ink); }
 .facts div:nth-child(3n) { background: var(--mag); color: var(--ink); }
 .facts b { display: block; font: 900 clamp(48px, 6.4vw, 104px)/0.9 var(--big); font-stretch: 66%; letter-spacing: -0.03em; }
-.next { display: block; padding: var(--pad); background: var(--ink); color: var(--yel); text-decoration: none; overflow: hidden; }
-.next small { display: block; font-size: 1em; font-weight: 700; color: var(--wht); }
-.next b { display: block; font: 900 clamp(48px, 13vw, 210px)/0.9 var(--big); font-stretch: 60%; text-transform: uppercase; letter-spacing: -0.02em; white-space: nowrap; transition: font-stretch 0.5s var(--snap); }
-.next:hover b { font-stretch: 84%; }
+.next { display: block; background: var(--ink); color: var(--wht); text-decoration: none; }
+.next small { display: block; padding: 22px var(--pad); font-size: 1em; font-weight: 700; }
+.next canvas { height: min(44svh, 40vw); }
 .next:hover { background: var(--mag); color: var(--ink); }
 .lost { min-height: 100svh; display: grid; align-content: center; justify-items: start; gap: 26px; padding: var(--pad); background: var(--yel); }
 .lost h1 { font: 900 clamp(70px, 17vw, 280px)/0.8 var(--big); font-stretch: 58%; letter-spacing: -0.03em; text-transform: uppercase; }
@@ -246,9 +245,12 @@ button { cursor: pointer; }
   .poster > canvas { position: relative; height: 74svh; min-height: 480px; }
   .poster:is(.left, .right) .card { position: relative; top: auto; bottom: auto; width: auto; clip-path: none; padding: 26px var(--pad) 30px; }
   .figure b { font-size: 76px; }
-  #vuln-triage > .code { right: 0; bottom: auto; height: calc(max(74svh, 480px) - var(--band, 130px)); font-size: clamp(13px, 3.85vw, 26px); }
+  #vuln-triage > .code { right: 0; bottom: auto; height: calc(max(60svh, 440px) - var(--band, 130px)); font-size: clamp(13px, 4.5vw, 30px); }
   .code span { padding-inline: 14px; }
+  #intentbridge { display: flex; }
   #intentbridge > canvas { height: 46svh; min-height: 300px; }
+  #intentbridge .card { padding: 26px var(--pad) 30px; }
+  #vuln-triage > canvas, #hackforge > canvas { height: 60svh; min-height: 440px; }
   .work, .edu, .contact, .brief, .board { grid-template-columns: minmax(0, 1fr); }
   .big { clip-path: polygon(0 0, 100% 0, 100% 88%, 60% 100%, 63% 93%, 0 100%); padding-bottom: 70px; }
   .when { font-size: 17vw; }

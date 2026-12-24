@@ -14,11 +14,17 @@ function problems(page: Page): string[] {
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 const ready = (page: Page) => page.waitForSelector('#live .node');
 
-test('homepage lists every project and fits the screen', async ({ page }) => {
+test('homepage lists every project, draws a poster for each and fits the screen', async ({ page }) => {
   const found = problems(page);
   await page.goto('/');
-  await expect(page.locator('#grid a')).toHaveCount(SLUGS.length);
-  await expect(page.locator('#tour .step')).toHaveCount(SLUGS.length);
+  await expect(page.locator('.index a')).toHaveCount(SLUGS.length);
+  await expect(page.locator('.poster')).toHaveCount(SLUGS.length);
+  for (const slug of SLUGS) {
+    await page.locator(`#${slug} .card .go`).scrollIntoViewIfNeeded();
+    const canvas = page.locator(`#${slug} > canvas`);
+    // An untouched canvas is 300 pixels wide; a mounted scene sizes it to the screen.
+    await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(300);
+  }
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   expect(found).toEqual([]);
 });
@@ -33,24 +39,19 @@ test('a skill lights up the projects that use it', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'FAISS' }).click();
   await expect(page.locator('#proof')).toHaveText('FAISS: used in 1 project.');
-  await expect(page.locator('#row a:not(.off)')).toHaveCount(1);
+  await expect(page.locator('.used a:not(.off)')).toHaveCount(1);
 });
 
-test('opening a project and coming back keeps your place', async ({ page }) => {
+test('posters respond to their controls', async ({ page }) => {
   await page.goto('/');
-  const link = page.locator('#grid a').nth(6);
-  await link.scrollIntoViewIfNeeded();
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
-  const before = await page.evaluate(() => scrollY);
-  await link.click();
-  await expect(page).toHaveURL('/projects/quill/');
-  await expect(page).toHaveTitle(/^Quill/);
-  await expect(page.locator('#page h1')).toBeVisible();
-  await page.goBack();
-  await expect(page.locator('#home')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(before, -2);
-  await page.goForward();
-  await expect(page.locator('#page h1')).toBeVisible();
+  await page.getByRole('button', { name: '991 incidents' }).click();
+  await expect(page.locator('#logpulse [data-say]')).toContainText('991 incidents left');
+  await page.getByRole('button', { name: '35°' }).click();
+  await expect(page.locator('#rectifyclip [data-read]')).toHaveText('0.489');
+  await page.getByRole('button', { name: 'Patch it' }).click();
+  await expect(page.locator('#vuln-triage [data-say]')).toContainText('Safe.');
+  for (const answer of ['An email', 'Ask for time off', 'Direct', 'Three sentences']) await page.getByRole('button', { name: answer }).click();
+  await expect(page.locator('#intentbridge [data-out]')).toHaveText('Write an email to my manager to ask for a week off in March. Keep the tone direct and stay under three sentences.');
 });
 
 for (const slug of SLUGS) {
@@ -64,9 +65,10 @@ for (const slug of SLUGS) {
 
     const nodes = page.locator('#live .node');
     await expect(nodes).toHaveCount(architecture.nodes.length);
-    await nodes.last().locator('> button').click();
-    await expect(page.locator('#live .node.open')).toHaveCount(1);
-    await expect(nodes.last().locator('.more p').first()).toBeVisible();
+    const lastId = await nodes.last().getAttribute('data-id');
+    await nodes.last().click();
+    await expect(page.locator('#live .node[aria-pressed="true"]')).toHaveCount(1);
+    await expect(page.locator('#live .panel h3')).toHaveText(architecture.nodes.find((n: { id: string }) => n.id === lastId).label);
 
     await expect(page.locator('#results h2')).toBeVisible();
     for (const view of await page.locator('.pick button').all()) {
@@ -127,42 +129,23 @@ test('works with reduced motion', async ({ browser }) => {
   const found = problems(page);
   await page.goto('/projects/logpulse/');
   await ready(page);
-  await page.locator('#hero nav a').click();
-  await expect(page.locator('#open h1')).toBeVisible();
+  await page.locator('.next').click();
+  await expect(page).toHaveURL('/projects/vuln-triage/');
+  await ready(page);
   expect(found).toEqual([]);
   await context.close();
 });
 
-// Test machines have no graphics card, so the tests above see the flat version.
-// This one asks for the 3D anyway, on a small screen to keep it quick.
-test('3D scene draws on the homepage and a project page', async ({ page }) => {
-  await page.setViewportSize({ width: 400, height: 300 });
+test('without a graphics card the posters still draw', async ({ page }) => {
   await page.addInitScript(() => {
-    // Report the software renderer under a neutral name.
-    const original = WebGL2RenderingContext.prototype.getParameter;
-    WebGL2RenderingContext.prototype.getParameter = function (name: number) {
-      return name === 0x9246 ? 'Test GPU' : original.call(this, name);
-    };
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind.startsWith('webgl') ? null : original.call(this, kind, ...(rest as []));
+    } as typeof original;
   });
   const found = problems(page);
-  await page.goto('/projects/logpulse/');
+  await page.goto('/projects/quill/');
   await ready(page);
-  await expect(page.locator('#stage')).toBeVisible();
-  await expect(page.locator('body')).not.toHaveClass(/flat/);
-  await page.locator('#hero nav a').click();
-  await expect(page.locator('#open h1')).toBeVisible();
-  expect(found).toEqual([]);
-});
-
-test('without a graphics card the page falls back to flat icons', async ({ page }) => {
-  await page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
-  });
-  const found = problems(page);
-  await page.goto('/');
-  await expect(page.locator('body')).toHaveClass(/flat/);
-  await expect(page.locator('#stage')).toBeHidden();
-  await expect(page.locator('#grid .slot').first()).toHaveCSS('background-color', 'rgb(217, 73, 43)');
-  await expect(page.locator('#grid .slot svg')).toHaveCount(SLUGS.length);
+  await expect.poll(() => page.locator('.poster > canvas').evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(300);
   expect(found).toEqual([]);
 });

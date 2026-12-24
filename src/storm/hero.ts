@@ -10,7 +10,7 @@ const P = (s: string): [string, string][] => s.split(' ').map((q) => ({ y: [C.ye
 
 const WIDE: Row[] = [
   { text: 'VIDYUTH', paint: P('y k c l y w c'), h: 1.55 },
-  { text: 'MEANS', paint: P('k m n y k'), h: 0.62 },
+  { text: 'MEANS', paint: P('k m n y k'), h: 0.74 },
   { text: 'LIGHTNING', paint: P('c y k d y k m c n'), h: 1.1 },
 ];
 const TALL: Row[] = [
@@ -45,7 +45,7 @@ export function wall(canvas: HTMLCanvasElement, rows?: { wide: Row[]; tall: Row[
   stage.run({
     resize(w, h) {
       const tall = w < h * 0.95;
-      field = new Field((tall ? rows?.tall ?? TALL : rows?.wide ?? WIDE).map((r) => ({ ...r })), { seed: 7, zig: tall ? 0.24 : 0.36, cloud: () => clouds.canvas, gain: tall ? 1.3 : 1.9 });
+      field = new Field((tall ? rows?.tall ?? TALL : rows?.wide ?? WIDE).map((r) => ({ ...r })), { seed: 7, zig: tall ? 0.22 : 0.3, cloud: () => clouds.canvas, gain: tall ? 1.3 : 1.9 });
       field.pull = { ...aim };
       clouds.cell = 7 * stage.dpr;
       clouds.size(w * stage.dpr, h * stage.dpr);
@@ -67,6 +67,16 @@ export function wall(canvas: HTMLCanvasElement, rows?: { wide: Row[]; tall: Row[
       return !still;
     },
   });
+}
+/** One line of letters across the full width, used to lead into the next project. */
+export function strip(canvas: HTMLCanvasElement, text: string) {
+  const stage = new Stage(canvas);
+  const colours = P('y l w k m y n h k l r');
+  const field = new Field([{ text, paint: colours }], { seed: text.length * 7, zig: 0.3 });
+  let aim = 0.5;
+  const host = canvas.parentElement!;
+  host.addEventListener('pointermove', (e) => { aim = stage.at(e)[0]; stage.wake(); });
+  stage.run({ draw(ctx, w, h, _t, dt) { field.pull = { x: ease(field.pull.x, aim, 7, dt), y: 0.5, k: 0.9 }; field.draw(ctx, w, h); return Math.abs(field.pull.x - aim) > 0.002; } });
 }
 export const BYE = {
   wide: [{ text: 'STRIKE', paint: P('k y m k l w'), h: 1.2 }, { text: 'UP A', paint: P('y n y m'), h: 0.8 }, { text: 'CHAT', paint: P('l k y r'), h: 1.2 }] as Row[],

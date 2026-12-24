@@ -22,7 +22,7 @@ let n = 0;
   </section>
   <section class="index" id="projects">
     <h2 class="seen-by-readers">All projects</h2>
-    <ul>{projects.map((p, i) => <li class={row[i]}><a href={`#${p.slug}`}><b>{POSTERS[p.slug]!.name}</b><span>{p.category}<small>{p.headline}</small></span></a></li>)}</ul>
+    <ul>{projects.map((p, i) => <li class={row[i]}><a href={`#${p.slug}`}><b>{POSTERS[p.slug]!.name}</b><span>{p.category}<small>{POSTERS[p.slug]!.line}</small></span></a></li>)}</ul>
   </section>
   {projects.map((p) => <Poster p={p} />)}
   {me.experience.map((x) => (
@@ -37,7 +37,7 @@ let n = 0;
     <div class="tiles">{me.skills.flatMap((g) => g.skills).sort((a, b) => b.used.length - a.used.length).map((s) => {
       const c = tile[n++ % tile.length];
       const size = `--n:${s.used.length}`;
-      return s.used.length ? <button type="button" class={c} style={size} aria-pressed="false" data-used={s.used.join(' ')}>{s.name}</button> : <span class={c} style={size}>{s.name}</span>;
+      return s.used.length ? <button type="button" class={c} style={size} aria-pressed="false" data-used={s.used.join(' ')}>{s.name.replace(' (proficient)', '')}</button> : <span class={c} style={size}>{s.name}</span>;
     })}</div>
     <ul class="used">{projects.map((p) => <li><a href={`/projects/${p.slug}/`} data-slug={p.slug}>{POSTERS[p.slug]!.name}</a></li>)}</ul>
   </section>
