@@ -4,7 +4,7 @@ Personal site for Vidyuth. Static Astro site served from Cloudflare's CDN, with 
 Cloudflare Worker in front for the contact API. Runs on free tiers; the only cost is the domain.
 
 The homepage is laid out like a magazine: eight paper models stand as one building on the cover,
-come apart as you scroll, and each becomes a project spread. Each project
+are its eight floors, and scrolling opens one floor at a time. Each project
 page has its architecture drawn on the page, which follows your scroll and opens each component
 in place. [FRONTEND.md](FRONTEND.md) describes the data API behind it.
 

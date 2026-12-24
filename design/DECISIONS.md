@@ -15,3 +15,8 @@
 - **The running head is 99% opaque.** Chrome cut the bottom off the 3D canvas when the head covered its top completely.
 - **Safety rules file is stored, not active.** `PRODUCTION_SAFETY_DENY_RULES.json` would also block the branch pushes the owner approved.
 - **One set of lines (version 4).** The lines have a job on every spread: splitting like a payout, straightening like a photo, jumping like a log. They avoid the text blocks, so the layout itself shapes them. Drawn on the graphics card, only while something moves.
+
+## Version 6
+- **One floor open at a time.** The cover says the projects are one building, so the projects section works like one. It also shows all eight names on every screen.
+- **Lessons instead of figures on the homepage.** They are the most personal words in the write-ups. `lesson` in `src/site/art.ts` picks which one.
+- **Versions by colour tokens.** Dark and red change only the tokens under `[data-theme]`; layout and code are shared. The default build is unchanged.

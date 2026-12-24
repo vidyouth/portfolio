@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.0
+- The homepage shows each project once. The eight spreads and the skills shelf of models are gone.
+- The projects are the eight floors of the building. Scrolling opens one floor: its name grows, its model stands up and its lines are drawn.
+- Each floor shows a lesson from the project's write-up. Project pages have a new "What went wrong, and what I learned" section with all of them.
+- The building stands on the name on the cover. The about section has one picture. The poster wall runs edge to edge.
+- Experience, education and skills share one ruled layout.
+- Shadows stop at the edge of their floor.
+- Two other versions of the same site: dark and red. The colours are in one place at the top of `src/styles/site.css`.
+
 ## 5.0
 - Project pages: the project's own lines continue in the title spread, the problem opens in very large type, the poster fills half a page, and the key number fills a whole one.
 - The next project is shown with its studio picture.

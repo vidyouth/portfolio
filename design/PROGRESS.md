@@ -7,7 +7,8 @@ Status: overnight rounds until 06:29 UTC on 25 December 2026 (11:59 AM the owner
 | 1 to 2 | The first redesign, reviewed by the owner (commit `bd91778`) | Shared |
 | 3.0 | Line field, eight original objects, Helvetica only, composed names, new contact picture (tag `v3.0`) | Shared |
 | 4.0 | One set of lines through every project, one type system, new skills and education (tag `v4.0`) | Shared |
-| 5.0 | Project pages as magazine features, key numbers as full-page posters, posters that lift | Shared |
+| 5.0 | Project pages as magazine features, key numbers as full-page posters, posters that lift (tag `v5.0`) | Shared |
+| 6.0 | Much shorter: the projects are eight floors and one opens at a time. Also a dark and a red version (`PUBLIC_THEME=dark` or `red`) | Shared |
 
 ## How a round works
 

@@ -37,6 +37,7 @@
   --shade: #20201e;
   /* the five fields a project can have, and the text on each */
   --f-terracotta: var(--terracotta);
+  --mark-terracotta: var(--ink);
   --on-terracotta: #fffdf9;
   --btn-terracotta: var(--ink);
   --btn-text-terracotta: var(--paper);
@@ -107,11 +108,16 @@
   --f-sand: #fbf5ea;
   --on-sand: #1b1412;
   --f-stone: #a01a10;
+  --mark-terracotta: var(--red);
+  --mark-stone: #fbf5ea;
   --on-stone: var(--fg);
   --f-ink: #1b1412;
   --on-ink: var(--fg);
   --f-paper: #fbf5ea;
   --on-paper: #1b1412;
+}
+[data-theme='red'] .n-vuln-triage > span:first-child i:nth-child(8) {
+  color: color-mix(in srgb, #1b1412 calc(var(--t) * 100%), currentColor);
 }
 [data-theme='red'] .poster [fill='#b94b32'] {
   fill: var(--red);
@@ -383,6 +389,7 @@ body.project #stage.drag {
   color: transparent;
 }
 .terrain {
+  mask-image: linear-gradient(90deg, transparent, #000 40%);
   position: absolute;
   inset: 0;
   width: 100%;
@@ -436,7 +443,7 @@ body.project #stage.drag {
   margin-left: auto;
 }
 .n-vuln-triage > span:first-child i:nth-child(8) {
-  background: color-mix(in srgb, var(--terracotta) calc(var(--t) * 100%), transparent);
+  background: color-mix(in srgb, var(--mark) calc(var(--t) * 100%), transparent);
   color: color-mix(in srgb, var(--paper) calc(var(--t) * 100%), currentColor);
   transform: translateY(calc(var(--t) * -0.11em));
 }
@@ -480,6 +487,9 @@ body.project #stage.drag {
 .n-hackforge i {
   transform: translateX(calc((1 - var(--t)) * var(--i) * 0.16em));
 }
+.n-hackforge i {
+  font-size: calc((1 - (1 - var(--s)) * var(--t)) * 1em);
+}
 .n-hackforge {
   font-size: 1.22em;
 }
@@ -504,7 +514,7 @@ body.project #stage.drag {
 #tower {
   position: absolute;
   aspect-ratio: auto;
-  inset: calc(var(--bar) + 2vh) 6% calc(var(--name) * 0.66) 52%;
+  inset: calc(var(--bar) + 1vh) 4% calc(var(--name) * 0.74) 54%;
 }
 .cover {
   position: absolute;
@@ -525,16 +535,6 @@ body.project #stage.drag {
 .cover p {
   margin: 2.6vh 0 3.2vh;
   max-width: 44ch;
-}
-.note-r {
-  position: absolute;
-  z-index: 3;
-  right: var(--pad);
-  top: calc(var(--bar) + 5.6vh);
-  width: 11em;
-  font-size: 15px;
-  line-height: 1.35;
-  text-align: right;
 }
 
 /* ---------- about ---------- */
@@ -614,12 +614,12 @@ body.project #stage.drag {
   height: calc(var(--shut) + (var(--floor) - var(--shut)) * var(--o));
 }
 .step {
-  color: color-mix(in srgb, var(--on) calc(var(--o) * 100%), var(--fg));
+  color: color-mix(in srgb, var(--on) min(100%, var(--o) * 500%), var(--fg));
 }
 .fields i,
 #tour:not(.stack) .step {
   display: block;
-  background: color-mix(in srgb, var(--field) calc(var(--o) * 100%), var(--bg));
+  background: color-mix(in srgb, var(--field) min(100%, var(--o) * 500%), var(--bg));
 }
 .fields i + i {
   box-shadow: 0 -1px var(--fg);
@@ -693,7 +693,7 @@ body.project #stage.drag {
   height: 72%;
 }
 .what,
-.step .figure {
+.lesson {
   position: absolute;
   bottom: 3.6vh;
 }
@@ -706,19 +706,19 @@ body.project #stage.drag {
   line-height: 1.36;
   margin-bottom: 18px;
 }
-.step .figure {
+.lesson {
   left: 38vw;
-  width: 13em;
-  font-size: 16px;
-  line-height: 1.35;
+  width: 25vw;
+  font-size: clamp(21px, 2vw, 34px);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
-.figure b {
+.lesson small {
   display: block;
-  font-size: min(5.4vw, 11vh);
-  line-height: 0.95;
-  letter-spacing: -0.06em;
-  margin-bottom: 8px;
-  white-space: nowrap;
+  font-size: 15px;
+  letter-spacing: 0;
+  margin-bottom: 10px;
 }
 .step .btn,
 #hero .btn:not(.line) {
@@ -823,8 +823,8 @@ body.project #stage.drag {
   padding-block: 15vh;
 }
 .sec h2 {
-  font-size: min(8.2vw, 17vh);
-  margin-bottom: 7vh;
+  font-size: min(5.4vw, 11vh);
+  margin-bottom: 5vh;
 }
 .sec #edu {
   margin-top: 16vh;
@@ -846,10 +846,13 @@ body.project #stage.drag {
 .entry div > p {
   margin-top: 12px;
 }
+.entry h3 + ul {
+  margin: 34px 0;
+}
 .entry ul {
   list-style: none;
   padding: 0;
-  margin: 34px 0;
+  margin: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 26px var(--gap);
@@ -919,8 +922,12 @@ body.project #stage.drag {
   border-top: 1px solid var(--fg);
 }
 #proof {
-  min-height: 4.4em;
+  margin-bottom: 14px;
   max-width: 24em;
+}
+#row:not(.on),
+#row .off {
+  display: none;
 }
 #row {
   list-style: none;
@@ -929,19 +936,15 @@ body.project #stage.drag {
 }
 #row a {
   display: block;
-  padding: 5px 0;
-  font-size: clamp(18px, 1.5vw, 24px);
+  padding: 6px 0;
+  font-size: clamp(20px, 1.9vw, 30px);
   line-height: 1.2;
   letter-spacing: -0.03em;
   text-decoration: none;
-  transition: opacity 0.25s;
 }
 #row a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-#row .off {
-  opacity: 0.32;
 }
 
 /* ---------- a project page's title ---------- */
@@ -1256,6 +1259,69 @@ body.project #stage.drag {
   font-size: clamp(21px, 2.1vw, 32px);
   line-height: 1.16;
   letter-spacing: -0.025em;
+}
+/* what went wrong: the lesson first, the story when you open it */
+.band.learned h2 {
+  max-width: 9em;
+  margin-bottom: 6vh;
+}
+.learned details {
+  display: block;
+  padding: 0;
+}
+.learned details:last-child {
+  border-bottom: 1px solid var(--fg);
+}
+.learned summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 6px var(--gap);
+  padding: 20px 0 26px;
+  cursor: pointer;
+  list-style: none;
+}
+.learned summary::-webkit-details-marker {
+  display: none;
+}
+.learned b {
+  font-size: clamp(24px, 2.5vw, 40px);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  padding-right: 1.6em;
+  position: relative;
+  text-wrap: balance;
+}
+.learned b::before,
+.learned b::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  top: 0.54em;
+  width: 22px;
+  height: 2px;
+  background: currentColor;
+  transition: transform 0.4s var(--ease);
+}
+.learned b::after {
+  transform: rotate(90deg);
+}
+.learned [open] b::after {
+  transform: none;
+}
+.learned details > div {
+  margin-left: calc((100% - 2 * var(--gap)) / 3 + var(--gap));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+  padding-bottom: 34px;
+}
+@media (hover: hover) {
+  .learned summary:hover b {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.12em;
+  }
 }
 #next {
   position: relative;
@@ -2102,8 +2168,9 @@ body.project #stage.drag {
   #tour {
     --bold: 14vh;
   }
-  .step .figure {
+  .lesson {
     left: var(--pad);
+    width: 34vw;
     bottom: auto;
     top: calc(var(--large) + 5vh);
   }
@@ -2144,9 +2211,6 @@ body.project #stage.drag {
   #tower {
     inset: 47% 6% calc(var(--name) * 0.62) 14%;
   }
-  .note-r {
-    display: none;
-  }
   #about {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2178,7 +2242,7 @@ body.project #stage.drag {
     white-space: normal;
   }
   .step .meta,
-  .step .figure {
+  .lesson {
     display: none;
   }
   .what {
@@ -2209,6 +2273,8 @@ body.project #stage.drag {
     font-size: 15vw;
     margin-bottom: 5vh;
   }
+  .learned summary,
+  .learned details > div,
   .entry,
   .entry ul,
   #skills {
@@ -2219,6 +2285,9 @@ body.project #stage.drag {
   }
   .shelf {
     position: static;
+  }
+  .learned details > div {
+    margin-left: 0;
   }
 }
 @media (max-width: 760px) and (max-height: 700px) {

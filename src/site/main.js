@@ -41,6 +41,7 @@ $$('#groups button').forEach(
       const on = b.getAttribute('aria-pressed') !== 'true';
       $$('#groups button').forEach((y) => y.setAttribute('aria-pressed', on && y === b));
       const skill = on ? new Set(b.dataset.used.split(' ')) : null;
+      $('#row').classList.toggle('on', on);
       $$('#row a').forEach((a) => a.classList.toggle('off', !!skill && !skill.has(a.dataset.slug)));
       $('#proof').textContent = on
         ? `${b.firstChild.textContent}: used in ${skill.size === N ? 'all ' + N : skill.size} project${skill.size > 1 ? 's' : ''}.`
@@ -67,6 +68,15 @@ const still = (name) => `<img src="/models/${name}.webp" alt="" decoding="async"
 
 const FLOOR = 0.44; // how tall a model stands when it is one floor of the building
 const VIEW = 6.3; // world units from the top to the bottom of the screen
+
+// The shadows end where the open floors end: the highest and lowest point of the wall that can catch one.
+const ends = { value: new THREE.Vector2(-99, 99) };
+function shade(u, H) {
+  const show = fields.filter((_, i) => opened[i] > 0.02).map((el) => el.getBoundingClientRect()),
+    on = stacked && !open && show.length && show[0].top < H && show.at(-1).bottom > 0,
+    back = 1 - gl.wall.position.z / gl.camera.position.z; // the wall is further away than the page
+  ends.value.set(on ? (H / 2 - show.at(-1).bottom) * u * back : -99, on ? (H / 2 - show[0].top) * u * back : 99);
+}
 
 async function build() {
   if (!hasGpu()) throw new Error('No hardware-accelerated WebGL');
@@ -95,6 +105,11 @@ async function build() {
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.ShadowMaterial({ color: colour('--shade'), opacity: night ? 0.42 : 0.24 }));
   wall.position.z = -1.9;
   wall.receiveShadow = true;
+  wall.material.onBeforeCompile = (shader) => {
+    shader.uniforms.ends = ends;
+    shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying float high;\nvoid main() {\nhigh = (modelMatrix * vec4(position, 1.)).y;');
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform vec2 ends;\nvarying float high;\nvoid main() {\nif (high < ends.x || high > ends.y) discard;');
+  };
   scene.add(wall);
 
   let z = 0;
@@ -180,7 +195,7 @@ function pose(o, s, y, t, u, r) {
       b = s.el.getBoundingClientRect();
     flat(b.left + b.width / 2, b.top + b.height / 2);
     r.q.setFromEuler(E.set(-0.14 - ease(o1) * 0.84 + 0.015 * Math.sin(t * 0.7), 0, -0.3 - turn * 0.9 + 0.02 * Math.sin(t * 0.5)));
-    r.s = o1 < 0.04 ? 0 : (b.height * u) / 1.95;
+    r.s = ((b.height * u) / 1.95) * ease((o1 - 0.3) / 0.35); // one model at a time
     r.out = 0.05 + ease(o1 * 1.1 - 0.1) * 0.95;
     middle(o, r);
   }
@@ -338,6 +353,7 @@ function draw(dt, now) {
     o.lift += (T.out - o.lift) * f(isOpen ? 1.8 : 5);
     o.mesh.scale.z = 4 * Math.max(0.01, o.lift);
   }
+  shade(u, h);
   renderer.render(scene, camera);
 }
 
@@ -497,7 +513,7 @@ function enter(root, first) {
       el,
       open: mast && (() => opened[i]),
       id: P.findIndex((p) => p.slug === el.dataset.slug),
-      words: $$('.m .name, .what, .figure, #intro, nav, .number p', el),
+      words: $$('.step .name, .m .name, .what, .lesson, #intro, nav, .number p', el),
     }));
     lines = mountLines(canvas, spreads, { calm });
     stop.push(() => {

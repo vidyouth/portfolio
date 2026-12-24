@@ -113,7 +113,7 @@ function blocks(els) {
   for (const el of els) {
     const r = el.getBoundingClientRect();
     if (!r.width) continue;
-    let b = [r.left - 14, r.top - 16, r.right + 14, r.bottom + 16];
+    let b = [r.left - 14, r.top - 26, r.right + 14, r.bottom + 16];
     for (let i = out.length - 1; i >= 0; i--) {
       const o = out[i];
       if (b[0] < o[2] + 40 && o[0] < b[2] + 40 && b[1] < o[3] + 90 && o[1] < b[3] + 90) {
@@ -179,10 +179,9 @@ export function mountLines(before, list, { calm }) {
 
   const spreads = list.map(({ el, id, words, open }) => {
     const css = getComputedStyle(el),
-      field = css.getPropertyValue('--field').trim(),
       on = css.getPropertyValue('--on').trim(),
-      warm = css.getPropertyValue('--terracotta').trim();
-    return { el, id, words, open, on: rgb(on), hero: rgb(field === warm ? css.getPropertyValue('--ink').trim() : warm) };
+      mark = css.getPropertyValue('--mark').trim();
+    return { el, id, words, open, on: rgb(on), hero: rgb(mark) };
   });
   const hand = { x: 0, y: 0, press: 0, ring: 0, want: 0, moved: 0 };
   const move = (ev) => {

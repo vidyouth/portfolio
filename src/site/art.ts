@@ -13,6 +13,8 @@ const SHEET = { paper: P, ink: I, terracotta: T, stone: S, sand: D };
 export interface Art {
   /** The colour of its floor on the homepage, its page header and its poster. */
   field: keyof typeof SHEET;
+  /** How the lesson shown on the homepage begins. The lessons are in the project's write-up. */
+  lesson: string;
   figure: [value: string, caption: string];
   /** What the studio picture of its model shows. */
   shot: string;
@@ -34,6 +36,7 @@ export const ART: Record<string, Art> = {
   // one partner, the people they bring in, and the people those bring in
   referrai: {
     field: 'terracotta',
+    lesson: 'Graceful degradation is',
     figure: ['0', 'overdrafts when withdrawals arrive at the same moment'],
     shot: 'A paper model: one tall block feeds three smaller ones, and those feed nine, through terracotta channels',
     poster: () => {
@@ -51,6 +54,7 @@ export const ART: Record<string, Art> = {
   // a facade photographed from the street, and the upright rectangle it should be
   rectifyclip: {
     field: 'sand',
+    lesson: 'Treat criticism as',
     figure: ['46,934', 'rows in the grid of controlled measurements'],
     shot: 'A model of a facade that narrows as it rises, seen through an upright black frame',
     poster: () => {
@@ -68,6 +72,7 @@ export const ART: Record<string, Art> = {
   // millions of quiet lines and the one that matters
   logpulse: {
     field: 'ink',
+    lesson: 'Check the labels before',
     figure: ['0.92', 'AUC when rating severity on a log of 4.7 million lines'],
     shot: 'Thin paper fins of different heights, with two tall terracotta ones standing out',
     poster: () => {
@@ -83,6 +88,7 @@ export const ART: Record<string, Art> = {
   // code, one flagged line, and a closer look
   'vuln-triage': {
     field: 'stone',
+    lesson: 'Trust evidence',
     figure: ['p = 1.0', 'an honest null result, reported as one'],
     shot: 'A white brick wall with one terracotta brick drawn out of it',
     poster: () => {
@@ -96,6 +102,7 @@ export const ART: Record<string, Art> = {
   // a span between what was asked and what was meant
   intentbridge: {
     field: 'terracotta',
+    lesson: 'Re-design around',
     figure: ['89.5%', 'accuracy at spotting intent, in cross-validation'],
     shot: 'A model bridge with a terracotta deck, from tumbled blocks on one side to ordered blocks on the other',
     poster: () => {
@@ -106,6 +113,7 @@ export const ART: Record<string, Art> = {
   // a plan drawn as polygons, checked against the rules
   'floorplan-rlvr': {
     field: 'paper',
+    lesson: 'Check a published split',
     figure: ['13,485', 'floor plans converted, all passing the check'],
     shot: 'A paper model of a house without its roof, one room with a terracotta floor',
     poster: () =>
@@ -114,6 +122,7 @@ export const ART: Record<string, Art> = {
   // passages, and the marks that say where an answer came from
   quill: {
     field: 'sand',
+    lesson: 'Persistence has to live',
     figure: ['70 / 30', 'the blend of meaning and exact words in every search'],
     shot: 'A twisted stack of paper sheets with one terracotta page',
     poster: () => {
@@ -130,6 +139,7 @@ export const ART: Record<string, Art> = {
   // a run of gates; the work has to pass every one
   hackforge: {
     field: 'ink',
+    lesson: 'Autonomy needs',
     figure: ['48', 'behaviour tests on the safety hooks'],
     shot: 'A row of gates, each smaller than the last, leading to one black block',
     poster: () =>
@@ -150,8 +160,9 @@ export const art = (slug: string): Art => {
   return a;
 };
 
-export const poster = (slug: string): string =>
-  `<svg class="poster" viewBox="0 0 400 500" aria-hidden="true" focusable="false">${rect(0, 0, 400, 500, SHEET[art(slug).field])}${art(slug).poster()}</svg>`;
+/** `where` keeps the ids inside the drawing different when a poster is on the page twice. */
+export const poster = (slug: string, where: string): string =>
+  `<svg class="poster" viewBox="0 0 400 500" aria-hidden="true" focusable="false">${rect(0, 0, 400, 500, SHEET[art(slug).field])}${art(slug).poster().replaceAll('lens', `lens-${where}`)}</svg>`;
 
 /** Which letters of a name move, and how. The styles are under "names" in site.css. */
 const PULSE = [0, 0.06, 0.03, 0.16, 0.3, 0.62, 0.24, 0.08]; // the height each letter of LogPulse grows by
@@ -162,7 +173,7 @@ export const name = (slug: string, title: string): string => {
     [...text]
       .map((c, k) => {
         const i = from + k;
-        const own = slug === 'logpulse' ? `;--a:${PULSE[i] ?? 0}` : slug === 'hackforge' ? `;font-size:${(0.925 ** i).toFixed(3)}em` : '';
+        const own = slug === 'logpulse' ? `;--a:${PULSE[i] ?? 0}` : slug === 'hackforge' ? `;--s:${(0.925 ** i).toFixed(3)}` : '';
         return `<i style="--i:${i}${own}">${c === ' ' ? '&nbsp;' : c}</i>`;
       })
       .join('');

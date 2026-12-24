@@ -15,7 +15,7 @@ export const projectPath = (p: Pick<SiteProject, 'slug'>) => `/projects/${p.slug
 /** The project's field colour, as CSS variables. */
 export const pageColours = (p: Pick<SiteProject, 'slug'>) => {
   const f = art(p.slug).field;
-  return `--field:var(--f-${f});--on:var(--on-${f});--btn:var(--btn-${f},var(--on));--btn-text:var(--btn-text-${f},var(--field))`;
+  return `--field:var(--f-${f});--on:var(--on-${f});--mark:var(--mark-${f},var(--terracotta));--btn:var(--btn-${f},var(--on));--btn-text:var(--btn-text-${f},var(--field))`;
 };
 
 /** An empty space on the page that a 3D model sits in. Without WebGL it shows a still picture. */
@@ -38,7 +38,7 @@ const picture = (name: string, alt: string, w: number, h: number, sizes: string)
   `<img src="/art/${name}-800.webp" srcset="/art/${name}-800.webp 800w, /art/${name}-1400.webp ${Math.min(w, 1400)}w" sizes="${sizes}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 
 /** What the skills section says until you choose one. */
-export const PROOF = 'Choose a skill to see which projects use it. The small number says how many there are.';
+export const PROOF = 'Choose a skill to see the projects that use it. The small number says how many there are.';
 
 const external = 'target="_blank" rel="noopener"';
 
@@ -54,7 +54,6 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
     <button class="btn" data-go="tour">See the projects</button>
   </div>
   <span class="slot" id="tower"></span>
-  <p class="note-r">${count} projects, stacked as one building. Scroll to go through it floor by floor.</p>
   <p class="mast" aria-hidden="true">${esc(first)}</p>
 </section>
 <section id="about">
@@ -63,18 +62,18 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
 </section>
 <section id="tour" aria-label="The projects, one floor each" style="--count:${count}"><div class="fields" aria-hidden="true">${projects.map((p) => `<i style="${pageColours(p)}"></i>`).join('')}</div><ol>${projects
     .map((p) => {
-      const [value, caption] = art(p.slug).figure;
+      const { lesson } = p.challenges.find((c) => c.lesson.startsWith(art(p.slug).lesson)) ?? p.challenges[0] ?? { lesson: '' };
       return `<li class="step ${size(short(p))}" data-slug="${p.slug}" style="${pageColours(p)};--fit:${(short(p).length * 0.47).toFixed(2)}">
   <h2><a href="${projectPath(p)}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</a></h2>
   <p class="meta">${esc(p.category)}, ${esc(p.when)}</p>
   <div class="inside">${slot(p.slug, 'tour')}<div class="what"><p class="tag">${dash(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div>
-  <p class="figure"><b>${esc(value)}</b>${esc(caption)}</p></div></li>`;
+  <p class="lesson"><small>What I learned</small>${esc(lesson)}</p></div></li>`;
     })
     .join('')}</ol></section>
 <section id="all"><h2 class="unseen">All projects</h2><ul id="grid">${projects
     .map(
       (p) =>
-        `<li><a href="${projectPath(p)}"><img src="/models/${p.slug}-800.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span class="title">${esc(short(p))}<small>${esc(p.category)}, ${esc(p.when)}</small></span>${poster(p.slug)}</a></li>`,
+        `<li><a href="${projectPath(p)}"><img src="/models/${p.slug}-800.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span class="title">${esc(short(p))}<small>${esc(p.category)}, ${esc(p.when)}</small></span>${poster(p.slug, 'wall')}</a></li>`,
     )
     .join('')}</ul></section>
 <section id="work" class="sec pad"><h2 data-split>Experience</h2>
@@ -86,7 +85,7 @@ ${me.experience
   .join('')}
   <h2 id="edu" data-split>Education</h2>
   ${me.education.map((d) => `<div class="entry"><p>${esc(d.end)}</p><div><h3>${esc(d.degree)}</h3><p>${esc([d.school, d.details?.join(', ')].filter(Boolean).join('. '))}</p></div></div>`).join('')}
-  ${me.certifications.map((c) => `<div class="entry"><p>Certification</p><div><h3>${esc(c)}</h3></div></div>`).join('')}</section>
+  <div class="entry"><p>Certifications</p><ul>${me.certifications.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div></section>
 <section id="skills" class="sec pad"><h2 data-split>Skills</h2>
   <div class="shelf"><p id="proof" aria-live="polite">${PROOF}</p>
   <ul id="row">${projects.map((p) => `<li><a href="${projectPath(p)}" data-slug="${p.slug}">${esc(short(p))}</a></li>`).join('')}</ul></div>
@@ -133,10 +132,16 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
   <section class="band pad facts-band"><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div><div><dt>Result</dt><dd>${esc(p.headline)}</dd></div></dl></section>
   <figure class="shot" data-reveal><img src="/models/${p.slug}-800.webp" srcset="/models/${p.slug}-800.webp 800w, /models/${p.slug}-1600.webp 1600w" sizes="100vw" width="1600" height="1000" alt="${esc(a.shot)}" loading="lazy" decoding="async"></figure>
   <section class="band pad story"><h2>The problem</h2>${p.problem.map((x, n) => (n ? `<p>${dash(x)}</p>` : opening(x))).join('')}</section>
-  <section class="band pad does"><span class="sheet" data-reveal>${poster(p.slug)}</span><div><h2>What it does</h2>${p.overview.map((x) => `<p>${dash(x)}</p>`).join('')}</div></section>
+  <section class="band pad does"><span class="sheet" data-reveal>${poster(p.slug, 'page')}</span><div><h2>What it does</h2>${p.overview.map((x) => `<p>${dash(x)}</p>`).join('')}</div></section>
   <section class="number pad" data-slug="${p.slug}" style="--n:${wide(a.figure[0])}"><b>${esc(a.figure[0])}</b><p>${esc(a.figure[1])}</p></section>
   <section class="band pad live-arch" id="how"><div class="lead"><h2 data-split>How it works</h2><p>${dash(p.summary)}</p><p class="hint">Scroll to follow the data. Choose any component to open it.</p></div><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
   <section class="band pad"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
+  ${p.challenges.length ? `<section class="band pad learned"><h2 data-split>What went wrong, and what I learned</h2>${p.challenges
+    .map(
+      (c) =>
+        `<details class="entry"><summary><span>${esc(c.title)}</span><b>${esc(c.lesson)}</b></summary><div><p>${esc(c.problem)}</p><p>${esc(c.fix)}</p></div></details>`,
+    )
+    .join('')}</section>` : ''}
   <nav id="next" aria-label="More projects"><a class="big" href="${projectPath(next)}" style="${pageColours(next)}"><span class="pad"><small>Next project</small><b>${esc(short(next))}</b></span><img src="/models/${next.slug}-800.webp" srcset="/models/${next.slug}-800.webp 800w, /models/${next.slug}-1600.webp 1600w" sizes="(max-width: 760px) 100vw, 60vw" width="1600" height="1000" alt="" loading="lazy" decoding="async"></a>
   <p class="pad"><a href="${projectPath(prev)}">Previous: ${esc(short(prev))}</a><a href="/">All projects</a></p></nav>`;
 }
