@@ -16,7 +16,7 @@ interface Room {
   fact: [string, string];
 }
 export function room(slug: string): Room {
-  const r = (ROOMS as Record<string, Room>)[slug];
+  const r = (ROOMS as unknown as Record<string, Room | undefined>)[slug];
   if (!r) throw new Error(`Project "${slug}" has no room in src/site/rooms.js`);
   return r;
 }

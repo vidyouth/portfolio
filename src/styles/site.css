@@ -1330,6 +1330,9 @@ dt {
 .flat [data-side='left'] .card {
   order: -1;
 }
+.flat [data-side='right'] .card {
+  margin-left: auto;
+}
 .flat #all,
 .flat #open .how {
   display: none;
