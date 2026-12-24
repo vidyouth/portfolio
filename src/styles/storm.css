@@ -171,10 +171,13 @@ button { cursor: pointer; }
 .write .keys a:hover { color: var(--yel); }
 
 /* Project pages */
+.project :is(.brief, .how, .results) h2 { font-size: clamp(44px, 6.6vw, 124px); font-stretch: 62%; line-height: 0.84; letter-spacing: -0.02em; text-transform: uppercase; }
+.project .how h2 { font-size: clamp(60px, 11.5vw, 210px); font-stretch: 74%; }
 .brief { display: grid; grid-template-columns: 1.1fr 1.1fr 0.9fr; background: var(--wht); }
 .brief > * { padding: var(--pad); }
 .brief > div { display: grid; gap: 16px; align-content: start; }
-.brief > div:nth-child(2) { background: var(--yel); }
+.brief > div:nth-child(2) { background: var(--yel); margin-left: -26px; padding-left: calc(var(--pad) + 26px); clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%, 22px 58%, 4px 58%); }
+.brief > div p:first-of-type { font-size: 1.18em; line-height: 1.34; }
 .brief p { max-width: 58ch; }
 .brief dl { background: var(--ink); color: var(--wht); display: grid; align-content: start; }
 .brief dt { font-weight: 700; color: var(--yel); }
@@ -189,9 +192,9 @@ button { cursor: pointer; }
 .how .keys button:hover, .how .keys button[aria-pressed='true'] { background: var(--yel); border-color: var(--ink); }
 .board { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 26vw, 400px); gap: 34px; align-items: start; }
 .map { position: relative; display: grid; gap: 58px; }
-.map canvas { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.map canvas { position: absolute; inset: 0; pointer-events: none; }
 .line { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 26px clamp(18px, 3vw, 48px); }
-.node { position: relative; flex: 0 1 270px; min-height: 74px; font-size: 1.08em; padding: 12px 16px; border: 3px solid var(--ink); background: var(--wht); text-align: left; line-height: 1.15; }
+.node { position: relative; z-index: 1; flex: 0 1 270px; min-height: 74px; font-size: 1.08em; padding: 12px 16px; border: 3px solid var(--ink); background: var(--wht); text-align: left; line-height: 1.15; }
 .node span { display: block; font-size: 0.86em; margin-top: 4px; }
 .node.input { background: var(--ink); color: var(--yel); }
 .node.model { background: var(--yel); }
@@ -207,7 +210,7 @@ button { cursor: pointer; }
 .panel li { padding-left: 14px; border-left: 4px solid var(--lil); }
 .small { font-size: 0.9em; }
 .results { background: var(--yel); padding: var(--pad); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
-.results h2 { max-width: 22ch; }
+.results h2 { max-width: 24ch; text-wrap: balance; }
 .bars { display: grid; gap: 8px; }
 .bars > div { position: relative; min-height: clamp(54px, 8svh, 84px); display: grid; align-items: center; box-shadow: inset 0 0 0 3px var(--ink); }
 .bars i { position: absolute; inset: 0 auto 0 0; background: var(--lil); border: 3px solid var(--ink); }
@@ -227,7 +230,17 @@ button { cursor: pointer; }
 .lost h1 { font: 900 clamp(70px, 17vw, 280px)/0.8 var(--big); font-stretch: 58%; letter-spacing: -0.03em; text-transform: uppercase; }
 .lost .go { --go: var(--ink); --go-on: var(--yel); }
 
+@media (min-width: 861px) and (max-height: 820px) {
+  .card { gap: 10px; padding-block: 18px 22px; }
+  .tag { font-size: 22px; }
+  .figure b { font-size: 56px; }
+  .card .keys button { min-height: 44px; padding: 5px 10px; font-size: 0.92em; }
+  .card .go { min-height: 46px; }
+  .card .say { font-size: 0.88em; line-height: 1.3; }
+  .dialog [data-out] { min-height: 2.6em; }
+}
 @media (max-width: 860px) {
+  .brief > div:nth-child(2) { margin: 0; padding: var(--pad); clip-path: none; }
   .bar a { padding: 0 11px; }
   .bar > a { padding-left: var(--pad); font-size: 0; }
   .bar > a::after { content: 'Vidyuth'; font-size: 17px; }

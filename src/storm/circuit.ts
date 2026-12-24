@@ -1,6 +1,6 @@
 /** The architecture as a live circuit: components are buttons, connections are current. */
 import { jag, ribbon, type Pt } from './bolt';
-import { C, Stage, ease } from './stage';
+import { C, Stage } from './stage';
 
 interface Node { id: string; label: string; sublabel?: string; kind: string; status?: string; description: string; details: string[]; tech: string[]; metrics: { label: string; value: string }[]; x: number; y: number }
 interface Edge { id: string; from: string; to: string; label?: string; style: string }
@@ -53,6 +53,8 @@ export function mountCircuit(root: HTMLElement, p: Data, still: boolean) {
       return { e, a: q(A), b: q(B), mid: jag(q(A), q(B), 0.1, Math.random, 14) };
     });
   };
+  // The first route runs by itself once, when the circuit comes into view.
+  if (!still) new IntersectionObserver(([e], io) => { if (e!.isIntersecting) { io.disconnect(); if (!route.length && open === p.nodes[0]!.id) root.querySelector<HTMLButtonElement>('.flows button')?.click(); } }, { rootMargin: '0px 0px -45% 0px' }).observe(canvas);
   let age = 0;
   stage.run({
     resize: measure,
@@ -96,7 +98,6 @@ export function mountCircuit(root: HTMLElement, p: Data, still: boolean) {
           ctx.fillStyle = C.yel; ctx.fill();
         }
       }
-      void ease;
       return !still && (live || (route.length > 0 && head < route.length));
     },
   });

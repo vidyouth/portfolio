@@ -9,8 +9,8 @@ const cl = `cloud:${C.lil}`;
 const P = (s: string): [string, string][] => s.split(' ').map((q) => ({ y: [C.yel, C.ink], k: [C.ink, C.yel], l: [C.lil, C.ink], n: [C.ink, C.lil], w: [C.ink, C.wht], h: [C.wht, C.ink], m: [C.mag, C.ink], r: [C.ink, C.mag], c: [cy, C.ink], d: [cl, C.ink] })[q] as [string, string]);
 
 const WIDE: Row[] = [
-  { text: 'VIDYUTH', paint: P('y k c l y w c'), h: 1.55 },
-  { text: 'MEANS', paint: P('k m n y k'), h: 0.74 },
+  { text: 'VIDYUTH', paint: P('y k c l y w c'), h: 1.5 },
+  { text: 'MEANS', paint: P('k m n y k'), h: 0.98 },
   { text: 'LIGHTNING', paint: P('c y k d y k m c n'), h: 1.1 },
 ];
 const TALL: Row[] = [
