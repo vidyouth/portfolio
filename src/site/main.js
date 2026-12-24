@@ -212,7 +212,7 @@ function pose(o, s, y, t, u, r) {
     r.out = 0.12 + ease(h * 1.5) * 1.05;
   } else {
     // close to the page, so the shadows stay short; scaled to look the same size from there
-    const z = gl.wall.position.z + 0.55,
+    const z = gl.wall.position.z + 0.3,
       back = 1 - z / gl.camera.position.z;
     // read live, because the shelf sticks while the skills scroll past
     const b = s.el.getBoundingClientRect();
@@ -366,7 +366,7 @@ function draw(dt, now) {
       lit = 0;
     if (isOpen) {
       const s = small ? vw / 3 : Math.min(vw * 0.17, vh * 0.3);
-      T.p.set(small ? 0 : vw * 0.25, small ? vh * 0.12 : -vh * 0.06, 0.6);
+      T.p.set(small ? 0 : vw * 0.25, small ? vh * 0.055 : -vh * 0.06, 0.6);
       T.q.setFromEuler(E.set(-0.72 + tilt, 0, 0.45 + spin + (calm ? 0 : Math.sin(now * 0.4) * 0.12)));
       T.s = s;
       T.out = 1.25;
@@ -413,6 +413,19 @@ function counter() {
   if (k >= 0) $('span', c).textContent = `${k + 1} of ${N}`;
 }
 addEventListener('scroll', counter, { passive: true });
+
+/** Each project's words clear the page while its model travels, so they never cross. */
+const words = $$('.step .front');
+function fade() {
+  if (!gl || calm || home.hidden) return;
+  const H = innerHeight;
+  for (const el of words) {
+    const r = el.closest('.step').getBoundingClientRect();
+    if (r.bottom < -H || r.top > H * 2) continue;
+    el.style.opacity = Math.min(ease((H * 0.42 - r.top) / (H * 0.3)), ease((r.bottom - H * 0.62) / (H * 0.3))).toFixed(3);
+  }
+}
+addEventListener('scroll', fade, { passive: true });
 
 /** Marks the section you are reading in the running head. */
 const heads = $$('#bar [data-go]');
@@ -583,6 +596,7 @@ if (location.hash && !home.hidden) document.getElementById(location.hash.slice(1
 age = 9;
 if (gl) {
   measure();
+  fade();
   running = true;
   last = performance.now();
   requestAnimationFrame(frame);

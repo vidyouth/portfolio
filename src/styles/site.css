@@ -106,6 +106,19 @@ img {
   outline: 3px solid currentColor;
   outline-offset: 3px;
 }
+.btn:focus-visible {
+  outline-color: var(--focus, var(--ink));
+}
+.step,
+#hero {
+  --focus: var(--on);
+}
+#end {
+  --focus: var(--paper);
+}
+#bar a:focus-visible {
+  outline-offset: -5px;
+}
 [hidden] {
   display: none !important;
 }
@@ -311,7 +324,7 @@ body.project #stage.drag {
 #tower {
   position: absolute;
   aspect-ratio: auto;
-  inset: calc(max(-7vw, -15vh)) 6% 5% 6%;
+  inset: max(-3vw, -6.5vh) 6% 4%;
 }
 .cover {
   position: absolute;
@@ -451,7 +464,10 @@ figcaption {
   max-width: 9.5em;
   margin-left: -0.03em;
 }
+/* the title stands in front of the model here */
 .lay-b .back {
+  z-index: 2;
+  pointer-events: none;
   justify-content: flex-end;
 }
 .lay-c .back {
@@ -668,36 +684,54 @@ figcaption {
   }
 }
 #work {
+  position: relative;
   background: var(--sand);
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto auto 1fr;
   gap: 0 var(--gap);
+  padding-top: 11vh;
+  overflow: clip;
 }
 #work h2 {
-  grid-column: 1 / -1;
-  margin-bottom: 8vh;
+  grid-area: 1 / 1 / 2 / -1;
+  z-index: 1;
+  font-size: min(18.4vw, 44vh);
+  letter-spacing: -0.07em;
+  margin-left: -0.05em;
+  white-space: nowrap;
+}
+#work figure {
+  grid-area: 1 / 1 / 4 / 5;
+  margin: min(12vw, 28vh) 0 -15vh calc(var(--pad) * -1);
+}
+#work img {
+  height: 100%;
+  object-fit: cover;
 }
 .job {
-  grid-column: 1 / 5;
+  grid-area: 2 / 6 / 3 / 13;
+  margin-top: 7vh;
 }
 .job h3 {
-  font-size: clamp(24px, 2.2vw, 34px);
-  letter-spacing: -0.035em;
-  line-height: 1.08;
+  font-size: clamp(26px, 2.8vw, 44px);
+  letter-spacing: -0.04em;
+  line-height: 1.04;
 }
 .job p {
   margin: 14px 0 24px;
 }
 #work ol {
-  grid-column: 6 / 13;
+  grid-area: 3 / 6 / 4 / 13;
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin: 8vh 0 0;
 }
 #work li {
-  font-size: clamp(18px, 1.5vw, 22px);
-  line-height: 1.4;
-  padding: 20px 0;
+  font-size: clamp(18px, 1.65vw, 26px);
+  line-height: 1.34;
+  letter-spacing: -0.012em;
+  padding: 22px 0;
   border-top: 1px solid var(--ink);
 }
 #skills {
@@ -780,7 +814,7 @@ figcaption {
   text-decoration: none;
   font-size: 15px;
   line-height: 1.25;
-  transition: opacity 0.25s;
+  transition: color 0.25s;
 }
 #row a:hover {
   text-decoration: underline;
@@ -791,29 +825,31 @@ figcaption {
   max-height: 17vh;
 }
 #row .off {
-  opacity: 0.55;
+  color: var(--quiet);
 }
 #edu {
+  position: relative;
+  background: var(--terracotta);
+  color: #fff;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 48px 6vw;
-  padding-top: 4vh;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 56px var(--gap);
 }
 #edu h2 {
-  font-size: min(4.6vw, 10vh);
-  padding-top: 20px;
-  border-top: 1px solid var(--ink);
-  margin-bottom: 4vh;
+  font-size: min(6.2vw, 14vh);
+  margin-bottom: 6vh;
 }
 #edu h3,
 #edu li {
-  font-size: 22px;
+  font-size: clamp(22px, 2vw, 32px);
   font-weight: 700;
-  line-height: 1.22;
-  letter-spacing: -0.02em;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  max-width: 22em;
 }
-#edu li + li {
-  margin-top: 16px;
+#edu li {
+  padding: 18px 0;
+  border-top: 1px solid #fff;
 }
 #edu ul {
   list-style: none;
@@ -821,8 +857,7 @@ figcaption {
   margin: 0;
 }
 #edu p {
-  color: var(--quiet);
-  margin-top: 8px;
+  margin-top: 14px;
 }
 
 /* ---------- contact ---------- */
@@ -1012,6 +1047,16 @@ figcaption {
 .band h2 {
   font-size: min(6.6vw, 14vh);
 }
+.story .sheet {
+  width: min(100%, 420px);
+  margin: 5vh 0 0;
+}
+.story .opening {
+  font: italic 400 clamp(28px, 3vw, 48px) / 1.12 var(--serif);
+  letter-spacing: -0.02em;
+  max-width: 24em;
+  margin-bottom: 0.7em;
+}
 .story {
   display: grid;
   gap: clamp(56px, 11vh, 120px);
@@ -1068,18 +1113,15 @@ figcaption {
 .live-arch h2 {
   margin-bottom: 5vh;
 }
-.live-arch > p {
+.live-arch .lead p {
   max-width: 62ch;
   font-size: clamp(18px, 1.5vw, 22px);
   line-height: 1.45;
 }
-.live-arch > .hint {
+.live-arch .lead .hint {
   font-size: 17px;
   color: var(--quiet);
   margin-top: 12px;
-}
-#live {
-  max-width: 1500px;
 }
 .routes {
   position: sticky;
@@ -1099,7 +1141,8 @@ figcaption {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: -11px calc(var(--pad) * -1);
+  inset: -11px auto;
+  left: 0;
   width: 100vw;
   background: var(--bg);
 }
@@ -1151,7 +1194,7 @@ figcaption {
   padding-top: 92px;
 }
 .node {
-  --w: 250px;
+  --w: clamp(250px, 21vw, 330px);
   position: relative;
   width: var(--w);
   background: var(--paper);
@@ -1704,6 +1747,21 @@ figcaption {
 }
 
 /* ---------- tablets and phones ---------- */
+@media (min-width: 1200px) {
+  .live-arch {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8.4fr);
+    gap: var(--gap);
+    align-items: start;
+  }
+  .live-arch .lead {
+    position: sticky;
+    top: calc(var(--bar) + 5vh);
+  }
+  .live-arch .routes {
+    margin-top: 0;
+  }
+}
 @media (max-height: 760px) and (min-width: 761px) {
   .mast {
     font-size: min(23.1vw, 50vh);
@@ -1735,6 +1793,24 @@ figcaption {
   .what .tag {
     font-size: 17px;
     margin-bottom: 14px;
+  }
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+  .step .slot {
+    width: min(88%, 52vh);
+  }
+  .lay-a .model {
+    grid-column: 7 / 13;
+  }
+  .lay-a .figure b {
+    font-size: 5.6vw;
+  }
+  .lay-b .model {
+    grid-column: 1 / 7;
+  }
+  .lay-c .model {
+    grid-column: 1 / 7;
+    margin-bottom: 15vh;
   }
 }
 @media (max-width: 1000px) {
@@ -1910,10 +1986,10 @@ figcaption {
     text-align: left;
   }
   .back .xl {
-    font-size: min(24vw, 16vh);
+    font-size: min(calc(170vw / var(--n)), 30vw, 16vh);
   }
   .back .l {
-    font-size: 16.6vw;
+    font-size: min(calc(170vw / var(--n)), 16vh);
   }
   .back .m,
   #hero .back .m {
@@ -1958,7 +2034,7 @@ figcaption {
     font-size: 11.5vw;
   }
   #edu h2 {
-    font-size: 11vw;
+    font-size: 13vw;
   }
   #grid li:nth-child(n) {
     grid-column: span 6;
@@ -1966,12 +2042,28 @@ figcaption {
   #grid li:nth-child(3n + 1) {
     grid-column: 1 / -1;
   }
-  .job,
-  #work ol {
+  #grid li:nth-child(8) {
     grid-column: 1 / -1;
   }
+  .job {
+    grid-area: 3 / 1 / 4 / -1;
+    margin-top: 5vh;
+  }
+  #work {
+    grid-template-rows: none;
+  }
+  #work h2 {
+    font-size: 19.4vw;
+  }
+  #work figure {
+    grid-area: 2 / 3 / 3 / -1;
+    margin: -5vw calc(var(--pad) * -1) 0 0;
+    max-height: 70vh;
+    overflow: clip;
+  }
   #work ol {
-    margin-top: 40px;
+    grid-area: 4 / 1 / 5 / -1;
+    margin-top: 36px;
   }
   #groups section {
     grid-template-columns: minmax(0, 1fr);
@@ -1983,8 +2075,8 @@ figcaption {
     font-size: 20px;
   }
   .room {
-    order: 0;
-    min-height: 92vh;
+    order: 2;
+    min-height: 88vh;
   }
   #pile {
     inset: 40% 10% 6%;
@@ -1998,15 +2090,33 @@ figcaption {
   #hero .front {
     min-height: 100vh;
   }
+  #hero .back {
+    padding-top: calc(var(--bar) + 2.4vh + 58px);
+  }
   #intro {
     width: auto;
-    margin-top: 56vh;
+    margin-top: 58vh;
   }
   .facts-band dl > div {
     padding: 16px 0;
   }
   #next a {
     min-height: 30vh;
+  }
+}
+@media (max-width: 760px) and (max-height: 780px) {
+  .block {
+    bottom: 48%;
+  }
+  .step .model {
+    padding-top: 9vh;
+    width: min(70vw, 32vh);
+  }
+  .step .front {
+    gap: 8px;
+  }
+  .step .figure b {
+    font-size: 11vw;
   }
 }
 @media (max-width: 400px) {

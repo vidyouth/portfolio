@@ -231,6 +231,31 @@ def oculus():
     shoot("oculus", (1.2, -8.4, 1.7), (-0.35, 5, 4.0), lens=24)
 
 
+def terraces():
+    """Stacked blocks with outside stairs, looking up at them in hard sun."""
+    reset(sun=(44, 0, -52), power=5, sky=0.1)
+    c, light, dark = concrete(0.55), concrete(0.74), plain((0.012, 0.012, 0.012), 0.3)
+    random.seed(11)
+    h = 2.7
+    for k in range(9):
+        left, front = 0.9 * (k % 3) + 0.55 * k, 0.75 * k
+        m = light if k % 2 else c
+        z = k * h
+        box(left - 6, front, z, left + 5.2, front + 9, z + h, m)
+        box(left - 6, front - 0.02, z + h, left + 5.2, front + 0.16, z + h + 0.85, m)  # parapet of the terrace above
+        for q in range(4):
+            x = left - 4.6 + q * 2.6
+            if (q + k) % 4 != 2:
+                box(x, front - 0.03, z + 0.05, x + 1.05, front + 0.02, z + 2.1, dark)
+        # a flight of steps climbing the face, alternating direction
+        for q in range(15):
+            t = q / 15
+            x = left + (-3.6 + 7 * t if k % 2 else 3.4 - 7 * t)
+            box(x, front - 1.5, z + t * h, x + 0.52, front, z + t * h + 0.62, light if k % 2 == 0 else c)
+    box(-90, 40, -10, 90, 41, 140, plain((0.05, 0.05, 0.05), 1))
+    shoot("terraces", (-7.5, -15, 1.2), (1.6, 2, 12.2), lens=40, size=(1100, 1650))
+
+
 def sculpture():
     """Liquid metal on warm paper."""
     s = reset(sun=(38, 12, 30), power=3.2, sky=0.55, colour=(1.0, 0.95, 0.88), size=4)
@@ -273,6 +298,6 @@ def sculpture():
     shoot("sculpture", (0.4, -11, 0.5), (0, 0, 0), lens=74, size=(1400, 1400))
 
 
-SCENES = {f.__name__: f for f in (facade, stair, oculus, sculpture)}
+SCENES = {f.__name__: f for f in (facade, stair, oculus, terraces, sculpture)}
 for name in args[1:] or SCENES:
     SCENES[name]()

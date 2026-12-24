@@ -15,7 +15,7 @@ void main(){
   vec4 c = texture(s, uv);
   float around = (texture(s,uv+vec2(px.x,0.)).r + texture(s,uv-vec2(px.x,0.)).r
                 + texture(s,uv+vec2(0.,px.y)).r + texture(s,uv-vec2(0.,px.y)).r) * .25;
-  float v = (c.g + (around - c.r) * 1.7) * .982;
+  float v = (c.g + (around - c.r) * 1.7) * .987;
   float h = (c.r + v) * .992;
   vec2 d = (uv - drop.xy) * vec2(ratio, 1.);
   h += drop.z * exp(-dot(d,d) / (drop.w*drop.w));
@@ -217,7 +217,7 @@ export function mountRipple(el, { intro = false } = {}) {
       if (far < 0.012) return;
       const n = Math.min(4, Math.ceil(far / 0.06));
       for (let i = 1; i <= n; i++)
-        disturb(last[0] + ((at[0] - last[0]) * i) / n, last[1] + ((at[1] - last[1]) * i) / n, Math.min(0.16, 0.05 + far * 0.35) / Math.sqrt(n));
+        disturb(last[0] + ((at[0] - last[0]) * i) / n, last[1] + ((at[1] - last[1]) * i) / n, Math.min(0.3, 0.09 + far * 0.55) / Math.sqrt(n));
     }
     last = at;
   };

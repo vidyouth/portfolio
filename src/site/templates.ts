@@ -22,6 +22,14 @@ const slot = (slug: string, kind: string) => `<span class="slot" data-kind="${ki
 /** Display sizes follow the length of the title, so long names stay inside the page. */
 const size = (title: string) => (title.length < 10 ? 'xl' : title.length < 14 ? 'l' : 'm');
 
+/** Characters in the longest word of a title, so phones can fit it to the screen. */
+const longest = (title: string) => `--n:${Math.max(...title.split(/[\s-]/).map((w) => w.length))}`;
+/** Splits off the opening sentence, which is set larger. */
+const opening = (text: string) => {
+  const [, first, rest] = /^(.+?[a-z)][.!?])\s+(?=[A-Z])(.+)$/s.exec(text) ?? [];
+  return first ? `<p class="opening">${esc(first)}</p><p>${esc(rest)}</p>` : `<p class="opening">${esc(text)}</p>`;
+};
+
 const picture = (name: string, alt: string, w: number, h: number, sizes: string) =>
   `<img src="/art/${name}-800.webp" srcset="/art/${name}-800.webp 800w, /art/${name}-1400.webp ${Math.min(w, 1400)}w" sizes="${sizes}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 
@@ -53,7 +61,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
     .map((p, i) => {
       const a = art(p.slug);
       return `<section class="step lay-${a.layout}${i < 3 ? ' lead' : ''}" data-slug="${p.slug}" style="${pageColours(p)}">
-  <div class="back pad"><h2 class="${size(short(p))}" data-split>${esc(short(p))}</h2></div>
+  <div class="back pad"><h2 class="${size(short(p))}" style="${longest(short(p))}" data-split>${esc(short(p))}</h2></div>
   <div class="front pad">
     <a class="model" href="${projectPath(p)}" tabindex="-1" aria-hidden="true">${slot(p.slug, 'tour')}</a>
     <div class="what"><p class="tag">${esc(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div>
@@ -72,6 +80,7 @@ ${me.experience
   .map(
     (x) => `<section id="work" class="sec pad">
   <h2 data-split>Experience</h2>
+  <figure>${picture('terraces', 'Stacked concrete blocks with stairs climbing the outside, seen from the ground', 1100, 1650, '(max-width: 760px) 80vw, 34vw')}</figure>
   <div class="job"><h3>${esc(x.role)}, ${esc(x.org)}</h3><p>${esc([[x.start, x.end].filter(Boolean).join(' to '), x.location?.toLowerCase()].filter(Boolean).join(', '))}</p>${x.project ? `<a class="btn line" href="/projects/${x.project}/">Open the ${esc(x.org)} project</a>` : ''}</div>
   <ol>${x.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ol></section>`,
   )
@@ -117,13 +126,13 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
   const prev = projects.at(i - 1) ?? p;
   const next = projects[(i + 1) % projects.length] ?? p;
   const repos = p.links.repositories;
-  return `<header id="hero"><div class="back pad"><h1 class="${size(short(p))}" data-split>${esc(short(p))}</h1></div>
+  return `<header id="hero"><div class="back pad"><h1 class="${size(short(p))}" style="${longest(short(p))}" data-split>${esc(short(p))}</h1></div>
   <div class="front pad"><nav><a class="btn line" href="/">All projects</a></nav>
   <div id="intro">${short(p) === p.title ? '' : `<p class="sub">${esc(p.title.slice(short(p).length + 3))}</p>`}<p class="tag">${esc(p.tagline)}</p>
   <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${repos.map((u, n) => `<a class="btn line" href="${esc(u)}" ${external}>GitHub${n ? ` ${n + 1}` : ''}</a>`).join('')}</div></div></div></header>
   <section class="band pad facts-band"><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div><div><dt>Result</dt><dd>${esc(p.headline)}</dd></div></dl></section>
-  <section class="band pad story"><div><h2 data-split>The problem</h2><div>${p.problem.map((x) => `<p>${esc(x)}</p>`).join('')}</div></div><div><h2 data-split>What it does</h2><div>${p.overview.map((x) => `<p>${esc(x)}</p>`).join('')}</div></div></section>
-  <section class="band pad live-arch" id="how"><h2 data-split>How it works</h2><p>${esc(p.summary)}</p><p class="hint">Scroll to follow the data. Choose any component to open it.</p><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
+  <section class="band pad story"><div><h2 data-split>The problem</h2><div>${p.problem.map((x, n) => (n ? `<p>${esc(x)}</p>` : opening(x))).join('')}</div></div><div><div><h2 data-split>What it does</h2><span class="sheet">${poster(p.slug)}</span></div><div>${p.overview.map((x) => `<p>${esc(x)}</p>`).join('')}</div></div></section>
+  <section class="band pad live-arch" id="how"><div class="lead"><h2 data-split>How it works</h2><p>${esc(p.summary)}</p><p class="hint">Scroll to follow the data. Choose any component to open it.</p></div><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
   <section class="band pad"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
   <nav id="next" aria-label="More projects"><a class="pad" href="${projectPath(prev)}" style="${pageColours(prev)}"><small>Previous</small>${esc(short(prev))}</a><a class="pad" href="${projectPath(next)}" style="${pageColours(next)}"><small>Next</small>${esc(short(next))}</a></nav>`;
 }
