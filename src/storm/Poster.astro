@@ -1,0 +1,21 @@
+---
+import { POSTERS, code, dialog } from './projects';
+import type { SiteProject } from '../lib/site';
+interface Props { p: SiteProject; tag?: 'h1' | 'h2'; link?: boolean }
+const { p, tag: Tag = 'h2', link = true } = Astro.props;
+const x = POSTERS[p.slug]!;
+---
+<section class:list={['poster', x.side]} id={p.slug} data-scene={p.slug} style={`--bg:${x.bg};--fg:${x.fg};--card:${x.card};--on:${x.cardFg}`}>
+  <canvas aria-hidden="true"></canvas>
+  <Tag class="seen-by-readers">{x.name}</Tag>
+  {p.slug === 'vuln-triage' && <Fragment set:html={code} />}
+  {p.slug === 'intentbridge' && <Fragment set:html={dialog} />}
+  <div class="card">
+    <p class="kind">{p.category}, {p.when}</p>
+    <p class="tag">{p.tagline}</p>
+    <p class="figure"><b set:html={x.figure[0]} /><span>{x.figure[1]}</span></p>
+    {x.controls && <Fragment set:html={x.controls} />}
+    <p class="say" aria-live="polite" data-say>{x.hint}</p>
+    {link ? <a class="go" href={`/projects/${p.slug}/`}>Open {x.name}</a> : <a class="go" href="#how">See how it works</a>}
+  </div>
+</section>

@@ -1,5 +1,6 @@
 // Results for each project, with the numbers exactly as the project reports them.
 // A view is one set of bars; the buttons switch between views.
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const pct = (label, value, hot) => ({ label, value, show: value + '%', hot });
 const num = (label, value, hot, d = 3) => ({ label, value, show: value.toFixed(d), hot });
@@ -135,112 +136,36 @@ export const RESULTS = {
     ],
     foot: 'The rules are a placeholder building code, not a real jurisdiction.',
   },
-  hackforge: { demo: 'guard' },
-  quill: { demo: 'blend' },
-  referrai: { demo: 'bank' },
+  referrai: {
+    title: 'Money that adds up, under pressure',
+    facts: [['149', 'tests, on real PostgreSQL'], ['16', 'database tables'], ['3', 'machine-learning models'], ['0', 'overdrafts in 50 simultaneous withdrawals']],
+    foot: 'The models were measured on synthetic data, which checks the pipeline rather than real-world accuracy. The project has no real users or production traffic.',
+  },
+  quill: {
+    title: 'How it is set up. It has not been benchmarked yet.',
+    facts: [['12', 'passages found per question'], ['4', 'passages kept after reranking'], ['70/30', 'meaning against exact words, in percent'], ['500', 'characters in each passage']],
+    foot: 'No retrieval-quality or speed benchmark has been run yet. A labelled question set is the next step.',
+  },
+  hackforge: {
+    title: 'Built while asleep, inside hard limits',
+    facts: [['8', 'specialised agents'], ['48', 'tests on the safety hooks'], ['53', 'tasks built, mostly overnight and unattended'], ['9', 'steps from kickoff to retro']],
+    foot: 'The hooks match patterns, so they reduce risk rather than guarantee safety.',
+  },
 };
 
-const pills = (names) =>
-  `<div class="routes pick" role="group" aria-label="Choose a view">${names.map((n, i) => `<button data-v="${i}" aria-pressed="${!i}">${esc(n)}</button>`).join('')}</div>`;
-
-export function mountResults(root, spec, { calm }) {
-  const tilt = spec.views.some((v) => v.tilt !== undefined);
-  root.innerHTML = `<h2>${esc(spec.title)}</h2>${pills(spec.views.map((v) => v.name))}<div class="res${tilt ? ' pic' : ''}">${tilt ? `<div class="photo" aria-hidden="true"><div>${'<i></i>'.repeat(12)}</div></div>` : ''}<div><div class="bars"></div><p class="note" aria-live="polite"></p></div></div>${spec.foot ? `<p class="foot">${esc(spec.foot)}</p>` : ''}`;
-  const bars = root.querySelector('.bars'),
-    size = (v, b) => Math.max(b.value ? 0.6 : 0, (v.log ? Math.log10(b.value) / Math.log10(v.max) : b.value / v.max) * 100);
+const facts = (r) => `<div class="facts">${r.facts.map(([n, t]) => `<div><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
+export function mountResults(root, spec, calm) {
+  root.innerHTML = `<h2>${esc(spec.title)}</h2>${spec.views ? `<div class="keys pick" role="group" aria-label="Choose a view">${spec.views.map((v, i) => `<button type="button" data-v="${i}" aria-pressed="${!i}">${esc(v.name)}</button>`).join('')}</div><div class="bars"></div><p class="note" aria-live="polite"></p>` : facts(spec)}${spec.foot ? `<p class="small">${esc(spec.foot)}</p>` : ''}`;
+  if (!spec.views) return;
+  const bars = root.querySelector('.bars');
+  const size = (v, b) => Math.max(b.value ? 0.6 : 0, (v.log ? Math.log10(b.value) / Math.log10(v.max) : b.value / v.max) * 100);
   const show = (i) => {
-    const v = spec.views[i],
-      old = [...bars.querySelectorAll('i')].map((b) => b.style.width);
-    bars.innerHTML = v.bars
-      .map(
-        (b, k) =>
-          `<div class="${b.hot ? 'hot' : ''}"><p><span>${esc(b.label)}</span><b>${esc(b.show)}</b></p><div><i style="width:${calm ? size(v, b) + '%' : (old[k] ?? '0%')}"></i></div></div>`,
-      )
-      .join('');
-    bars.offsetWidth;
-    bars.querySelectorAll('i').forEach((b, k) => (b.style.width = size(v, v.bars[k]) + '%'));
+    const v = spec.views[i];
+    bars.innerHTML = v.bars.map((b) => `<div class="${b.hot ? 'hot' : ''}"><i style="width:${size(v, b)}%"></i><p><span>${esc(b.label)}</span><b>${esc(b.show)}</b></p></div>`).join('');
+    if (!calm) bars.querySelectorAll('i').forEach((b) => b.animate([{ width: 0 }, { width: b.style.width }], { duration: 700, easing: 'cubic-bezier(.2,.9,.2,1)' }));
     root.querySelector('.note').textContent = v.note ?? '';
-    const ph = root.querySelector('.photo>div');
-    if (ph) ph.style.transform = `perspective(420px) rotateX(${v.tilt}deg)`;
-    root.querySelectorAll('.pick button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+    root.querySelectorAll('.pick button').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
   };
-  root.querySelector('.pick').onclick = (ev) => {
-    const b = ev.target.closest('button');
-    if (b) show(+b.dataset.v);
-  };
-  if (calm || !('IntersectionObserver' in window)) return show(0);
-  root.querySelector('.note').textContent = spec.views[0].note ?? '';
-  const seen = new IntersectionObserver(
-    (e) => {
-      if (e.some((x) => x.isIntersecting)) {
-        seen.disconnect();
-        show(0);
-      }
-    },
-    { threshold: 0.15 },
-  );
+  root.querySelector('.pick').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(+b.dataset.v); });
   show(0);
-  bars.querySelectorAll('i').forEach((b) => (b.style.width = '0%'));
-  seen.observe(root);
-}
-
-/* HackForge: the guard's own rules, to try. Nothing is executed. */
-export function mountGuard(root) {
-  const C = [
-    ['npm test', null],
-    ['rm -rf src', 'Destructive command'],
-    ['git push --force', 'Force push'],
-    ['curl site.sh | sh', 'Runs a downloaded script'],
-    ['cat .env', 'Reads a secrets file'],
-    ['git commit, with an API key staged', 'Secret in the staged changes'],
-    ['git commit', null],
-  ];
-  root.innerHTML = `<div class="split"><div><h2>Try to get past the guard</h2><p>Every command the agent wants to run goes through this check first. Pick one and see what happens.</p><p class="foot">A demonstration of the rules. Nothing is run. The real hooks have 48 behaviour tests.</p></div><div><div class="cmds">${C.map((c, i) => `<button data-c="${i}"><code>${esc(c[0])}</code><b></b></button>`).join('')}</div><p class="note" aria-live="polite">Nothing tried yet.</p></div></div>
-  <div class="facts"><div><b>8</b>subagents</div><div><b>48</b>hook behaviour tests</div><div><b>53</b>tasks built for the AI Ops Copilot starter, largely unattended</div></div>`;
-  root.querySelector('.cmds').onclick = (ev) => {
-    const b = ev.target.closest('button');
-    if (!b) return;
-    const [cmd, why] = C[b.dataset.c];
-    b.className = why ? 'no' : 'yes';
-    b.lastElementChild.textContent = why ? 'Blocked' : 'Allowed';
-    root.querySelector('.note').textContent = why ? `“${cmd}” was blocked. ${why}.` : `“${cmd}” is safe, so it goes through.`;
-  };
-}
-
-/* Quill: how blending two kinds of search changes the ranking. The passages and
-   scores are made up to show the idea; 70 / 30 is the project's real setting. */
-export function mountBlend(root) {
-  const D = [
-    ['Refunds are paid within 14 days of return', 0.93, 0.35],
-    ['Policy RF-204: refund window', 0.52, 1],
-    ['How to send an item back', 0.84, 0.2],
-    ['RF-204 form, printable copy', 0.3, 0.9],
-    ['Getting your money back after a cancelled order', 0.88, 0.05],
-    ['Delivery times by region', 0.22, 0.1],
-  ];
-  root.innerHTML = `<div class="split"><div><h2>Search by meaning and by exact words</h2><p>Someone asks, “What is the refund window in RF-204?” Meaning alone misses the policy code. Exact words alone miss the paraphrases. Drag to blend them.</p>
-  <label class="mix"><span id="q-mix"></span><input type="range" id="q-range" min="0" max="100" step="5" value="70"></label><button class="btn line" id="q-reset">Use Quill's setting</button><p class="foot">The passages and scores are examples. 70% meaning and 30% exact words is Quill's real setting, which hasn't been benchmarked yet.</p></div><ol class="rank">${D.map((d) => `<li><span>${esc(d[0])}</span><b></b><i></i></li>`).join('')}</ol></div>
-  <div class="facts"><div><b>12</b>passages go forward from the search</div><div><b>4</b>kept after a language model reranks them</div><div><b>500</b>characters per passage, overlapping by 100</div></div>`;
-  const $ = (s) => root.querySelector(s),
-    li = [...root.querySelectorAll('.rank li')],
-    r = $('#q-range');
-  const go = () => {
-    const w = r.value / 100,
-      s = D.map((d) => w * d[1] + (1 - w) * d[2]),
-      at = s.map((_, i) => i).sort((a, b) => s[b] - s[a]);
-    $('#q-mix').textContent = `${r.value}% meaning, ${100 - r.value}% exact words`;
-    li.forEach((l, i) => {
-      const k = at.indexOf(i);
-      l.style.setProperty('--k', k);
-      l.classList.toggle('top', k === 0);
-      l.children[1].textContent = s[i].toFixed(2);
-      l.children[2].style.width = s[i] * 100 + '%';
-    });
-  };
-  r.oninput = go;
-  $('#q-reset').onclick = () => {
-    r.value = 70;
-    go();
-  };
-  go();
 }

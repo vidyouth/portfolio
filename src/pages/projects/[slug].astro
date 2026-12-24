@@ -1,14 +1,30 @@
 ---
 import type { GetStaticPaths } from 'astro';
-import Site from '../../layouts/Site.astro';
-import { loadSite } from '../../lib/site';
-
-export const getStaticPaths = (async () =>
-  (await loadSite()).projects.map((p) => ({
-    params: { slug: p.slug },
-    props: { title: p.title, description: p.tagline },
-  }))) satisfies GetStaticPaths;
-
-const { title, description } = Astro.props;
+import Storm from '../../layouts/Storm.astro';
+import Poster from '../../storm/Poster.astro';
+import { POSTERS } from '../../storm/projects';
+import { loadSite, type SiteProject } from '../../lib/site';
+export const getStaticPaths = (async () => {
+  const { projects } = await loadSite();
+  return projects.map((p, i) => ({ params: { slug: p.slug }, props: { p, next: projects[(i + 1) % projects.length]! } }));
+}) satisfies GetStaticPaths;
+interface Props { p: SiteProject; next: SiteProject }
+const { p, next } = Astro.props;
+const data = JSON.stringify({ slug: p.slug, nodes: p.nodes, edges: p.edges, groups: p.groups, flows: p.flows, size: p.size }).replaceAll('<', '\\u003c');
 ---
-<Site title={title} description={description} slug={Astro.params.slug} />
+<Storm title={p.title} description={p.tagline}>
+  <Poster p={p} tag="h1" link={false} />
+  <section class="brief">
+    <div><h2>The problem</h2>{p.problem.map((x) => <p>{x}</p>)}</div>
+    <div><h2>What it does</h2>{p.overview.map((x) => <p>{x}</p>)}</div>
+    <dl><dt>When</dt><dd>{p.when}</dd><dt>Team</dt><dd>{p.team}</dd><dt>Result</dt><dd>{p.headline}</dd><dt>Code</dt><dd>{p.links.repositories.map((u, i) => <a href={u}>GitHub{i ? ` ${i + 1}` : ''}</a>)}</dd></dl>
+  </section>
+  <section class="how" id="how">
+    <h2>How it works</h2>
+    <p>{p.summary}</p>
+    <div id="live"><noscript><img src={`/data/projects/${p.slug}/architecture.svg`} alt={`Architecture diagram of ${POSTERS[p.slug]!.name}`} /></noscript></div>
+  </section>
+  <section class="results" id="results"></section>
+  <a class="next" href={`/projects/${next.slug}/`}><small>Next project</small><b>{POSTERS[next.slug]!.name}</b></a>
+  <script type="application/json" id="project-data" is:inline set:html={data} />
+</Storm>
