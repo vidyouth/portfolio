@@ -44,3 +44,10 @@ Not taken: posters as one strip, because the owner likes them.
 7. Skills were set too large. Fixed.
 
 Not taken: removing the poster wall, the posters and the building on the contact page. The owner likes the posters and the way the objects move.
+
+## Before 8.0
+
+1. Nothing on the cover said that the building is made of the projects. Fixed: every floor is named and linked.
+2. Skills and Experience read like a form. Fixed: fewer marks, one large sentence first.
+3. The big number floated between two unrelated parts. Fixed: moved to the results.
+4. On tablets the text ran under the models. Fixed.

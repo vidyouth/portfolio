@@ -604,6 +604,73 @@ body.project #stage.drag {
   aspect-ratio: auto;
   inset: calc(var(--bar) + 1vh) 4% calc(var(--name) * 0.74) 54%;
 }
+#plan {
+  display: none;
+}
+@media (min-width: 1200px) {
+  #open #tower {
+    right: 20.5%;
+    left: 55%;
+  }
+  .cover .btn {
+    display: none;
+  }
+  #plan {
+    display: block;
+    position: absolute;
+    z-index: 3;
+    inset: 0 0 auto 81%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  #plan li {
+    /* even steps until the building is drawn */
+    --y: calc(var(--bar) + 7vh + var(--i) * 6vh);
+    --w: 9vw;
+    position: absolute;
+    left: 0;
+    width: calc(100% - var(--pad));
+    transform: translateY(calc(var(--y) - 50%));
+  }
+  #plan i {
+    position: absolute;
+    top: 50%;
+    right: 100%;
+    width: var(--w);
+    height: 1px;
+    background: var(--fg);
+    transform-origin: 100% 50%;
+    transform: rotate(var(--a, 0rad));
+    pointer-events: none;
+  }
+  #plan i::before {
+    content: '';
+    position: absolute;
+    left: -3px;
+    top: -3px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: inherit;
+  }
+  #plan a {
+    display: inline-block;
+    padding: 4px 8px 4px 10px;
+    background: var(--bg); /* the lines stop at the name */
+    font-size: clamp(16px, 1.04vw, 20px);
+    line-height: 1.2;
+    text-decoration: none;
+  }
+  #plan li:hover i,
+  #plan li:focus-within i {
+    background: var(--accent);
+  }
+  #plan a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
 .cover {
   position: absolute;
   z-index: 3;
@@ -612,7 +679,7 @@ body.project #stage.drag {
   width: 56%;
 }
 .cover h1 {
-  font: 700 min(3.9vw, 7.6vh) / 1 var(--helvetica);
+  font: 700 min(3.5vw, 7.6vh) / 1 var(--helvetica);
   letter-spacing: -0.05em;
   white-space: nowrap;
 }
@@ -926,16 +993,25 @@ body.project #stage.drag {
   border-top: 1px solid var(--fg);
 }
 .entry h3 {
-  font-size: clamp(24px, 2.5vw, 40px);
-  font-weight: 400;
-  letter-spacing: -0.035em;
-  line-height: 1.08;
+  font-size: clamp(18px, 1.35vw, 21px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
 }
 .entry div > p {
   margin-top: 12px;
 }
 .entry h3 + ul {
-  margin: 34px 0;
+  margin: 14px 0 34px;
+}
+/* what the job was, said first and large */
+.entry .bullets li:first-child {
+  grid-column: 1 / -1;
+  font-size: clamp(24px, 2.5vw, 40px);
+  line-height: 1.14;
+  letter-spacing: -0.035em;
+  max-width: 24em;
+  padding-bottom: 14px;
 }
 .entry ul {
   list-style: none;
@@ -956,37 +1032,32 @@ body.project #stage.drag {
   grid-column: 1 / -1;
 }
 #groups section {
-  padding: 18px 0 22px;
+  padding: 18px 0 30px;
   border-top: 1px solid var(--fg);
 }
 #groups h3 {
   font-size: 16px;
   letter-spacing: 0;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 #groups div {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 24px;
+  gap: 0 0.9em;
+  font-size: clamp(23px, 2.2vw, 36px);
 }
 #groups button,
 #groups span {
   min-height: 40px;
   display: inline-flex;
   align-items: center;
-  font: 400 clamp(19px, 1.6vw, 26px) / 1.2 var(--helvetica);
+  font: 400 1em / 1.2 var(--helvetica);
   letter-spacing: -0.035em;
 }
 #groups button {
-  transition: box-shadow 0.25s;
-}
-#groups sup {
-  align-self: flex-start;
-  margin: 5px 0 0 3px;
-  font-size: 13px;
-  line-height: 1;
-  letter-spacing: 0;
-  color: var(--warm);
+  transition:
+    box-shadow 0.25s,
+    color 0.25s;
 }
 #groups button:hover {
   box-shadow: inset 0 -3px var(--accent);
@@ -997,8 +1068,8 @@ body.project #stage.drag {
   margin-inline: -8px;
   padding-inline: 8px;
 }
-#groups [aria-pressed='true'] sup {
-  color: inherit;
+#groups.on [aria-pressed='false']:not(:hover) {
+  color: var(--quiet);
 }
 #groups span {
   color: var(--quiet);
@@ -1013,10 +1084,6 @@ body.project #stage.drag {
   margin-bottom: 14px;
   max-width: 24em;
 }
-#row:not(.on),
-#row .off {
-  display: none;
-}
 #row {
   list-style: none;
   margin: 0;
@@ -1029,6 +1096,16 @@ body.project #stage.drag {
   line-height: 1.2;
   letter-spacing: -0.03em;
   text-decoration: none;
+  transition:
+    color 0.3s,
+    transform 0.5s var(--ease);
+}
+#row .on {
+  color: var(--warm);
+  transform: translateX(16px);
+}
+#row .off {
+  color: var(--quiet);
 }
 #row a:hover {
   text-decoration: underline;
@@ -2264,13 +2341,13 @@ body.project #stage.drag {
     display: none;
   }
   .what {
-    width: 52vw;
+    width: 38vw;
   }
   .step .slot,
   .step.m .slot {
     right: 4vw;
-    bottom: 20%;
-    height: 46%;
+    bottom: 12%;
+    height: 54%;
   }
   .facts-band dl {
     grid-template-columns: 1fr 1fr;

@@ -10,6 +10,7 @@ Status: overnight rounds until 06:29 UTC on 25 December 2026 (11:59 AM the owner
 | 5.0 | Project pages as magazine features, key numbers as full-page posters, posters that lift (tag `v5.0`) | Shared |
 | 6.0 | Much shorter: the projects are eight floors and one opens at a time. Also a dark and a red version (tag `v6.0`) | Shared |
 | 7.0 | Colours you can switch on the site, floors that grow into their project page, shorter project pages, the diagram set in type | Shared |
+| 8.0 | The building on the cover is the index of projects; simpler skills and experience; the big number introduces the results | Shared |
 
 ## How a round works
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 8.0
+- Each floor of the building on the cover has a line to the name of its project. Pointing at a name pulls that floor out, and clicking opens the project. Below 1200 px the button stays instead.
+- Skills: no small numbers. All project names are always listed, and choosing a skill lights up the ones that use it.
+- Experience: what the job was comes first and large, the details after it.
+- On project pages the big number now stands right before the results it introduces.
+- Fixed: jumping from the top straight to Experience left the lines of a skipped project behind the text.
+- Tablet: text on a project's floor no longer runs under its model.
+
 ## 7.0
 - Three squares in the running head (in the footer on phones) switch between paper, dark and red. The choice is remembered in the browser.
 - Opening a project grows its floor, or the "next project" block, into the title page, while the model flies to its new place. Going back does the reverse. This uses the browser's View Transitions and is skipped where it is missing or motion is reduced.

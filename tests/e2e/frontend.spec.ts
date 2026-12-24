@@ -58,6 +58,22 @@ test('the colours you choose stay after a reload', async ({ page, isMobile }) =>
   await expect(page.locator('html')).not.toHaveAttribute('data-theme');
 });
 
+test('jumping past the projects closes the floors you skipped', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bar a, #bar button').filter({ hasText: 'Experience' }).click();
+  await expect.poll(() => page.locator('.step').first().evaluate((el) => el.style.getPropertyValue('--o'))).toBe('0.0000');
+  await expect.poll(() => page.locator('.step').last().evaluate((el) => el.style.getPropertyValue('--o'))).toBe('1.0000');
+});
+
+test('the building on the cover opens a project', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'phones have a button instead');
+  await page.goto('/');
+  await expect(page.locator('#plan a')).toHaveCount(SLUGS.length);
+  await page.locator('#plan a', { hasText: 'Quill' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/projects/quill/');
+});
+
 test('a skill lights up the projects that use it', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'FAISS' }).click();

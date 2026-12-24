@@ -24,3 +24,6 @@
 ## Version 7
 - **The visitor chooses the colours.** Paper is always the default. The choice is read before the first paint, so there is no flash.
 - **One movement between pages.** The model is drawn live through the change, so it is the same object on both pages.
+
+## Version 8
+- **The building is the index.** Its names are ordinary links in the page. Only their height and the lines follow the 3D, so they work without it and with a keyboard.

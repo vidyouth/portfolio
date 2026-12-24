@@ -41,13 +41,15 @@ $$('#groups button').forEach(
       const on = b.getAttribute('aria-pressed') !== 'true';
       $$('#groups button').forEach((y) => y.setAttribute('aria-pressed', on && y === b));
       const skill = on ? new Set(b.dataset.used.split(' ')) : null;
-      $('#row').classList.toggle('on', on);
-      $$('#row a').forEach((a) => a.classList.toggle('off', !!skill && !skill.has(a.dataset.slug)));
+      $('#groups').classList.toggle('on', on);
+      $$('#row a').forEach((a) => {
+        a.classList.toggle('on', !!skill?.has(a.dataset.slug));
+        a.classList.toggle('off', !!skill && !skill.has(a.dataset.slug));
+      });
       $('#proof').textContent = on
         ? `${b.firstChild.textContent}: used in ${skill.size === N ? 'all ' + N : skill.size} project${skill.size > 1 ? 's' : ''}.`
         : PROOF;
-      if (on && $('#row').getBoundingClientRect().bottom > innerHeight)
-        $('#row').scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+      if (on && $('#row').getBoundingClientRect().bottom < 60) $('#row').scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
     }),
 );
 mountContact($('#end form'));
@@ -206,6 +208,29 @@ const A = mk(),
   B = mk(),
   T = mk(),
   Q2 = new THREE.Quaternion();
+/* The names beside the building. Each one follows its floor, and pointing at it pulls the floor out. */
+const labels = $$('#plan li');
+let pick = -1;
+labels.forEach((el, i) => {
+  for (const type of ['pointerenter', 'focusin']) el.addEventListener(type, () => (pick = i));
+  for (const type of ['pointerleave', 'focusout']) el.addEventListener(type, () => (pick = -1));
+});
+function label(u, h) {
+  if (open || home.hidden || scrollY > h || !labels[0].offsetParent) return;
+  const { left } = labels[0].getBoundingClientRect(),
+    ends = bodies.map((o) => {
+      V.copy(o.g.position).project(gl.camera);
+      return { x: ((V.x + 1) / 2) * gl.W + (o.k * 1.2) / u, y: ((1 - V.y) / 2) * h + scrollY };
+    }),
+    top = ends[0].y - 24,
+    step = (Math.min(ends[N - 1].y + 24, $('#tower').offsetTop + $('#tower').offsetHeight - 20) - top) / (N - 1); // the names keep even steps, the lines reach for the floors
+  ends.forEach((e, i) => {
+    const y = top + i * step,
+      dx = left - e.x,
+      dy = e.y - y;
+    for (const [k, v] of Object.entries({ y: `${y.toFixed(1)}px`, w: `${Math.hypot(dx, dy).toFixed(1)}px`, a: `${Math.atan2(-dy, dx).toFixed(4)}rad` })) labels[i].style.setProperty('--' + k, v);
+  });
+}
 let lean = 0; // the building turns a little towards the pointer
 /** One floor of the building made of all the models, inside the box `s`. `apart` pulls the floors apart. */
 function floor(o, s, y, t, u, r, apart, turn) {
@@ -224,7 +249,10 @@ function pose(o, s, y, t, u, r) {
   // u: pixels to world units; y: scroll
   const { H, W } = M,
     flat = (x, py) => r.p.set((x - W / 2) * u, (H / 2 - py) * u, 0);
-  if (s.kind === 'open') floor(o, s, y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7, 0.16 * Math.sin(t * 0.22));
+  if (s.kind === 'open') {
+    floor(o, s, y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7, 0.16 * Math.sin(t * 0.22));
+    if (pick === o.i) r.p.x += r.s * 0.7;
+  }
   else if (s.kind === 'pile') floor(o, s, y, t, u, r, 0, 0.12 * Math.sin(t * 0.2));
   else {
     // it lies flat while its floor is closed, and stands up as the floor opens around it
@@ -392,6 +420,7 @@ function draw(dt, now) {
     o.mesh.scale.z = 4 * Math.max(0.01, o.lift);
   }
   shade(u, h);
+  label(u, h);
   renderer.render(scene, camera);
 }
 
@@ -410,7 +439,6 @@ function stack() {
 function rise() {
   if (!stacked || home.hidden) return;
   const box = $('#tour').getBoundingClientRect();
-  if (box.bottom < -innerHeight || box.top > innerHeight * 2) return;
   at = clamp(-box.top / (box.height - innerHeight), 0, 1) * (N - 1);
   floors.forEach((el, i) => {
     const o = 1 - ease((Math.abs(at - i) - 0.2) / 0.6);

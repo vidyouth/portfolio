@@ -38,7 +38,7 @@ const picture = (name: string, alt: string, w: number, h: number, sizes: string)
   `<img src="/art/${name}-800.webp" srcset="/art/${name}-800.webp 800w, /art/${name}-1400.webp ${Math.min(w, 1400)}w" sizes="${sizes}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 
 /** What the skills section says until you choose one. */
-export const PROOF = 'Choose a skill to see the projects that use it. The small number says how many there are.';
+export const PROOF = 'Choose a skill to see the projects that use it.';
 
 /** Three small squares that change the colours of the site. */
 export const coloursHtml = `<div class="colours" role="group" aria-label="Colours">${[
@@ -63,6 +63,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
     <button class="btn" data-go="tour">See the projects</button>
   </div>
   <span class="slot" id="tower"></span>
+  <ul id="plan" aria-label="Projects in this building">${projects.map((p, i) => `<li style="--i:${i}"><a href="${projectPath(p)}">${esc(short(p))}</a><i></i></li>`).join('')}</ul>
   <p class="mast" aria-hidden="true">${esc(first)}</p>
 </section>
 <section id="about">
@@ -89,7 +90,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
 ${me.experience
   .map(
     (x) => `<div class="entry"><p>${esc([[x.start, x.end].filter(Boolean).join(' to '), x.location?.toLowerCase()].filter(Boolean).join(', '))}</p>
-  <div><h3>${esc(x.role)}, ${esc(x.org)}</h3><ul>${x.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>${x.project ? `<a class="btn line" href="/projects/${x.project}/">Open the ${esc(x.org)} project</a>` : ''}</div></div>`,
+  <div><h3>${esc(x.role)}, ${esc(x.org)}</h3><ul class="bullets">${x.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>${x.project ? `<a class="btn line" href="/projects/${x.project}/">Open the ${esc(x.org)} project</a>` : ''}</div></div>`,
   )
   .join('')}
   <h2 id="edu" data-split>Education</h2>
@@ -103,7 +104,7 @@ ${me.experience
       (g) => `<section><h3>${esc(g.name)}</h3><div>${g.skills
         .map((s) =>
           s.used.length
-            ? `<button aria-pressed="false" data-used="${s.used.join(' ')}">${esc(s.name)}<sup aria-hidden="true">${s.used.length}</sup></button>`
+            ? `<button aria-pressed="false" data-used="${s.used.join(' ')}">${esc(s.name)}</button>`
             : `<span>${esc(s.name)}</span>`,
         )
         .join('')}</div></section>`,
@@ -141,8 +142,8 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
   <section class="band pad facts-band"><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div><div><dt>Result</dt><dd>${esc(p.headline)}</dd></div></dl></section>
   <section class="band pad story"><h2>The problem</h2>${p.problem.map((x, n) => (n ? `<p>${dash(x)}</p>` : opening(x))).join('')}</section>
   <section class="band pad does"><span class="sheet" data-reveal>${poster(p.slug, 'page')}</span><div><h2>What it does</h2>${p.overview.map((x) => `<p>${dash(x)}</p>`).join('')}</div></section>
-  <section class="number pad" data-slug="${p.slug}" style="--n:${wide(a.figure[0])}"><b>${esc(a.figure[0])}</b><p>${esc(a.figure[1])}</p></section>
   <section class="band pad live-arch" id="how"><div class="lead"><h2 data-split>How it works</h2><p>${dash(p.summary)}</p><p class="hint">Scroll to follow the data. Choose any component to open it.</p></div><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
+  <section class="number pad" data-slug="${p.slug}" style="--n:${wide(a.figure[0])}"><b>${esc(a.figure[0])}</b><p>${esc(a.figure[1])}</p></section>
   <section class="band pad"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
   ${p.challenges.length ? `<section class="band pad learned"><h2 data-split>What went wrong, and what I learned</h2>${p.challenges
     .map(
