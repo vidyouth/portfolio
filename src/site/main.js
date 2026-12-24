@@ -291,6 +291,7 @@ let ys = 0,
 function frame(now) {
   if (!running) return;
   requestAnimationFrame(frame);
+  if (!document.hidden) lines?.draw(Math.min((now - last) / 1000, 0.05), now / 1000);
   if (document.hidden || (!page.hidden && scrollY > innerHeight) || (!open && M && bodies.every((o) => o.k < 0.01) && !near(scrollY))) {
     last = now;
     return;
@@ -326,7 +327,6 @@ function draw(dt, now) {
     measure();
   }
   if (!M && !open) return;
-  if (!home.hidden) lines?.draw(dt, now);
   const vh = VIEW,
     vw = (vh * w) / h,
     u = vh / h,
@@ -555,6 +555,18 @@ function enter(root, first) {
     if (field && first && !calm) field.pulse(1);
     stop.push(field, gl && mountTerrain(room, { calm }));
   }
+  if (gl) {
+    const spreads = $$('.step, #hero, .number', root).map((el) => ({
+      el,
+      id: P.findIndex((p) => p.slug === el.dataset.slug),
+      words: $$('.what, .figure, .meta, .m .name, #intro, nav, .number p', el),
+    }));
+    lines = mountLines(canvas, spreads, { calm });
+    stop.push(() => {
+      lines?.stop();
+      lines = null;
+    });
+  }
   return () => stop.forEach((f) => f?.());
 }
 const LINE = (box) => clamp(box.width / 180, 4, 11); // pixels between two lines of the cover
@@ -583,7 +595,6 @@ addEventListener('popstate', show);
 await Promise.race([Promise.all(['700 1em Heros', '400 1em Heros'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
 try {
   await build();
-  lines = mountLines(canvas, $$('.step'), { calm });
 } catch (err) {
   console.warn('3D unavailable, showing still pictures', err);
   document.body.classList.add('flat');

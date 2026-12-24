@@ -94,13 +94,13 @@ precision highp float;
 in float hero;
 uniform vec2 size;
 uniform float dpr;
-uniform vec3 edges;       // where the spreads start, change and end, from the top
+uniform vec4 edges;       // top and bottom of both spreads on the screen
 uniform vec3 upper, lower, upperHero, lowerHero;
 out vec4 o;
 void main(){
   float y = size.y - gl_FragCoord.y / dpr;
-  if (y < edges.x || y > edges.z) discard;
-  bool first = y < edges.y;
+  bool first = y >= edges.x && y < edges.y;
+  if (!first && (y < edges.z || y > edges.w)) discard;
   vec3 c = hero > .5 ? (first ? upperHero : lowerHero) : (first ? upper : lower);
   float a = hero > .5 ? 1. : .42;
   o = vec4(c * a, a);
@@ -127,10 +127,13 @@ function blocks(els) {
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 const TERRACOTTA = '#b94b32';
 
-/** Draws the lines behind the project spreads. Returns { draw }, or null when the browser can't. */
-export function mountLines(before, steps, { calm }) {
+/**
+ * Draws the lines behind the given spreads: { el, id, words }, where id picks the drawing
+ * and words are the elements to avoid. Returns { draw, stop }, or null when the browser can't.
+ */
+export function mountLines(before, list, { calm }) {
   const canvas = document.createElement('canvas');
-  canvas.id = 'lines';
+  canvas.className = 'lines';
   canvas.setAttribute('aria-hidden', 'true');
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
   if (!gl) return null;
@@ -174,26 +177,22 @@ export function mountLines(before, steps, { calm }) {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   before.before(canvas);
 
-  const spreads = steps.map((el) => {
+  const spreads = list.map(({ el, id, words }) => {
     const css = getComputedStyle(el),
       field = css.getPropertyValue('--field').trim(),
       on = css.getPropertyValue('--on').trim();
-    return { el, on: rgb(on), hero: rgb(field === TERRACOTTA ? '#20201e' : TERRACOTTA), words: [...el.querySelectorAll('.what, .figure, .meta, .m .name')] };
+    return { el, id, words, on: rgb(on), hero: rgb(field === TERRACOTTA ? '#20201e' : TERRACOTTA) };
   });
   const hand = { x: 0, y: 0, press: 0, ring: 0, want: 0, moved: 0 };
-  if (!calm)
-    addEventListener(
-      'pointermove',
-      (ev) => {
-        const speed = Math.hypot(ev.clientX - hand.x, ev.clientY - hand.y);
-        hand.x = ev.clientX;
-        hand.y = ev.clientY;
-        hand.want = 1;
-        hand.moved = performance.now();
-        hand.ring = Math.min(1, hand.ring + speed * 0.004);
-      },
-      { passive: true },
-    );
+  const move = (ev) => {
+    const speed = Math.hypot(ev.clientX - hand.x, ev.clientY - hand.y);
+    hand.x = ev.clientX;
+    hand.y = ev.clientY;
+    hand.want = 1;
+    hand.moved = performance.now();
+    hand.ring = Math.min(1, hand.ring + speed * 0.004);
+  };
+  if (!calm) addEventListener('pointermove', move, { passive: true });
   let W = 0,
     H = 0,
     was = '',
@@ -236,18 +235,20 @@ export function mountLines(before, steps, { calm }) {
     const j = Math.min(i + 1, spreads.length - 1),
       a = spreads[i],
       b = spreads[j],
-      edge = i === j ? h * 2 : boxes[i].bottom;
+      edge = boxes[i].bottom,
+      next = i === j ? { top: 0, bottom: 0 } : boxes[j],
+      touching = i !== j && Math.abs(next.top - edge) < 2; // only neighbours turn into each other
     const words = new Float32Array(WORDS * 8);
-    [a, b].forEach((s, n) =>
+    [a, touching ? b : a].forEach((s, n) =>
       blocks(s.words).forEach(([x0, y0, x1, y1], k) => words.set([(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2], (n * WORDS + k) * 4)),
     );
     gl.uniform4fv(uni.words, words);
-    gl.uniform2i(uni.which, i, j);
+    gl.uniform2i(uni.which, a.id, touching ? b.id : a.id);
     gl.uniform2f(uni.prog, progress(boxes[i]), progress(boxes[j]));
-    gl.uniform1f(uni.mixed, i === j ? 0 : Math.min(1, Math.max(0, 1 - edge / h)));
+    gl.uniform1f(uni.mixed, !touching ? 0 : Math.min(1, Math.max(0, 1 - edge / h)));
     gl.uniform1f(uni.time, now);
     gl.uniform4f(uni.hand, hand.x, hand.y, hand.press, hand.ring);
-    gl.uniform3f(uni.edges, Math.max(0, boxes[i].top), edge, i === j ? boxes[i].bottom : h * 3);
+    gl.uniform4f(uni.edges, boxes[i].top, edge, next.top, next.bottom);
     gl.uniform3fv(uni.upper, a.on);
     gl.uniform3fv(uni.lower, b.on);
     gl.uniform3fv(uni.upperHero, a.hero);
@@ -255,5 +256,10 @@ export function mountLines(before, steps, { calm }) {
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, v.length / 3);
   }
-  return { draw, canvas };
+  const stop = () => {
+    removeEventListener('pointermove', move);
+    canvas.remove();
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  };
+  return { draw, stop };
 }

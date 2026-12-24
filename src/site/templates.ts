@@ -26,10 +26,12 @@ const size = (title: string) => (title.length < 10 ? 'xl' : title.length < 14 ? 
 
 /** Characters in the longest word of a title, so phones can fit it to the screen. */
 const longest = (title: string) => `--n:${Math.max(...title.split(/[\s-]/).map((w) => w.length))}`;
+/** How wide a figure is in Helvetica bold, in ems, so that it can fill the page. */
+const wide = (text: string) => [...text].reduce((w, c) => w + (/\d/.test(c) ? 0.556 : c === '%' ? 0.889 : c === '=' ? 0.584 : c === 'p' ? 0.611 : 0.278) - 0.065, 0.065).toFixed(3);
 /** Splits off the opening sentence, which is set larger. */
 const opening = (text: string) => {
   const [, first, rest] = /^(.+?[a-z)][.!?])\s+(?=[A-Z])(.+)$/s.exec(text) ?? [];
-  return first ? `<p class="opening">${esc(first)}</p><p>${esc(rest)}</p>` : `<p class="opening">${esc(text)}</p>`;
+  return first ? `<p class="opening">${dash(first)}</p><p>${dash(rest)}</p>` : `<p class="opening">${dash(text)}</p>`;
 };
 
 const picture = (name: string, alt: string, w: number, h: number, sizes: string) =>
@@ -75,7 +77,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
 <section id="all" class="sec pad"><h2 data-split>All projects</h2><ul id="grid">${projects
     .map(
       (p) =>
-        `<li data-reveal><a href="${projectPath(p)}"><span class="sheet">${poster(p.slug)}</span><span class="name">${esc(short(p))}</span><small>${esc(p.category)}, ${esc(p.when)}</small></a></li>`,
+        `<li data-reveal><a href="${projectPath(p)}"><span class="sheet"><img src="/models/${p.slug}-800.webp" width="800" height="500" alt="" loading="lazy" decoding="async">${poster(p.slug)}</span><span class="title">${esc(short(p))}</span><small>${esc(p.category)}, ${esc(p.when)}</small></a></li>`,
     )
     .join('')}</ul></section>
 ${me.experience
@@ -128,14 +130,18 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
   const prev = projects.at(i - 1) ?? p;
   const next = projects[(i + 1) % projects.length] ?? p;
   const repos = p.links.repositories;
-  return `<header id="hero"><div class="back pad"><h1 class="${size(short(p))}" style="${longest(short(p))}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</h1></div>
+  const a = art(p.slug);
+  return `<header id="hero" data-slug="${p.slug}"><div class="back pad"><h1 class="${size(short(p))}" style="${longest(short(p))}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</h1></div>
   <div class="front pad"><nav><a class="btn line" href="/">All projects</a></nav>
   <div id="intro">${short(p) === p.title ? '' : `<p class="sub">${esc(p.title.slice(short(p).length + 3))}</p>`}<p class="tag">${dash(p.tagline)}</p>
   <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${repos.map((u, n) => `<a class="btn line" href="${esc(u)}" ${external}>GitHub${n ? ` ${n + 1}` : ''}</a>`).join('')}</div></div></div></header>
   <section class="band pad facts-band"><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div><div><dt>Result</dt><dd>${esc(p.headline)}</dd></div></dl></section>
-  <figure class="shot" data-reveal><img src="/models/${p.slug}-800.webp" srcset="/models/${p.slug}-800.webp 800w, /models/${p.slug}-1600.webp 1600w" sizes="100vw" width="1600" height="1000" alt="${esc(art(p.slug).shot)}" loading="lazy" decoding="async"></figure>
-  <section class="band pad story"><div><h2 data-split>The problem</h2><div>${p.problem.map((x, n) => (n ? `<p>${esc(x)}</p>` : opening(x))).join('')}</div></div><div><div><h2 data-split>What it does</h2><span class="sheet">${poster(p.slug)}</span></div><div>${p.overview.map((x) => `<p>${esc(x)}</p>`).join('')}</div></div></section>
-  <section class="band pad live-arch" id="how"><div class="lead"><h2 data-split>How it works</h2><p>${esc(p.summary)}</p><p class="hint">Scroll to follow the data. Choose any component to open it.</p></div><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
+  <figure class="shot" data-reveal><img src="/models/${p.slug}-800.webp" srcset="/models/${p.slug}-800.webp 800w, /models/${p.slug}-1600.webp 1600w" sizes="100vw" width="1600" height="1000" alt="${esc(a.shot)}" loading="lazy" decoding="async"></figure>
+  <section class="band pad story"><h2>The problem</h2>${p.problem.map((x, n) => (n ? `<p>${dash(x)}</p>` : opening(x))).join('')}</section>
+  <section class="band pad does"><span class="sheet" data-reveal>${poster(p.slug)}</span><div><h2>What it does</h2>${p.overview.map((x) => `<p>${dash(x)}</p>`).join('')}</div></section>
+  <section class="number pad" data-slug="${p.slug}" style="--n:${wide(a.figure[0])}"><b>${esc(a.figure[0])}</b><p>${esc(a.figure[1])}</p></section>
+  <section class="band pad live-arch" id="how"><div class="lead"><h2 data-split>How it works</h2><p>${dash(p.summary)}</p><p class="hint">Scroll to follow the data. Choose any component to open it.</p></div><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
   <section class="band pad"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
-  <nav id="next" aria-label="More projects"><a class="pad" href="${projectPath(prev)}" style="${pageColours(prev)}"><small>Previous</small>${esc(short(prev))}</a><a class="pad" href="${projectPath(next)}" style="${pageColours(next)}"><small>Next</small>${esc(short(next))}</a></nav>`;
+  <nav id="next" aria-label="More projects"><a class="big" href="${projectPath(next)}" style="${pageColours(next)}"><span class="pad"><small>Next project</small><b>${esc(short(next))}</b></span><img src="/models/${next.slug}-800.webp" srcset="/models/${next.slug}-800.webp 800w, /models/${next.slug}-1600.webp 1600w" sizes="(max-width: 760px) 100vw, 60vw" width="1600" height="1000" alt="" loading="lazy" decoding="async"></a>
+  <p class="pad"><a href="${projectPath(prev)}">Previous: ${esc(short(prev))}</a><a href="/">All projects</a></p></nav>`;
 }
