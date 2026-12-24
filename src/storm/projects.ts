@@ -25,7 +25,7 @@ export const POSTERS: Record<string, Poster> = {
   referrai: {
     name: 'ReferrAI',
     line: 'It pays the right person for a referral, and explains every score.', side: 'right', bg: Y, fg: K, card: K, cardFg: W,
-    figure: ['149', 'tests, and 149 tips on this discharge'],
+    figure: ['149', 'tests. Count the tips: there are 149'],
     hint: 'Point at a tip. Commission runs back along the branch it came from.',
     controls: '',
   },

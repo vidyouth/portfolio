@@ -44,6 +44,9 @@ test('a skill lights up the projects that use it', async ({ page }) => {
 
 test('posters respond to their controls', async ({ page }) => {
   await page.goto('/');
+  // Scenes start when they come near the screen.
+  await page.locator('#logpulse').scrollIntoViewIfNeeded();
+  await expect(page.locator('#logpulse [data-say]')).not.toBeEmpty();
   await page.getByRole('button', { name: '991 incidents' }).click();
   await expect(page.locator('#logpulse [data-say]')).toContainText('991 incidents left');
   await page.getByRole('button', { name: '35°' }).click();
