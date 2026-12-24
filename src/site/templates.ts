@@ -24,6 +24,9 @@ const slot = (slug: string, kind: string) => `<span class="slot" data-kind="${ki
 /** Display sizes follow the length of the title, so long names stay inside the page. */
 const size = (title: string) => (title.length < 10 ? 'xl' : title.length < 14 ? 'l' : 'm');
 
+/** About how wide a title is, in ems, so that it can fill a panel. */
+const fit = (title: string) => (title.length * 0.47).toFixed(2);
+
 /** Characters in the longest word of a title, so phones can fit it to the screen. */
 const longest = (title: string) => `--n:${Math.max(...title.split(/[\s-]/).map((w) => w.length))}`;
 /** How wide a figure is in Helvetica bold, in ems, so that it can fill the page. */
@@ -72,7 +75,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
 </section>
 <section id="tour" aria-label="The projects, one floor each" style="--count:${count}"><div class="fields" aria-hidden="true">${projects.map((p) => `<i style="${pageColours(p)}"></i>`).join('')}</div><ol>${projects
     .map((p) => {
-      return `<li class="step ${size(short(p))}" data-slug="${p.slug}" style="${pageColours(p)};--fit:${(short(p).length * 0.47).toFixed(2)}">
+      return `<li class="step ${size(short(p))}" data-slug="${p.slug}" style="${pageColours(p)};--fit:${fit(short(p))}">
   <h2><a href="${projectPath(p)}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</a></h2>
   <div class="inside">${slot(p.slug, 'tour')}<div class="what"><p class="meta">${esc(p.category)}, ${esc(p.when)}</p><p class="tag">${dash(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div></div></li>`;
     })
@@ -148,6 +151,6 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
         `<details class="entry"><summary><span>${esc(c.title)}</span><b>${esc(c.lesson)}</b></summary><div><p>${esc(c.problem)}</p><p>${esc(c.fix)}</p></div></details>`,
     )
     .join('')}</section>` : ''}
-  <nav id="next" aria-label="More projects"><a class="big" href="${projectPath(next)}" style="${pageColours(next)}"><span class="pad"><small>Next project</small><b>${esc(short(next))}</b></span><img src="/models/${next.slug}-800.webp" srcset="/models/${next.slug}-800.webp 800w, /models/${next.slug}-1600.webp 1600w" sizes="(max-width: 760px) 100vw, 60vw" width="1600" height="1000" alt="" loading="lazy" decoding="async"></a>
+  <nav id="next" aria-label="More projects"><a class="big ${size(short(next))}" href="${projectPath(next)}" data-slug="${next.slug}" aria-label="Next project: ${esc(short(next))}" style="${pageColours(next)};--fit:${fit(short(next))}"><small>Next project</small>${name(next.slug, short(next))}${slot(next.slug, 'next')}</a>
   <p class="pad"><a href="${projectPath(prev)}">Previous: ${esc(short(prev))}</a><a href="/">All projects</a></p></nav>`;
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.0
+- Every project page ends with a full-screen panel for the next project: its colour, its lines, its name and its live model. Opening it, the panel becomes the next page.
+- "How it works": the lines now run right up to the words, and the side lanes have more room.
+- The poster on a project page is always shown whole, with the text beside it.
+- Removed: the cropped photo of the next project.
+
 ## 9.0
 - Each project now fills the screen in its own colour, one sliding over the last. The building stands at the side, and each floor flies out of it, opens into the project's model, and flies back.
 - Removed from the homepage: the rows of closed projects and the "What I learned" lines (they are still on each project page).

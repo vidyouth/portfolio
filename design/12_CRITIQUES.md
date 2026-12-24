@@ -60,3 +60,9 @@ Not taken: removing the poster wall, the posters and the building on the contact
 4. The opening sentence on phones ran to nine lines. Fixed: smaller.
 
 Not taken: resetting the composed names (each one shows what the project does) and removing the names beside the building on the cover (they are the index).
+
+## Before 10.0
+
+1. Project pages ended with a cropped photo in a different style from the rest. Fixed: the same live panel as the homepage.
+2. The lines in the diagrams stopped far from the words. Fixed.
+3. Posters were cut by the screen. Fixed: sized to fit.

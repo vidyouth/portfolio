@@ -102,6 +102,12 @@ const VIEW = 6.3; // world units from the top to the bottom of the screen
 // The shadows end where the open floors end: the highest and lowest point of the wall that can catch one.
 const ends = { value: new THREE.Vector2(-99, 99) };
 function shade(u, H) {
+  if (ahead) {
+    const r = ahead.parentElement.getBoundingClientRect(),
+      deep = 1 - gl.wall.position.z / gl.camera.position.z;
+    ends.value.set((H / 2 - r.bottom) * u * deep, (H / 2 - r.top) * u * deep);
+    return;
+  }
   const show = fields.filter((_, i) => opened[i] > 0.02).map((el) => el.getBoundingClientRect()),
     on = stacked && !open && show.length && show[0].top < H && show.at(-1).bottom > 0,
     back = 1 - gl.wall.position.z / gl.camera.position.z; // the wall is further away than the page
@@ -167,6 +173,14 @@ function tone() {
 
 /* Every model has a list of stops down the page. Each stop holds for a stretch
    of scroll; between stops the model travels, or leaves the screen and returns. */
+/** On a project page: the slot of the next project's model, once it is on screen. */
+function upNext() {
+  const el = page.hidden ? null : $('#next .slot'),
+    r = el?.parentElement.getBoundingClientRect();
+  return r && r.top < innerHeight && r.bottom > 0 ? el : null;
+}
+let ahead = null;
+
 let M = null; // measurements in pixels
 function measure() {
   if (home.hidden) return;
@@ -348,7 +362,9 @@ function frame(now) {
   if (!running) return;
   requestAnimationFrame(frame);
   if (!document.hidden) lines?.draw(Math.min((now - last) / 1000, 0.05), now / 1000);
-  if (document.hidden || (!page.hidden && scrollY > innerHeight) || (!open && M && bodies.every((o) => o.k < 0.01) && !near(scrollY))) {
+  ahead = open ? upNext() : null;
+  document.body.classList.toggle('ahead', !!ahead);
+  if (document.hidden || (!page.hidden && scrollY > innerHeight && !ahead) || (!open && M && bodies.every((o) => o.k < 0.01) && !near(scrollY))) {
     last = now;
     return;
   }
@@ -397,7 +413,18 @@ function draw(dt, now) {
   for (const o of bodies) {
     let r = settle,
       isOpen = open === o;
-    if (isOpen) {
+    if (ahead && P[o.i].slug === ahead.dataset.slug) {
+      // the next project's model already stands the way it will on its own page
+      const b = ahead.getBoundingClientRect();
+      T.p.set((b.left + b.width / 2 - w / 2) * u, (h / 2 - b.top - b.height / 2) * u, 0);
+      T.q.setFromEuler(E.set(-1.02, 0, 0.45 + (calm ? 0 : Math.sin(now * 0.4) * 0.12)));
+      T.s = o.k = (b.height * u) / 1.95;
+      T.out = o.lift = 1;
+      middle(o, T);
+      o.g.position.copy(T.p);
+    } else if (ahead) {
+      T.s = o.k = 0;
+    } else if (isOpen) {
       const s = small ? vw / 3 : Math.min(vw * 0.17, vh * 0.3);
       T.p.set(small ? 0 : vw * 0.25, small ? vh * 0.055 : -vh * 0.06, 0.6);
       T.q.setFromEuler(E.set(-1.02 + tilt, 0, 0.45 + spin + (calm ? 0 : Math.sin(now * 0.4) * 0.12)));
@@ -621,11 +648,11 @@ function enter(root, first) {
     stop.push(field, gl && mountTerrain(room, { calm }));
   }
   if (gl && (!mast || stacked)) {
-    const spreads = $$('.step, #hero, .number', root).map((el, i) => ({
+    const spreads = $$('.step, #hero, .number, #next .big', root).map((el, i) => ({
       el,
       open: mast && (() => opened[i]),
       id: P.findIndex((p) => p.slug === el.dataset.slug),
-      words: $$('.name, .what, #intro, nav, .number p', el),
+      words: $$('.name, .what, #intro, nav, small, .number p', el),
     }));
     lines = mountLines(canvas, spreads, { calm });
     stop.push(() => {
@@ -647,6 +674,7 @@ function render(p, ready) {
     ev.preventDefault();
     $('#how').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
   };
+  if (!gl) $$('.slot', page).forEach((el) => (el.innerHTML = still(el.dataset.slug)));
   effects = enter(page, false);
   const stop = mountArchitecture($('#live'), p, { calm });
   leave = () => {

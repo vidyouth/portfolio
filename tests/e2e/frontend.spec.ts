@@ -58,6 +58,13 @@ test('the colours you choose stay after a reload', async ({ page, isMobile }) =>
   await expect(page.locator('html')).not.toHaveAttribute('data-theme');
 });
 
+test('the end of a project leads into the next one', async ({ page }) => {
+  await page.goto('/projects/hackforge/');
+  await page.getByRole('link', { name: 'Next project: ReferrAI' }).click();
+  await expect(page).toHaveURL('/projects/referrai/');
+  await expect(page.locator('#page h1')).toBeInViewport();
+});
+
 test('the keyboard brings up the project it reaches', async ({ page }) => {
   await page.goto('/');
   await page.locator('.step .btn').nth(4).focus();
