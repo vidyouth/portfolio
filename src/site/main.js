@@ -143,7 +143,7 @@ function measure() {
   top0 = bar.offsetHeight;
   W = document.documentElement.clientWidth;
   H = innerHeight - top0;
-  $$(page.hidden ? '.stop' : '#hero').forEach((el) => (texts[el.dataset.room] = $('.card', el).offsetHeight));
+  $$(page.hidden ? '.stop' : '#hero').forEach((el) => (texts[el.dataset.room] = $('.card', el).offsetHeight + parseFloat(getComputedStyle(el).paddingBottom)));
   if (!home.hidden) {
     const y = (el) => el.getBoundingClientRect().top + scrollY;
     stops = $$('.stop').map((el) => {
