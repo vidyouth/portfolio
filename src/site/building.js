@@ -3,9 +3,9 @@
 // when you leave that spot and lines up when you come back.
 // Geometry, light and artwork come from scripts/building.
 import * as THREE from 'three';
+import { PREVIEW } from './rooms.js';
 
-const BASE = '/building/';
-const C = (h) => new THREE.Color(h);
+const BASE = `${PREVIEW ? '' : '/'}building/`;
 
 const VERT = /* glsl */ `
 attribute vec2 light;
@@ -171,8 +171,7 @@ export async function createBuilding(canvas, { background, changed }) {
         images.loadAsync(`${BASE}room-${i}${small ? '-s' : ''}.webp`),
         artwork(r.slug, r.rect, small ? 1200 : 1800),
       ]);
-      const [nv, ni] = new Uint32Array(buf, 0, 2),
-        ib = new THREE.InterleavedBuffer(new Uint8Array(buf, 8, nv * 20), 20);
+      const [nv, ni] = new Uint32Array(buf, 0, 2);
       const at = (Type, off, n, norm) => {
         // Interleaved data of mixed types: give three.js a view per type over the same bytes.
         const src = new DataView(buf, 8),
@@ -182,7 +181,6 @@ export async function createBuilding(canvas, { background, changed }) {
         for (let v = 0; v < nv; v++) for (let k = 0; k < n; k++) out[v * n + k] = src[get](v * 20 + off + k * size, true);
         return new THREE.BufferAttribute(out, n, norm);
       };
-      void ib;
       const g = new THREE.BufferGeometry();
       const pos = at(Int16Array, 0, 3, false);
       g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(pos.array, (v) => v / 2000), 3));
@@ -266,4 +264,3 @@ export async function createBuilding(canvas, { background, changed }) {
     },
   };
 }
-void C;

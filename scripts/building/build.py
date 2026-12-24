@@ -111,7 +111,7 @@ def arc(cx, cy, r, a0, a1, n=40):
 
 def name():
     r = Room(CHALK, CHALK)
-    r.shell(roof=[(-6.4, 0.4, 3.2, 4.4)], back=[(4.6, 6.6, 3.4, 8.6)])
+    r.shell(roof=[(-6.4, 0.4, 3.2, 4.4)], back=[(6.1, 7.3, 2.6, 8.8)])
     n = 15
     for i in range(n):  # one long stair up to a landing
         x = -7.2 + i * 0.72
@@ -253,7 +253,6 @@ def hackforge():
         hw, h = 3.75 - i * 0.33, 8.8 - i * 0.78
         out = [(cx - hw - 0.36, 0), (cx - hw, 0), (cx - hw, h), (cx + hw, h), (cx + hw, 0), (cx + hw + 0.36, 0), (cx + hw + 0.36, h + 0.36), (cx - hw - 0.36, h + 0.36)]
         r.slab(out, [], 0.4, Matrix.Translation((0, Y0, z - 0.4)))
-    r.person(-3.5, -5.2, colour=LIME)
     r.person(2.4, -2.8)
     r.person(3.2, -3.3)
     r.person(3.9, -2.7)
@@ -263,7 +262,7 @@ def hackforge():
 # Room, poster and the poster's rectangle on the cut: centre x, centre y, width, height.
 R, L = (3.75, 5, 7.2, 9.0), (-3.75, 5, 7.2, 9.0)
 ROOMS = [
-    ('name', name, (-1.7, 5.15, 11.8, 11.8 * 1200 / 2000)),
+    ('name', name, (-2.05, 5.3, 10.9, 10.9 * 1200 / 2000)),
     ('referrai', referrai, R),
     ('rectifyclip', rectifyclip, L),
     ('logpulse', logpulse, R),
@@ -399,7 +398,7 @@ def main():
         bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0035, area_weight=0, correct_aspect=True, scale_to_bounds=False)
         bpy.ops.object.mode_set(mode='OBJECT')
 
-        direct = bake(ob, big, {'DIRECT'}, 6 if FAST else 24, True, False)
+        direct = bake(ob, big, {'DIRECT'}, 6 if FAST else 12, True, False)
         soft = bake(ob, small, {'INDIRECT'}, 32 if FAST else 128, True, True) + bake(ob, small, {'DIRECT'}, 24 if FAST else 64, False, True)
         soft = denoise(np.ascontiguousarray(soft), hdr=True, filter_type=OIDN_FILTER_TYPE_RT_LIGHTMAP)
         up = np.stack([np.asarray(Image.fromarray(soft[..., k]).resize((big, big), Image.BICUBIC)) for k in range(3)], -1)

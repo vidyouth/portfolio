@@ -57,14 +57,31 @@ npm run check && npm test && npm run test:e2e
 | `src/lib/site.ts` | The data the pages show, taken from the projects, architectures and resume |
 | `src/data/skill-projects.ts` | Which projects each skill lights up on the homepage |
 | `src/site/templates.ts` | HTML of the homepage and project pages, used at build time and in the browser |
-| `src/site/main.js` | The 3D scene (Three.js) and moving between pages without a reload |
-| `src/site/icons.js` | Each project's icon shape and colours |
+| `src/site/main.js` | Where the visitor stands as they scroll, and moving between pages without a reload |
+| `src/site/building.js` | The building (Three.js): baked light, and artwork projected onto the rooms |
+| `src/site/rooms.js` | Which room each project has |
+| `scripts/building/` | Makes the artwork, the rooms and their light; see below |
 | `src/site/arch.js` | The architecture on the page: components, lines, routes |
 | `src/site/results.js` | Interactive results per project. **The numbers are copied from the write-ups, so update them here too** |
 | `src/site/contact.js` | Contact form and Turnstile |
 
-Without WebGL or a graphics card the cases become flat icons, and with "reduce motion" on nothing moves by itself.
+Without WebGL or a graphics card the rooms become flat artwork, and with "reduce motion" on the page cuts from room to room.
+`node scripts/preview.mjs` makes a copy in `dist-preview/` that runs without a server.
 `public/og-default.png` is the picture shown when the site is shared; it is a screenshot of the homepage.
+
+### The building
+
+Each room's artwork is an SVG in `public/building/art/`, painted onto the room from one viewpoint. The rooms are
+modelled and lit in Blender's Python module and saved as `public/building/room-N.*`. To make them again:
+
+```sh
+pip install bpy numpy pillow pyoidn fonttools
+python scripts/building/posters.py      # artwork
+node scripts/building/png.cjs           # the same as PNG, for the light that bounces off it
+python scripts/building/build.py        # rooms and light, about 45 minutes; "3 --fast" does one room roughly
+```
+
+`build.py`, `rooms.js` and `artOf` in `main.js` have to agree on the order of the rooms and where the artwork is.
 
 ## Updating projects
 
@@ -77,7 +94,7 @@ Without WebGL or a graphics card the cases become flat icons, and with "reduce m
 
 To add a new project: add its `.docx` with the next number, add the number to `PROJECTS` in the
 importer, write `src/content/architecture/<slug>.json`, and drop a diagram PNG in `public/diagrams/`.
-Then give it an icon in `src/site/icons.js` (the build fails without one) and results in `src/site/results.js`.
+Then give it a room and artwork (`src/site/rooms.js` and `scripts/building/`; the build fails without a room) and results in `src/site/results.js`.
 
 ## Accounts (set up)
 

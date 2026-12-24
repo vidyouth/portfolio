@@ -2,8 +2,8 @@
 import { RESULTS, mountResults, mountGuard, mountBlend } from './results.js';
 import { mountArchitecture, mountWithdrawals } from './arch.js';
 import { mountContact } from './contact.js';
-import { place, ROOMS, ROUTE } from './rooms.js';
-import { homeHtml, projectHtml, projectPath, short } from './templates';
+import { place, PREVIEW, ROOMS, ROUTE } from './rooms.js';
+import { homeHtml, projectHtml, projectPath } from './templates';
 
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -51,7 +51,12 @@ $$('#groups button').forEach(
         : 'Choose a skill and the rooms that use it light up.';
     }),
 );
-mountContact($('#end form'));
+if (PREVIEW)
+  $('#end form').onsubmit = (ev) => {
+    ev.preventDefault();
+    $('#sent').textContent = 'This is a preview, so messages are not sent.';
+  };
+else mountContact($('#end form'));
 
 /* ---------- where to stand ---------- */
 let B = null, // the building, once it has loaded
@@ -65,7 +70,7 @@ const centre = (slug) => {
   return { x: (col - 1) * CELL[0], y: (1 - row) * CELL[1] };
 };
 // The artwork's rectangle in its room; the same numbers as in scripts/building/build.py.
-const artOf = (slug) => (slug === 'name' ? { x: -1.7, y: 0.15, w: 11.8, h: 7.08 } : { x: ROOMS[slug].art === 'left' ? -3.75 : 3.75, y: 0, w: 7.2, h: 9 });
+const artOf = (slug) => (slug === 'name' ? { x: -2.05, y: 0.3, w: 10.9, h: 6.54 } : { x: ROOMS[slug].art === 'left' ? -3.75 : 3.75, y: 0, w: 7.2, h: 9 });
 const stacked = () => W < 820 || W / H < 1.12;
 
 /** The view that lines a room's artwork up: what to frame, and where the eye is. */
@@ -90,7 +95,8 @@ function stand(slug) {
 function whole() {
   const r = W / H,
     h = Math.max(30.5 * 1.09, (48.5 * 1.06) / r);
-  return { x: 0, y: 0, h, ex: 0, ey: 0, ez: 46 };
+  // On a phone it sits right under the header, with the list of projects below it.
+  return { x: 0, y: stacked() ? 16.4 - h / 2 : 0, h, ex: 0, ey: 0, ez: 46 };
 }
 /** The first room again, with room for the form. */
 function goodbye(t) {
@@ -133,7 +139,7 @@ function measure() {
     });
     const all = $('#all'),
       end = $('#end');
-    wholeAt = { a: y(all) - top0, b: y(all) - top0 + all.offsetHeight - H, end: y(all) + all.offsetHeight };
+    wholeAt = { a: y(all) - top0, b: Math.max(y(all) - top0, y(all) - top0 + all.offsetHeight - H), end: y(all) + all.offsetHeight };
     endAt = { from: y(end) - innerHeight, a: y(end) - top0, to: y(end) + end.offsetHeight };
     const v = whole(),
       k = H / v.h;
@@ -249,7 +255,7 @@ $$('.cells a').forEach((a) => {
 });
 
 /** The header's small building shows which room you are in. */
-function here() {
+function mark() {
   const c = $('#count'),
     s = stops.length || !page.hidden ? viewAt(scrollY) : {},
     i = s.seen && !s.hello ? ROUTE.indexOf(s.room) : -1;
@@ -261,7 +267,7 @@ function here() {
 addEventListener(
   'scroll',
   () => {
-    here();
+    mark();
     wake();
   },
   { passive: true },
@@ -272,7 +278,7 @@ new ResizeObserver(() => {
   sized = requestAnimationFrame(() => {
     measure();
     ys = scrollY;
-    here();
+    mark();
     wake();
   });
 }).observe(document.body);
@@ -300,6 +306,12 @@ let kept = 0,
   at = null,
   leave = null; // stops the open diagram when you leave its page
 const clean = (path) => path.replace(/\/*$/, '/');
+// The preview has a single address, so there a project is a #name.
+const here = () => {
+  if (!PREVIEW) return clean(location.pathname);
+  const p = P.find((q) => '#' + q.slug === location.hash);
+  return p ? projectPath(p) : '/';
+};
 addEventListener(
   'scroll',
   () => {
@@ -309,7 +321,7 @@ addEventListener(
 );
 function visit(path) {
   if (clean(path) !== at) {
-    history.pushState(null, '', path);
+    history.pushState(null, '', PREVIEW ? '#' + (P.find((p) => projectPath(p) === clean(path))?.slug ?? 'home') : path);
     show();
   }
 }
@@ -327,7 +339,7 @@ addEventListener('keydown', (ev) => {
 });
 function show() {
   const first = at === null,
-    path = clean(location.pathname);
+    path = here();
   if (path === at) return;
   at = path;
   leave?.();
@@ -355,7 +367,7 @@ function show() {
   }
   measure();
   ys = scrollY;
-  here();
+  mark();
   wake();
 }
 function fill(p) {
@@ -373,7 +385,6 @@ function fill(p) {
   else mountResults(el, r, { calm });
 }
 addEventListener('popstate', show);
-void short;
 
 show();
 try {

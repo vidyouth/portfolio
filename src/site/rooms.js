@@ -1,5 +1,8 @@
-// Which room of the building each project has, and how its label is set.
-// The order is the route through the building and matches ROOMS in scripts/building/build.py.
+/** True in the copy made by scripts/preview.mjs, which has one HTML file and no server. */
+export const PREVIEW = !!import.meta.env?.PUBLIC_PREVIEW;
+
+// Which room of the building each project has. The order is the route through the building
+// and matches ROOMS in scripts/building/build.py.
 export const ROUTE = ['name', 'referrai', 'rectifyclip', 'logpulse', 'vuln-triage', 'intentbridge', 'floorplan-rlvr', 'quill', 'hackforge'];
 
 /** `art`: the side of the room the artwork is on. `ground`: the colour behind the flat version of it. */

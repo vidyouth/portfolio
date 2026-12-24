@@ -33,7 +33,7 @@ test('a skill lights up the projects that use it', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'FAISS' }).click();
   await expect(page.locator('#proof')).toHaveText('FAISS: used in 1 project.');
-  await expect(page.locator('#row a:not(.off)')).toHaveCount(1);
+  await expect(page.locator('#row a.on')).toHaveCount(1);
 });
 
 test('opening a project and coming back keeps your place', async ({ page }) => {
@@ -127,7 +127,7 @@ test('works with reduced motion', async ({ browser }) => {
   const found = problems(page);
   await page.goto('/projects/logpulse/');
   await ready(page);
-  await page.locator('#hero nav a').click();
+  await page.locator('#back').click();
   await expect(page.locator('#open h1')).toBeVisible();
   expect(found).toEqual([]);
   await context.close();
@@ -147,14 +147,14 @@ test('3D scene draws on the homepage and a project page', async ({ page }) => {
   const found = problems(page);
   await page.goto('/projects/logpulse/');
   await ready(page);
+  await expect(page.locator('body')).toHaveClass(/built/, { timeout: 20_000 });
   await expect(page.locator('#stage')).toBeVisible();
-  await expect(page.locator('body')).not.toHaveClass(/flat/);
-  await page.locator('#hero nav a').click();
+  await page.locator('#back').click();
   await expect(page.locator('#open h1')).toBeVisible();
   expect(found).toEqual([]);
 });
 
-test('without a graphics card the page falls back to flat icons', async ({ page }) => {
+test('without a graphics card the page shows the flat artwork', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
@@ -162,7 +162,7 @@ test('without a graphics card the page falls back to flat icons', async ({ page 
   await page.goto('/');
   await expect(page.locator('body')).toHaveClass(/flat/);
   await expect(page.locator('#stage')).toBeHidden();
-  await expect(page.locator('#grid .slot').first()).toHaveCSS('background-color', 'rgb(217, 73, 43)');
-  await expect(page.locator('#grid .slot svg')).toHaveCount(SLUGS.length);
+  await expect(page.locator('#tour .art').first()).toBeVisible();
+  await expect(page.locator('#grid .art')).toHaveCount(SLUGS.length);
   expect(found).toEqual([]);
 });
