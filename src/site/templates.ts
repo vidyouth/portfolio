@@ -3,104 +3,135 @@
  * every page, and the browser uses it to move between pages without a reload.
  */
 import type { Profile, SiteProject } from '../lib/site';
-import { ICONS, PAGE } from './icons.js';
+import { place, ROOMS, ROUTE } from './rooms.js';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const short = (p: Pick<SiteProject, 'title'>) => p.title.split(' – ')[0] ?? p.title;
 export const projectPath = (p: Pick<SiteProject, 'slug'>) => `/projects/${p.slug}/`;
 
-interface Icon {
-  back: string;
-  icon: string;
+interface Room {
+  art: 'left' | 'right';
+  ground: string;
 }
-const icon = (slug: string): Icon => {
-  const i = (ICONS as Record<string, Icon>)[slug];
-  if (!i) throw new Error(`Project "${slug}" has no icon in src/site/icons.js`);
-  return i;
-};
-
-export function pageColours(p: SiteProject): string {
-  const [c, i] = (PAGE as Record<string, string[]>)[p.slug] ?? [icon(p.slug).back, icon(p.slug).icon];
-  return `--c:${c};--i:${i}`;
+export function room(slug: string): Room {
+  const r = (ROOMS as Record<string, Room>)[slug];
+  if (!r) throw new Error(`Project "${slug}" has no room in src/site/rooms.js`);
+  return r;
 }
-
-/** An empty space on the page that a 3D case sits in. Without WebGL it shows the project's colour. */
-const slot = (slug: string, kind: string) =>
-  `<span class="slot" data-c data-kind="${kind}" data-slug="${slug}" style="--c:${icon(slug).back}"></span>`;
 
 const external = 'target="_blank" rel="noopener"';
+const paras = (xs: readonly string[]) => xs.map((x) => `<p>${esc(x)}</p>`).join('');
+const list = (xs: readonly string[]) => `<ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
 
-export function homeHtml(projects: SiteProject[], me: Profile): string {
+/** The flat artwork of a project. */
+const art = (slug: string, lazy = true) =>
+  `<img class="art" src="/building/art/${slug}.svg" alt="" width="1600" height="2000"${lazy ? ' loading="lazy"' : ''} style="background:${room(slug).ground}">`;
+
+/** The building as a small drawing: nine rooms, in their real places. */
+function cells(projects: SiteProject[], cell: (p: SiteProject) => string, first: string): string {
+  const at = (slug: string) => {
+    const { row, col } = place(slug) as { row: number; col: number };
+    return `style="grid-area:${row + 1}/${col + 1}"`;
+  };
+  return [`<li ${at('name')}>${first}</li>`, ...projects.map((p) => `<li ${at(p.slug)}>${cell(p)}</li>`)].join('');
+}
+
+/** Projects in the order of the route through the building. */
+export const inOrder = (projects: SiteProject[]) => [...projects].sort((a, b) => ROUTE.indexOf(a.slug) - ROUTE.indexOf(b.slug));
+
+export function headerHtml(me: Profile): string {
+  return `<a href="/" class="me">${esc(me.person.name)}</a>
+  <p id="count" class="off"><svg viewBox="0 0 51 33" aria-hidden="true">${ROUTE.map((slug) => {
+    const { i, row, col } = place(slug) as { i: number; row: number; col: number };
+    return `<rect data-i="${i}" x="${col * 17 + 0.5}" y="${row * 11 + 0.5}" width="16" height="10"/>`;
+  }).join('')}</svg><span></span><button type="button" data-go="all">Skip to all projects</button></p>
+  <nav aria-label="Sections"><a href="/#all" data-go="all">Projects</a><a href="/#work" data-go="work">Experience</a><a href="/#end" data-go="end">Contact</a></nav>`;
+}
+
+export function homeHtml(unordered: SiteProject[], me: Profile): string {
+  const projects = inOrder(unordered);
   const { person } = me;
-  const count = projects.length;
   return `
-<section id="open" class="pad">
-  <div class="top"><b>${esc(person.name)}</b><nav aria-label="Sections"><button data-go="all">Projects</button><button data-go="work">Experience</button><button data-go="end">Contact</button></nav></div>
-  <div><h1>I build AI that checks its own work</h1><p>${esc(person.title)}. ${count} projects, from research to full products. Scroll to meet them one at a time.</p><button class="btn" data-go="first">See the projects</button></div>
-</section>
+<section id="open" class="stop" data-room="name" data-side="right"><div class="pin"><div class="card">
+  <h1>I build AI that checks its own work</h1><p>${esc(person.title)}.</p>
+  <p>Each of my ${projects.length} projects is painted across a room. It only lines up from one spot. Scroll to find it.</p>
+  <button class="btn" data-go="first">See the projects</button></div></div></section>
 <div id="tour">${projects
     .map(
-      (p) => `<section class="step" data-slug="${p.slug}"><div class="pad">
-  <div><h2>${esc(short(p))}</h2><p class="tag">${esc(p.tagline)}</p><p class="res">${esc(p.headline)}</p><a class="btn" href="${projectPath(p)}">Open project</a></div>
-  <a href="${projectPath(p)}" tabindex="-1" aria-hidden="true">${slot(p.slug, 'tour')}</a></div></section>`,
+      (p) => `<section class="step stop" data-room="${p.slug}" data-side="${room(p.slug).art === 'left' ? 'right' : 'left'}"><div class="pin">${art(p.slug)}<div class="card">
+  <h2>${esc(short(p))}</h2><p>${esc(p.tagline)}</p><p class="res">${esc(p.headline)}</p><a class="btn" href="${projectPath(p)}">Open project</a></div></div></section>`,
     )
     .join('')}</div>
-<section id="all" class="sec pad"><h2>All projects</h2><ul id="grid">${projects
-    .map((p) => `<li><a href="${projectPath(p)}">${slot(p.slug, 'grid')}<span>${esc(short(p))}</span><small>${esc(p.category)}, ${esc(p.when)}</small></a></li>`)
+<section id="all" aria-labelledby="all-h"><div class="whole"><ul class="cells" aria-hidden="true">${cells(
+    projects,
+    (p) => `<a href="${projectPath(p)}" tabindex="-1" data-slug="${p.slug}"><span>${esc(short(p))}</span></a>`,
+    '',
+  )}</ul></div></section>
+<section class="band chalk" id="index"><h2 id="all-h">All projects</h2><ul id="grid">${projects
+    .map((p) => `<li><a href="${projectPath(p)}">${art(p.slug)}<b>${esc(short(p))}</b><small>${esc(p.category)}, ${esc(p.when)}</small></a></li>`)
     .join('')}</ul></section>
+<section id="about" class="band night"><h2>What are you hiring for?</h2>
+  <div class="lenses" role="group" aria-label="Kind of role">${me.lenses.map((l) => `<button data-lens="${l.id}" aria-pressed="${l.id === 'ai-engineering'}">${esc(l.label)}</button>`).join('')}</div>
+  <div class="lens" aria-live="polite">${me.lenses
+    .map((l) => `<div data-for="${l.id}"${l.id === 'ai-engineering' ? '' : ' hidden'}><p>${esc(l.summary)}</p><a class="btn" ${external} href="${esc(l.href)}">${esc(l.label)} resume (PDF)</a></div>`)
+    .join('')}</div></section>
 ${me.experience
   .map(
-    (x) => `<section id="work" class="sec pad">
-  <div><h2>Experience</h2><h3>${esc(x.role)}, ${esc(x.org)}</h3><p class="dim">${esc([[x.start, x.end].filter(Boolean).join(' to '), x.location?.toLowerCase()].filter(Boolean).join(', '))}</p><ul>${x.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul></div>
-  ${x.project ? `<a href="/projects/${x.project}/" aria-label="Open the ${esc(x.org)} project">${slot(x.project, 'work')}</a>` : ''}</section>`,
+    (x) => `<section id="work" class="band blue">
+  <h2>Experience</h2><div class="job"><div><h3>${esc(x.org)}</h3><p>${esc(x.role)}</p><p>${esc([[x.start, x.end].filter(Boolean).join(' to '), x.location?.toLowerCase()].filter(Boolean).join(', '))}</p>${x.project ? `<a class="btn" href="/projects/${x.project}/">Open project</a>` : ''}</div>${list(x.bullets)}</div></section>`,
   )
   .join('')}
-<section id="skills" class="sec pad"><h2>Skills, and where I used them</h2>
-  <div id="groups">${me.skills
+<section id="skills" class="band chalk"><h2>Skills, and where I used them</h2>
+  <div class="proofs"><div id="groups">${me.skills
     .map(
       (g) => `<section><h3>${esc(g.name)}</h3><div>${g.skills
-        .map((s) =>
-          s.used.length
-            ? `<button aria-pressed="false" data-used="${s.used.join(' ')}">${esc(s.name)}</button>`
-            : `<span>${esc(s.name)}</span>`,
-        )
+        .map((s) => (s.used.length ? `<button aria-pressed="false" data-used="${s.used.join(' ')}">${esc(s.name)}</button>` : `<span>${esc(s.name)}</span>`))
         .join('')}</div></section>`,
     )
     .join('')}</div>
-  <p id="proof" aria-live="polite">Choose a skill to light up the projects that use it.</p>
-  <ul id="row">${projects.map((p) => `<li><a href="${projectPath(p)}" data-slug="${p.slug}">${slot(p.slug, 'row')}${esc(short(p))}</a></li>`).join('')}</ul></section>
-<section id="edu" class="sec pad">
-  <div><h2>Education</h2>${me.education.map((d) => `<h3>${esc(d.degree)}</h3><p>${esc([d.school, d.end, d.details?.join(', ')].filter(Boolean).join('. '))}.</p>`).join('')}</div>
-  <div><h2>Certifications</h2><ul>${me.certifications.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div></section>
-<section id="end" class="sec pad"><div><h2>Get in touch</h2>
+  <div class="map3"><ul id="row">${cells(projects, (p) => `<a href="${projectPath(p)}" data-slug="${p.slug}">${esc(short(p))}</a>`, '<span></span>')}</ul>
+  <p id="proof" aria-live="polite">Choose a skill and the rooms that use it light up.</p></div></div></section>
+<section id="edu" class="band ice">
+  <div><h2>Education</h2>${me.education.map((d) => `<h3>${esc(d.school)}</h3><p>${esc(d.degree)}. ${esc([d.end, d.details?.join(', ')].filter(Boolean).join('. '))}.</p>`).join('')}</div>
+  <div><h2>Certifications</h2>${me.certifications.map((c) => `<h3>${esc(c)}</h3>`).join('')}</div></section>
+<section id="end" data-room="name"><div class="panel"><h2>Get in touch</h2>
   <form method="post" action="/api/contact" data-sitekey="${esc(me.turnstileSiteKey)}">
-    <label>Name<input name="name" required minlength="2" maxlength="100" autocomplete="name" aria-describedby="e-name"></label><p class="err" id="e-name"></p>
-    <label>Email<input name="email" type="email" required maxlength="254" autocomplete="email" aria-describedby="e-email"></label><p class="err" id="e-email"></p>
-    <label>Message<textarea name="message" required minlength="10" maxlength="5000" aria-describedby="e-message"></textarea></label><p class="err" id="e-message"></p>
+    <label>Name<input id="f-name" name="name" required minlength="2" maxlength="100" autocomplete="name" aria-describedby="e-name"></label><p class="err" id="e-name"></p>
+    <label>Email<input id="f-email" name="email" type="email" required maxlength="254" autocomplete="email" aria-describedby="e-email"></label><p class="err" id="e-email"></p>
+    <label>Message<textarea id="f-message" name="message" required minlength="10" maxlength="5000" aria-describedby="e-message"></textarea></label><p class="err" id="e-message"></p>
     <div class="trap" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
     <div id="check"></div>
     <button class="btn">Send message</button><p id="sent" role="status"></p>
-  </form>
-  <h3>Resume</h3><div class="row">${me.resumes.map((r) => `<a class="btn line" ${external} href="${esc(r.href)}">${esc(r.label)}</a>`).join('')}</div></div>
-  <span class="slot" id="pile"></span></section>
-<footer id="foot" class="pad"><span>${esc(person.name)}, ${esc(person.location)}</span><span><a href="${esc(person.links.github)}" ${external}>GitHub</a> &nbsp; <a href="${esc(person.links.linkedin)}" ${external}>LinkedIn</a></span></footer>`;
+  </form></div></section>
+<footer id="foot"><span>${esc(person.name)}, ${esc(person.location)}</span><span><a href="${esc(person.links.github)}" ${external}>GitHub</a> <a href="${esc(person.links.linkedin)}" ${external}>LinkedIn</a></span></footer>`;
 }
 
 const REFERRAI_RESULTS = `<div id="bank"></div>
 <div class="facts"><div><b>149</b>test functions, on real PostgreSQL</div><div><b>16</b>database tables</div><div><b>3</b>machine-learning models</div><div><b>0</b>overdrafts under concurrency</div></div>
 <p class="foot">The models were measured on synthetic data, which checks the pipeline rather than real-world accuracy. The project has no real users or production traffic.</p>`;
 
-export function projectHtml(projects: SiteProject[], p: SiteProject): string {
+export function projectHtml(unordered: SiteProject[], p: SiteProject): string {
+  const projects = inOrder(unordered);
   const i = projects.findIndex((q) => q.slug === p.slug);
   const prev = projects.at(i - 1) ?? p;
   const next = projects[(i + 1) % projects.length] ?? p;
-  const repos = p.links.repositories;
-  return `<header id="hero" class="pad"><nav><a class="btn line" href="/">All projects</a></nav>
-  <div id="intro"><h1>${esc(p.title)}</h1><p class="tag">${esc(p.tagline)}</p>
-  <dl><dt>When</dt><dd>${esc(p.when)}</dd><dt>Type</dt><dd>${esc(p.category)}</dd><dt>Team</dt><dd>${esc(p.team)}</dd><dt>Result</dt><dd>${esc(p.headline)}</dd></dl>
-  <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${repos.map((u, n) => `<a class="btn line" href="${esc(u)}" ${external}>GitHub${n ? ` ${n + 1}` : ''}</a>`).join('')}</div></div></header>
-  <section class="band pad"><div class="two"><div><h2>The problem</h2>${p.problem.map((x) => `<p>${esc(x)}</p>`).join('')}</div><div><h2>What it does</h2>${p.overview.map((x) => `<p>${esc(x)}</p>`).join('')}</div></div></section>
-  <section class="band pad live-arch" id="how"><h2>How it works</h2><p>${esc(p.summary)}</p><p style="margin-top:10px;color:var(--dim)">Scroll to follow the data. Choose any component to open it.</p><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
-  <section class="band pad"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
-  <footer class="band pad" id="next"><a href="${projectPath(prev)}"><small>Previous</small>${esc(short(prev))}</a><a href="${projectPath(next)}" style="text-align:right"><small>Next</small>${esc(short(next))}</a></footer>`;
+  const door = (q: SiteProject, label: string) => `<a href="${projectPath(q)}">${art(q.slug)}<span>${label}<b>${esc(short(q))}</b></span></a>`;
+  return `<header id="hero" data-room="${p.slug}" data-side="${room(p.slug).art === 'left' ? 'right' : 'left'}">${art(p.slug, false)}<div class="card">
+  <h1>${esc(p.title)}</h1><p>${esc(p.tagline)}</p>
+  <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${p.links.repositories.map((u, n) => `<a class="btn line" href="${esc(u)}" ${external}>GitHub${n ? ` ${n + 1}` : ''}</a>`).join('')}<a class="btn line" id="back" href="/">All projects</a></div></div></header>
+  <section class="band night" id="sum"><p class="lead">${esc(p.headline)}</p><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div></dl></section>
+  <section class="band chalk"><div class="say"><h2>The problem</h2><div>${paras(p.problem)}</div></div><div class="say"><h2>What it does</h2><div>${paras(p.overview)}</div></div></section>
+  <section class="band chalk live-arch" id="how"><h2>How it works</h2><p>${esc(p.summary)}</p><p>Scroll to follow the data. Choose any component to open it.</p><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
+  <section class="band ice"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
+  <section class="band chalk"><div class="say"><h2>My part</h2><div>${paras(p.contributions.intro)}${list(p.contributions.items)}</div></div></section>
+  ${
+    p.challenges.length
+      ? `<section class="band blue"><h2>What went wrong, and the fix</h2><div class="fixes">${p.challenges
+          .map((c) => `<article><h3>${esc(c.title)}</h3><p>${esc(c.problem)}</p><p>${esc(c.fix)}</p>${c.lesson ? `<p class="lesson">${esc(c.lesson)}</p>` : ''}</article>`)
+          .join('')}</div></section>`
+      : ''
+  }
+  <section class="band chalk"><div class="say"><h2>Decisions</h2><dl class="why">${p.decisions.map((d) => `<div><dt>${esc(d.decision)}</dt><dd>${esc(d.reasoning)}</dd></div>`).join('')}</dl></div>
+  <div class="say"><h2>Limits</h2><div>${list(p.limitations)}</div></div></section>
+  <footer id="next">${door(prev, 'Previous')}${door(next, 'Next')}</footer>`;
 }

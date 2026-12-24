@@ -1,16 +1,14 @@
 ---
 /**
- * The shell shared by the homepage and every project page: a 3D canvas, the
- * homepage and one project page. The one you asked for is pre-rendered here;
+ * The shell shared by the homepage and every project page: the 3D building, the
+ * header, the homepage and one project page. The one you asked for is pre-rendered here;
  * src/site/main.js fills in the other when you move between them.
  */
-import '@fontsource/schibsted-grotesk/latin-400.css';
-import '@fontsource/schibsted-grotesk/latin-500.css';
-import '@fontsource/schibsted-grotesk/latin-700.css';
+import '@fontsource-variable/archivo/wdth.css';
 import '../styles/site.css';
 import Base from './Base.astro';
 import { loadSite } from '../lib/site';
-import { homeHtml, pageColours, projectHtml } from '../site/templates';
+import { headerHtml, homeHtml, projectHtml } from '../site/templates';
 
 interface Props {
   title: string;
@@ -25,9 +23,9 @@ const data = JSON.stringify({ projects, profile }).replaceAll('<', '\\u003c');
 ---
 <Base title={title} description={description} bodyClass={project ? 'project' : 'home'}>
   <canvas id="stage" aria-hidden="true"></canvas>
+  <header id="bar" set:html={headerHtml(profile)} />
   <main id="home" hidden={!!project} set:html={project ? '' : homeHtml(projects, profile)} />
-  <div id="count" class="off"><span></span><button type="button">Skip to all projects</button></div>
-  <article id="page" hidden={!project} style={project && pageColours(project)} set:html={project ? projectHtml(projects, project) : ''} />
+  <article id="page" hidden={!project} set:html={project ? projectHtml(projects, project) : ''} />
   <script type="application/json" id="site-data" is:inline set:html={data} />
   <script>
     import '../site/main.js';
