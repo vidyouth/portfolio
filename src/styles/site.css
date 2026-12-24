@@ -197,57 +197,74 @@ article {
   height: calc(100svh - var(--bar));
   display: grid;
   align-content: end;
-  padding: clamp(24px, 3.4vw, 52px) clamp(16px, 3.4vw, 56px);
 }
 .card {
-  width: min(372px, 27vw);
-  padding: clamp(16px, 1.7vw, 24px) clamp(16px, 1.7vw, 24px) clamp(18px, 1.8vw, 26px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 20px clamp(24px, 4vw, 72px);
+  min-height: 104px;
+  padding: 18px clamp(16px, 3.4vw, 56px) 20px;
   background: var(--night);
   color: var(--chalk);
 }
-#open .card {
-  width: min(366px, 25.4vw);
-}
-[data-side='right'] .card {
-  margin-left: auto;
-}
 .card h1 {
-  font-size: clamp(23px, 2.4vw, 34px);
+  font-size: clamp(25px, 2.7vw, 42px);
   font-stretch: 108%;
 }
+.card h1 + p {
+  margin-top: 6px;
+  color: var(--ice);
+}
+/* The artwork above it already says the name. */
 .card h2 {
-  font-size: clamp(22px, 2.25vw, 32px);
-  font-stretch: 108%;
+  position: absolute;
+  clip-path: inset(50%);
 }
-.card p {
-  margin-top: 12px;
+.says {
+  max-width: 27em;
+  font-size: clamp(19px, 1.7vw, 25px);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
 }
-.card .btn {
-  margin-top: 20px;
+.fact {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.fact b {
+  font-size: clamp(36px, 3.5vw, 54px);
+  font-weight: 800;
+  font-stretch: 78%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.fact span {
+  width: 8.6em;
+  font-size: 15px;
+  line-height: 1.25;
+  color: var(--ice);
+}
+.how {
+  max-width: 25em;
+  line-height: 1.4;
 }
 .card .row {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 20px;
 }
-.card .row .btn {
-  margin: 0;
+#hero .card {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) auto;
 }
-.res {
-  font-size: 15px;
-  color: var(--ice);
+#hero .how {
+  max-width: 34em;
 }
-[data-room='vuln-triage'] .card,
-[data-room='rectifyclip'] .card,
-[data-room='hackforge'] .card {
-  background: var(--chalk);
-  color: var(--night);
-}
-[data-room='vuln-triage'] .res,
-[data-room='rectifyclip'] .res,
-[data-room='hackforge'] .res {
-  color: #3b4468;
+#hero .row {
+  display: grid;
+  grid-auto-flow: column;
 }
 /* The flat artwork stands in when there is no 3D. */
 .pin > .art,
@@ -652,13 +669,6 @@ form .btn {
   min-height: 100svh;
   display: grid;
   align-content: end;
-  padding: clamp(24px, 3.4vw, 52px) clamp(16px, 3.4vw, 56px);
-}
-#hero .card {
-  width: min(440px, 36vw);
-}
-#hero h1 {
-  font-size: clamp(28px, 2.9vw, 42px);
 }
 .lead {
   font-size: clamp(26px, 3.8vw, 60px);
@@ -1298,7 +1308,17 @@ dt {
   align-items: center;
   align-content: center;
   gap: 5vw;
-  padding-top: calc(var(--bar) + 24px);
+  padding: calc(var(--bar) + 24px) clamp(16px, 3.4vw, 56px) 40px;
+}
+.flat .card,
+.flat #hero .card {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  max-width: 440px;
+  padding: 26px;
+}
+.flat #hero .row {
+  display: flex;
 }
 .flat .pin > .art,
 .flat #hero > .art {
@@ -1311,7 +1331,7 @@ dt {
   order: -1;
 }
 .flat #all,
-.flat #open p + p {
+.flat #open .how {
   display: none;
 }
 .flat #count {
@@ -1335,39 +1355,18 @@ dt {
   .card {
     font-size: 15px;
   }
+  #hero .card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  #hero .row {
+    grid-column: 1/-1;
+    justify-content: start;
+  }
 }
 @media (max-width: 819px), (max-aspect-ratio: 112/100) {
   .stop,
   #all {
     height: 160svh;
-  }
-  .pin,
-  #hero {
-    padding: 14px;
-  }
-  .card,
-  #open .card,
-  #hero .card {
-    width: 100%;
-    padding: 18px 18px 20px;
-  }
-  .card h1,
-  #hero h1 {
-    font-size: 28px;
-  }
-  .card h2 {
-    font-size: 27px;
-  }
-  .card p {
-    margin-top: 8px;
-    font-size: 16px;
-    line-height: 1.42;
-  }
-  .card .res {
-    font-size: 15px;
-  }
-  .card .btn {
-    margin-top: 14px;
   }
   .cells span {
     display: none;
@@ -1378,6 +1377,23 @@ dt {
   }
   .whole {
     position: static;
+  }
+}
+@media (max-width: 640px) {
+  .card,
+  #hero .card {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 14px;
+    padding: 18px 18px 22px;
+    font-size: 16px;
+  }
+  #hero .row {
+    display: flex;
+  }
+  .fact span {
+    width: auto;
+    max-width: 13em;
   }
 }
 @media (max-width: 819px) {

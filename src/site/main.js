@@ -77,19 +77,19 @@ const stacked = () => W < 820 || W / H < 1.12;
 function stand(slug) {
   const c = centre(slug),
     a = artOf(slug),
-    r = W / H;
+    r = W / H,
+    free = clamp(1 - (texts[slug] ?? 0) / H, 0.4, 1); // the part of the screen above the text
   let h, x, y;
   if (stacked()) {
-    // The artwork goes above the text, however tall that is.
-    h = Math.max((a.w * 1.09) / r, (a.h * 1.045) / clamp(1 - ((texts[slug] ?? 0) + 24) / H, 0.4, 0.56));
+    h = Math.max((a.w * 1.09) / r, (a.h * 1.045) / free);
     x = c.x + a.x;
-    y = c.y + a.y + a.h / 2 + h * 0.022 - h / 2;
+    // Centred above the text, except on the top floor, where there is only sky to show.
+    y = c.y + a.y + (place(slug).row ? -(h * (1 - free)) / 2 : a.h / 2 + h * 0.022 - h / 2);
   } else {
-    // The text beside it takes 27% of the width, or 36% on a project page, plus the margins.
-    h = Math.max(10, (a.w + 0.7) / (page.hidden ? 0.69 : 0.58) / r);
+    h = Math.max(10 / free, (a.w + 1.2) / r);
     const w = h * r;
     x = c.x + (w < CELL[0] ? Math.sign(a.x) * ((CELL[0] - w) / 2) : 0);
-    y = c.y;
+    y = c.y - (h * (1 - free)) / 2;
   }
   return { x, y, h, ex: c.x, ey: c.y, ez: EYE };
 }
@@ -107,6 +107,7 @@ function goodbye(t) {
     c = centre('name'),
     r = W / H;
   if (!stacked()) {
+    v.y = c.y;
     v.h = Math.max(10, (a.w * 1.12) / (r * 0.58));
     v.x = c.x + a.x - a.w * 0.56 + (v.h * r) / 2;
     if (v.h * r <= CELL[0]) v.x = Math.max(v.x, c.x - 8 + (v.h * r) / 2);

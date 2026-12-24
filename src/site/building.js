@@ -51,7 +51,8 @@ void main() {
   vec3 lum = e * e * 5.0;
   lum = 1.05 * (1.0 - exp(-1.32 * lum));
 
-  // Formwork joints and tie holes on bare concrete.
+  // Formwork joints and tie holes. They show through the paint too.
+  float marks = 1.0;
   if (vTint.a > 0.5) {
     vec2 q = abs(vNorm.y) > 0.5 ? vPos.xz : abs(vNorm.x) > 0.5 ? vPos.zy : vPos.xy;
     vec2 g = q / vec2(2.0, 1.25);
@@ -59,7 +60,7 @@ void main() {
     vec2 h = (fract(g * vec2(2.0, 1.0)) - 0.5) * vec2(1.0, 1.25);
     float r = length(h), f = fwidth(r);
     float hole = (1.0 - smoothstep(0.035, 0.035 + f, r)) * clamp(0.05 / f, 0.0, 1.0);
-    base *= 1.0 - 0.16 * j - 0.22 * hole;
+    marks = 1.0 - 0.16 * j - 0.22 * hole;
   }
 
   vec3 ray = vPos - uEye;
@@ -79,8 +80,9 @@ void main() {
     // From the viewpoint itself, everything you can see is painted.
     float cover = art.a * uPaint * mix(facing * seen, 1.0, smoothstep(0.9, 1.0, uAligned));
     base = mix(base, toLinear(art.rgb), cover);
-    lum = mix(lum, vec3(1.0), cover * uAligned * 0.62);
+    lum = mix(lum, vec3(1.0), cover * uAligned * 0.24);
   }
+  base *= marks;
   gl_FragColor = vec4(toSrgb(base * lum), 1.0);
 }`;
 
@@ -169,7 +171,7 @@ export async function createBuilding(canvas, { background, changed }) {
       const [buf, light, art] = await Promise.all([
         files.loadAsync(`${BASE}room-${i}.bin`),
         images.loadAsync(`${BASE}room-${i}${small ? '-s' : ''}.webp`),
-        artwork(r.slug, r.rect, small ? 1200 : 1800),
+        artwork(r.file, r.rect, small ? 1200 : 2000),
       ]);
       const [nv, ni] = new Uint32Array(buf, 0, 2);
       const at = (Type, off, n, norm) => {
@@ -192,7 +194,7 @@ export async function createBuilding(canvas, { background, changed }) {
       lt.generateMipmaps = true;
       lt.anisotropy = 4;
       lt.needsUpdate = true;
-      const depth = new THREE.WebGLRenderTarget(small ? 768 : 1280, small ? 960 : 1600, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      const depth = new THREE.WebGLRenderTarget(small ? 960 : 1600, small ? 960 : 1600, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
       const mat = new THREE.ShaderMaterial({
         vertexShader: VERT,
         fragmentShader: FRAG,

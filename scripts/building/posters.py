@@ -152,17 +152,19 @@ def rectifyclip():
     return o
 
 
-def logpulse():
+def logpulse(room=False):
     # Lines of a log, drawn as a pulse. One burst is the incident.
+    lo, hi = (ROOM[0], ROOM[2]) if room else (0, W)
+    ground = poly([(-456, ROOM[1]), (hi, ROOM[1]), (hi, ROOM[3]), (-34, ROOM[3])], N) if room else rect(0, 0, W, H, N)
     rnd = random.Random(11)
-    o = [rect(0, 0, W, H, N), text('Log', M, 520, 1060, 430, CHALK)]
+    o = [ground, text('Log', M, 520, 1060, 430, CHALK)]
     n, top, bot = 29, 730, 1410
     step = (bot - top) / n
     for i in range(n):
         d = abs(i - 16)
         w = 120 + 260 * rnd.random() ** 1.5 + 1250 * math.exp(-((d / 2.6) ** 2))
-        x = max(0, 1000 - w * (0.5 + 0.12 * rnd.random()))
-        o.append(rect(x, top + i * step, min(w, W - x), step * 0.6, LIME if d < 4 else ICE))
+        x = max(lo, 1000 - w * (0.5 + 0.12 * rnd.random()))
+        o.append(rect(x, top + i * step, min(w, hi - x), step * 0.6, LIME if d < 4 else ICE))
     o.append(text('Pulse', M, H - M, FULL, 400, CHALK))
     return o
 
@@ -180,13 +182,15 @@ def vuln():
     return o
 
 
-def intentbridge():
+def intentbridge(room=False):
     # Two sides, joined.
-    o = [rect(0, 0, W, H, LIME)]
     cx, cy = 800, 1390
+    o = [rect(0, 0, W, H, LIME)]
+    if room:  # the arch grows past the poster, over the stairs and the floor
+        o = [rect(-34, ROOM[1], ROOM[2] + 34, H + 222, LIME), circle(cx, cy, 1240, LIME), rect(cx - 1240, cy, 1240, ROOM[3] - cy, LIME)]
     for r, c in ((800, N), (640, LIME), (540, BLUE), (380, LIME), (280, CHALK)):
         o.append(f'<path fill="{c}" d="M{cx - r} {cy}A{r} {r} 0 0 1 {cx + r} {cy}Z"/>')
-    o.append(rect(0, cy - 1, W, 70, N))
+    o.append(rect(ROOM[0] if room else 0, cy - 1, ROOM[2] - ROOM[0] if room else W, 70, N))
     o.append(text('Intent', M, 440, FULL, 350, N))
     o.append(text('Bridge', M, H - M - 60, FULL, 330, N))
     return o
@@ -212,9 +216,12 @@ def floorplan():
     return o
 
 
-def quill():
+def quill(room=False):
     # Twelve passages found, four kept: the numbers Quill really uses.
     o = [rect(0, 0, W, H, BLUE)]
+    if room:  # the left edge is ragged, like lines of text
+        edge = [-430, -180, -330, -60, -260, -440, -120, -350]
+        o = [rect(x, ROOM[1] + i * 278, ROOM[2] - x, 279, BLUE) for i, x in enumerate(edge)]
     kept = {1, 6, 7, 8}
     cw, chh, g = 332, 420, 31
     for i in range(12):
@@ -252,6 +259,10 @@ def hello():
     return [text('SAY', 14, 566, 1972, 546, N, track=-0.03), text('HELLO', 14, 1184, 1972, 546, BLUE, track=-0.03)]
 
 
+# In the building these three cover half of the room, past the edges of the poster: left, top, right, bottom.
+ROOM = (-478, -111, 1744, 2111)
+IN_ROOM = {'logpulse': logpulse, 'intentbridge': intentbridge, 'quill': quill}
+
 ART = {
     'referrai': (W, H, referrai), 'rectifyclip': (W, H, rectifyclip), 'logpulse': (W, H, logpulse), 'vuln-triage': (W, H, vuln),
     'intentbridge': (W, H, intentbridge), 'floorplan-rlvr': (W, H, floorplan), 'quill': (W, H, quill), 'hackforge': (W, H, hackforge),
@@ -264,3 +275,7 @@ if __name__ == '__main__':
     for name, (w, h, draw) in ART.items():
         (OUT / f'{name}.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">{"".join(draw())}</svg>\n')
         print(name, (OUT / f'{name}.svg').stat().st_size)
+    for name, draw in IN_ROOM.items():
+        x, y, x1, y1 = ROOM
+        size = f'viewBox="{x} {y} {x1 - x} {y1 - y}" width="{x1 - x}" height="{y1 - y}"'
+        (OUT / f'{name}-room.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" {size}>{"".join(draw(True))}</svg>\n')

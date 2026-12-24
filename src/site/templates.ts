@@ -12,6 +12,8 @@ export const projectPath = (p: Pick<SiteProject, 'slug'>) => `/projects/${p.slug
 interface Room {
   art: 'left' | 'right';
   ground: string;
+  says: string;
+  fact: [string, string];
 }
 export function room(slug: string): Room {
   const r = (ROOMS as Record<string, Room>)[slug];
@@ -53,13 +55,13 @@ export function homeHtml(unordered: SiteProject[], me: Profile): string {
   const { person } = me;
   return `
 <section id="open" class="stop" data-room="name" data-side="right"><div class="pin"><div class="card">
-  <h1>I build AI that checks its own work</h1><p>${esc(person.title)}.</p>
-  <p>Each of my ${projects.length} projects is painted across a room. It only lines up from one spot. Scroll to find it.</p>
+  <div><h1>I build AI that checks its own work</h1><p>${esc(person.title)}</p></div>
+  <p class="how">Each of my ${projects.length} projects is painted across a room and lines up from one spot. Scroll to find it.</p>
   <button class="btn" data-go="first">See the projects</button></div></div></section>
 <div id="tour">${projects
     .map(
       (p) => `<section class="step stop" data-room="${p.slug}" data-side="${room(p.slug).art === 'left' ? 'right' : 'left'}"><div class="pin">${art(p.slug)}<div class="card">
-  <h2>${esc(short(p))}</h2><p>${esc(p.tagline)}</p><p class="res">${esc(p.headline)}</p><a class="btn" href="${projectPath(p)}">Open project</a></div></div></section>`,
+  <h2>${esc(short(p))}</h2><p class="says">${esc(room(p.slug).says)}</p><p class="fact"><b>${esc(room(p.slug).fact[0])}</b><span>${esc(room(p.slug).fact[1])}</span></p><a class="btn" href="${projectPath(p)}">Open project</a></div></div></section>`,
     )
     .join('')}</div>
 <section id="all" aria-labelledby="all-h"><div class="whole"><ul class="cells" aria-hidden="true">${cells(
@@ -117,7 +119,7 @@ export function projectHtml(unordered: SiteProject[], p: SiteProject): string {
   const next = projects[(i + 1) % projects.length] ?? p;
   const door = (q: SiteProject, label: string) => `<a href="${projectPath(q)}">${art(q.slug)}<span>${label}<b>${esc(short(q))}</b></span></a>`;
   return `<header id="hero" data-room="${p.slug}" data-side="${room(p.slug).art === 'left' ? 'right' : 'left'}">${art(p.slug, false)}<div class="card">
-  <h1>${esc(p.title)}</h1><p>${esc(p.tagline)}</p>
+  <h1>${esc(p.title)}</h1><p class="how">${esc(p.tagline)}</p>
   <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${p.links.repositories.map((u, n) => `<a class="btn line" href="${esc(u)}" ${external}>GitHub${n ? ` ${n + 1}` : ''}</a>`).join('')}<a class="btn line" id="back" href="/">All projects</a></div></div></header>
   <section class="band night" id="sum"><p class="lead">${esc(p.headline)}</p><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div></dl></section>
   <section class="band chalk"><div class="say"><h2>The problem</h2><div>${paras(p.problem)}</div></div><div class="say"><h2>What it does</h2><div>${paras(p.overview)}</div></div></section>
