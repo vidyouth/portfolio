@@ -356,7 +356,7 @@ function show() {
     if (!was) from = kept;
     home.hidden = true;
     page.hidden = false;
-    if (!first) page.innerHTML = projectHtml(P, p);
+    if (!first || !page.firstElementChild) page.innerHTML = projectHtml(P, p);
     fill(p);
     if (!first) scrollTo(0, 0);
     nudge.x = first || calm ? 0 : 5; // arrive from the side, then line up

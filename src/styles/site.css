@@ -749,6 +749,10 @@ dt {
 }
 
 /* ---------- architecture ---------- */
+#how,
+#results {
+  scroll-margin-top: 56px;
+}
 #how h2 + p {
   margin-top: 24px;
   max-width: 41em;
