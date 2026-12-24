@@ -1311,9 +1311,11 @@ dt {
   order: -1;
 }
 .flat #all,
-.flat #count,
 .flat #open p + p {
   display: none;
+}
+.flat #count {
+  visibility: hidden;
 }
 .flat #open .pin {
   background: url(/building/art/name.svg) no-repeat 6vw 50% / min(56vw, 900px);

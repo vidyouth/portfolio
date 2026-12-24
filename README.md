@@ -78,7 +78,7 @@ modelled and lit in Blender's Python module and saved as `public/building/room-N
 pip install bpy numpy pillow pyoidn fonttools
 python scripts/building/posters.py      # artwork
 node scripts/building/png.cjs           # the same as PNG, for the light that bounces off it
-python scripts/building/build.py        # rooms and light, about 45 minutes; "3 --fast" does one room roughly
+python scripts/building/build.py        # rooms and light, about 15 minutes; "3 --fast" does one room roughly
 ```
 
 `build.py`, `rooms.js` and `artOf` in `main.js` have to agree on the order of the rooms and where the artwork is.
