@@ -8,8 +8,8 @@ import type { Setup } from './types';
 // A sample plan in metres. Rooms: x, y, width, depth, colour.
 export const SIZE: Pt = [16, 9];
 const ROOMS: [string, number, number, number, number, string][] = [
-  ['Bedroom', 0, 0, 5, 4, C.lil], ['Bath', 5, 0, 2.5, 3, C.wht], ['Study', 7.5, 0, 3.5, 3, C.mag], ['Kitchen', 11, 0, 5, 4, C.wht],
-  ['Hall', 5, 3, 6, 1.6, C.yel], ['Bedroom', 0, 4, 5, 5, `cloud:${C.lil}`], ['Living room', 5, 4.6, 11, 4.4, C.lil],
+  ['Bedroom', 0, 0, 5, 4, C.wht], ['Bath', 5, 0, 2.5, 3, C.wht], ['Study', 7.5, 0, 3.5, 3, C.wht], ['Kitchen', 11, 0, 5, 4, C.wht],
+  ['Hall', 5, 3, 6, 1.6, C.wht], ['Bedroom', 0, 4, 5, 5, `cloud:${C.wht}`], ['Living room', 5, 4.6, 11, 4.4, C.yel],
 ];
 // Openings: centre x, centre y, width, and whether the wall runs across.
 const DOORS: [number, number, number, boolean][] = [[5, 3.8, 0.8, false], [6.4, 3, 0.7, true], [9, 3, 0.8, true], [11, 3.5, 0.9, false], [8, 4.6, 1.3, true], [5, 4.3, 0.6, false], [13.2, 4.2, 1, true], [5, 7.4, 0.9, false]];
@@ -51,7 +51,7 @@ export function solve(from: Pt): { path: Pt[]; metres: number } {
 }
 
 export default function maze({ stage, area, calm, say }: Setup): Scene {
-  const title = new Field([{ text: 'FLOOR PLANS', paint: [[C.ink, C.yel], [C.yel, C.ink], [C.ink, C.wht], [C.lil, C.ink], [C.ink, C.yel], [C.yel, C.yel], [C.wht, C.ink], [C.ink, C.lil], [C.yel, C.ink], [C.ink, C.yel], [C.mag, C.ink]] }], { seed: 44, zig: 0.36 });
+  const title = new Field([{ text: 'FLOOR PLANS', paint: [[C.wht, C.ink]] }], { seed: 44, zig: 0.36, gap: 12, pad: 0.09 });
   const clouds = new Clouds(6);
   let band = 0;
   let box = { x: 0, y: 0, s: 1, turn: false };
@@ -59,7 +59,6 @@ export default function maze({ stage, area, calm, say }: Setup): Scene {
   let way: { path: Pt[]; metres: number } = solve(start);
   let line: Pt[] = [];
   let grow = calm ? 1 : 0;
-  let moved = false;
   const to = (p: Pt): Pt => (box.turn ? [box.x + (SIZE[1] - p[1]) * box.s, box.y + p[0] * box.s] : [box.x + p[0] * box.s, box.y + p[1] * box.s]);
   const back = (x: number, y: number): Pt => (box.turn ? [(y - box.y) / box.s, SIZE[1] - (x - box.x) / box.s] : [(x - box.x) / box.s, (y - box.y) / box.s]);
   const shape = () => {
@@ -76,11 +75,12 @@ export default function maze({ stage, area, calm, say }: Setup): Scene {
     stage.wake();
   };
   stage.canvas.addEventListener('pointermove', (e) => { const [x, y] = stage.at(e); title.pull.x = x; if (y * stage.h < band) stage.wake(); });
-  stage.canvas.addEventListener('click', (e) => { const [x, y] = stage.at(e); const p = back(x * stage.w, y * stage.h); if (p[0] > -0.4 && p[1] > -0.4 && p[0] < SIZE[0] + 0.4 && p[1] < SIZE[1] + 0.4) { moved = true; go(p); } });
+  stage.canvas.addEventListener('click', (e) => { const [x, y] = stage.at(e); const p = back(x * stage.w, y * stage.h); if (p[0] > -0.4 && p[1] > -0.4 && p[0] < SIZE[0] + 0.4 && p[1] < SIZE[1] + 0.4) { go(p); } });
   say('Click a room. The strike takes the shortest way out.');
   return {
     resize(w, h) {
       band = Math.min(h * 0.26, w * 0.32);
+      title.o.gap = Math.min(12, w * 0.0085);
       const a = area();
       const room = { w: a.w - 48, h: h - band - 72 };
       const turn = room.h > room.w * 1.05;
@@ -92,7 +92,7 @@ export default function maze({ stage, area, calm, say }: Setup): Scene {
       shape();
     },
     draw(ctx, w, h, t, dt) {
-      ctx.fillStyle = C.yel;
+      ctx.fillStyle = C.wht;
       ctx.fillRect(0, 0, w, h);
       title.pull.k = 0.8;
       title.draw(ctx, w, band);
@@ -109,20 +109,20 @@ export default function maze({ stage, area, calm, say }: Setup): Scene {
       ctx.lineWidth = Math.max(7, box.s * 0.24);
       for (const [, x, y, rw, rh] of ROOMS) ctx.strokeRect(...rect(x, y, rw, rh));
       const cut = (x: number, y: number, s: number, across: boolean, c: string) => { const k = 0.17; ctx.fillStyle = c; ctx.fillRect(...(across ? rect(x - s / 2, y - k, s, 2 * k) : rect(x - k, y - s / 2, 2 * k, s))); };
-      DOORS.forEach(([x, y, s, across]) => cut(x, y, s, across, C.yel));
+      DOORS.forEach(([x, y, s, across]) => cut(x, y, s, across, C.wht));
       cut(EXIT[0], EXIT[1], 1.2, false, C.mag);
       ctx.fillStyle = C.ink;
       const fs = Math.max(11, box.s * 0.36);
       ctx.font = `800 ${fs}px "Anybody Variable", sans-serif`;
       ctx.textBaseline = 'top';
-      for (const [name, x, y, rw, rh] of ROOMS) { const r = rect(x, y, rw, rh); if (ctx.measureText(name).width < r[2] - box.s * 0.5) { const p = box.s * 0.32; if (rh === 5) { ctx.fillStyle = C.lil; ctx.fillRect(r[0] + p - 4, r[1] + p - 4, ctx.measureText(name).width + 8, fs + 6); ctx.fillStyle = C.ink; } ctx.fillText(name, r[0] + p, r[1] + p); } }
+      for (const [name, x, y, rw, rh] of ROOMS) { const r = rect(x, y, rw, rh); if (ctx.measureText(name).width < r[2] - box.s * 0.5) { const p = box.s * 0.32; if (rh === 5) { ctx.fillStyle = C.wht; ctx.fillRect(r[0] + p - 4, r[1] + p - 4, ctx.measureText(name).width + 8, fs + 6); ctx.fillStyle = C.ink; } ctx.fillText(name, r[0] + p, r[1] + p); } }
       grow = Math.min(1, grow + (stage.visible ? dt / 0.5 : 0));
       if (line.length) {
         ctx.beginPath();
         ribbon(ctx, line, box.s * 0.3, box.s * 0.2, grow);
         ctx.lineWidth = 9;
         ctx.stroke();
-        ctx.fillStyle = moved ? C.wht : C.wht;
+        ctx.fillStyle = C.mag;
         ctx.fill();
         const p = to(start);
         ctx.beginPath();

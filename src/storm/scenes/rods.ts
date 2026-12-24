@@ -9,7 +9,7 @@ export const FOUND = 12;
 export const KEPT = 4;
 
 export default function rods({ stage, root, area, calm, say }: Setup): Scene {
-  const title = new Field([{ text: 'QUILL', paint: [[C.ink, C.wht], [C.wht, C.ink], [C.ink, C.yel], [C.yel, C.ink], [C.ink, C.lil]] }], { seed: 52, zig: 0.3 });
+  const title = new Field([{ text: 'QUILL', paint: [[C.ink, C.lil], [C.lil, C.ink]] }], { seed: 52, zig: 0.3 });
   const clouds = new Clouds(8);
   let score = Array.from({ length: FOUND }, (_, i) => 0.25 + ((i * 37) % 60) / 100);
   let shown = score.slice();

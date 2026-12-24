@@ -11,8 +11,10 @@ HackForge a plasma globe.
 50 to 150% wide) for display, Familjen Grotesk for text. Flat colour, halftone cloud, square blocks, zigzag cuts. No glow,
 no full-screen flashing, nothing Indian.
 
-**Rules.** Every number on a poster comes from the project's own data. Text sits on flat colour. One main object per screen.
+**Rules.** One main colour per project, and at most two in its title. Every number on a poster comes from the project's own data. Text sits on flat colour. One main object per screen.
 Everything stops off screen and holds still under reduced motion.
 
 **Code.** `src/storm/field.ts` lays out the letter walls (`scripts/build-glyphs.py` makes `glyphs.json`), `bolt.ts` draws
 lightning, `scenes/` holds the eight posters, `Poster.astro` and `projects.ts` their text, `circuit.ts` the architecture.
+
+**Status.** Complete, two review rounds done. Preview: `node scripts/build-preview.mjs out.html` after `astro build`.

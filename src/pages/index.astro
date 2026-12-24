@@ -27,7 +27,7 @@ let n = 0;
   {projects.map((p) => <Poster p={p} />)}
   {me.experience.map((x) => (
     <section class="work" id="experience">
-      <div class="big"><h2>Experience</h2><p class="when"><span>{x.start}</span><span>{x.end}</span></p></div>
+      <div class="big"><canvas data-bolt aria-hidden="true"></canvas><h2>Experience</h2><p class="when"><span>{x.start}</span><span>{x.end}</span></p></div>
       <div class="job"><h3>{x.role}, {x.org}</h3><ul>{x.bullets.map((b) => <li>{b}</li>)}</ul>{x.project && <a class="go" href={`/projects/${x.project}/`}>Open the project</a>}</div>
     </section>
   ))}

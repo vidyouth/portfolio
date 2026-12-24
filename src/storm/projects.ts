@@ -32,13 +32,13 @@ export const POSTERS: Record<string, Poster> = {
   rectifyclip: {
     name: 'RectifyCLIP',
     line: 'Tilt the camera and AI misreads the building. Can straightening the photo fix it?', side: 'left', bg: L, fg: K, card: K, cardFg: W,
-    figure: ['<span data-read>0.614</span>', 'accuracy at this tilt'],
+    figure: ['73.5%', 'of the lost accuracy comes back when a 5° tilt is straightened'],
     hint: '',
     controls: `<div class="keys" role="group" aria-label="Camera tilt">${btn('data-deg="0"', '0°')}${btn('data-deg="5"', '5°')}${btn('data-deg="35"', '35°')}</div><div class="keys">${btn('data-flat', 'Straighten it')}</div>`,
   },
   logpulse: {
     name: 'LogPulse',
-    line: 'Reads millions of log lines and shows you the few that matter.', side: 'right', bg: K, fg: W, card: Y, cardFg: K,
+    line: 'Reads millions of log lines and shows you the few that matter.', side: 'right', bg: K, fg: W, card: W, cardFg: K,
     figure: ['0.92', 'AUC for rating severity in the first five minutes'],
     hint: '',
     controls: `<div class="keys" role="group" aria-label="Filter the static">${btn('data-step="0"', '883,778 errors', true)}${btn('data-step="1"', '52,007 clues')}${btn('data-step="2"', '991 incidents')}</div>`,
@@ -59,7 +59,7 @@ export const POSTERS: Record<string, Poster> = {
   },
   'floorplan-rlvr': {
     name: 'Floor Plans',
-    line: 'A small model draws homes. A strict checker marks every one.', side: 'right', bg: Y, fg: K, card: K, cardFg: W,
+    line: 'A small model draws homes. A strict checker marks every one.', side: 'right', bg: W, fg: K, card: Y, cardFg: K,
     figure: ['13,485', 'floor plans converted, all passing the geometry check'],
     hint: 'A sample plan. My checker measures this same distance on every plan the model writes.',
     controls: '',
@@ -73,7 +73,7 @@ export const POSTERS: Record<string, Poster> = {
   },
   hackforge: {
     name: 'HackForge',
-    line: 'A crew of AI agents that has to prove its work before moving on.', side: 'left', bg: K, fg: W, card: Y, cardFg: K,
+    line: 'A crew of AI agents that has to prove its work before moving on.', side: 'left', bg: K, fg: W, card: M, cardFg: K,
     figure: ['8', 'agents, held in line by 48 tests'],
     hint: 'Put your hand on the glass.',
     controls: '',

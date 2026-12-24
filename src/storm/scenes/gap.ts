@@ -13,8 +13,10 @@ const ASK: { slot: string; q: string; a: [string, string][] }[] = [
 ];
 
 export default function gap({ stage, root, calm, say }: Setup): Scene {
-  const left = new Field([{ text: 'INT', paint: [[C.yel, C.ink], [C.mag, C.ink], [C.yel, C.ink]] }, { text: 'ENT', paint: [[C.ink, C.yel], [C.yel, C.ink], [C.wht, C.ink]] }], { seed: 4, zig: 0.2 });
-  const right = new Field([{ text: 'BRI', paint: [[C.lil, C.ink], [C.wht, C.ink], [C.lil, C.ink]] }, { text: 'DGE', paint: [[C.mag, C.ink], [C.lil, C.ink], [C.ink, C.lil]] }], { seed: 8, zig: 0.2 });
+  // Two halves in two colours, so the gap is between two different charges.
+  const half = (a: string, b: string, colour: string, seed: number) => new Field([{ text: a, paint: [[colour, C.ink]] }, { text: b, paint: [[C.ink, colour]] }], { seed, zig: 0.2 });
+  const left = half('INT', 'ENT', C.yel, 4);
+  const right = half('BRI', 'DGE', C.lil, 8);
   const chips = root.querySelector<HTMLElement>('[data-chips]')!;
   const q = root.querySelector<HTMLElement>('[data-q]')!;
   const out = root.querySelector<HTMLElement>('[data-out]')!;

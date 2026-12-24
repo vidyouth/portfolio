@@ -8,7 +8,7 @@ const STEPS = [883778, 52007, 991];
 const SAY = ['One lit pixel for each error line. Nobody reads this.', 'Repeats and noise removed: 52,007 clues.', '991 incidents left to look at. Now a person can start.'];
 
 export default function noise({ stage, root, calm, say }: Setup): Scene {
-  const title = new Field([{ text: 'LOGPULSE', paint: [[C.ink, C.wht], [C.yel, C.ink], [C.ink, C.yel], [C.wht, C.ink], [C.ink, C.lil], [C.mag, C.ink], [C.ink, C.wht], [C.yel, C.ink]] }], { seed: 21, zig: 0.4 });
+  const title = new Field([{ text: 'LOGPULSE', paint: [[C.ink, C.wht]] }], { seed: 21, zig: 0.4 });
   const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')];
   let step = calm ? 2 : 0;
   let shown = STEPS[step]!;

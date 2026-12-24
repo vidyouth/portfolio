@@ -44,7 +44,7 @@ export function grow(w: number, h: number, root: Pt, count = TIPS, seed = 12): N
 }
 
 export default function tree({ stage, area, calm, say }: Setup): Scene {
-  const title = new Field([{ text: 'REFERRAI', paint: [[C.ink, C.yel], [C.lil, C.ink], [C.ink, C.yel], [C.ink, C.wht], [C.yel, C.ink], [C.ink, C.lil], [C.mag, C.ink], [C.ink, C.yel]] }], { seed: 5 });
+  const title = new Field([{ text: 'REFERRAI', paint: [[C.ink, C.yel], [C.yel, C.ink]] }], { seed: 5 });
   let nodes: Node[] = [];
   let reach = 0;
   let grown = calm ? 1 : 0;

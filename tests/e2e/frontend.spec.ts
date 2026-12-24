@@ -50,7 +50,7 @@ test('posters respond to their controls', async ({ page }) => {
   await page.getByRole('button', { name: '991 incidents' }).click();
   await expect(page.locator('#logpulse [data-say]')).toContainText('991 incidents left');
   await page.getByRole('button', { name: '35°' }).click();
-  await expect(page.locator('#rectifyclip [data-read]')).toHaveText('0.489');
+  await expect(page.locator('#rectifyclip [data-say]')).toContainText('0.489');
   await page.getByRole('button', { name: 'Patch it' }).click();
   await expect(page.locator('#vuln-triage [data-say]')).toContainText('Safe.');
   for (const answer of ['An email', 'Ask for time off', 'Direct', 'Three sentences']) await page.getByRole('button', { name: answer }).click();

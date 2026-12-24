@@ -5,7 +5,7 @@ interface Props { p: SiteProject; tag?: 'h1' | 'h2'; link?: boolean }
 const { p, tag: Tag = 'h2', link = true } = Astro.props;
 const x = POSTERS[p.slug]!;
 ---
-<section class:list={['poster', x.side]} id={p.slug} data-scene={p.slug} style={`--bg:${x.bg};--fg:${x.fg};--card:${x.card};--on:${x.cardFg}`}>
+<section class:list={['poster', x.side, { pale: x.cardFg === '#0b0a10' }]} id={p.slug} data-scene={p.slug} style={`--bg:${x.bg};--fg:${x.fg};--card:${x.card};--on:${x.cardFg}`}>
   <canvas aria-hidden="true"></canvas>
   <Tag class="seen-by-readers">{x.name}</Tag>
   {p.slug === 'vuln-triage' && <Fragment set:html={code} />}

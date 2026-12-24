@@ -8,7 +8,7 @@ import type { Setup } from './types';
 export const AGENTS = ['Architect', 'Backend', 'Frontend', 'AI engineer', 'Researcher', 'Reviewer', 'QA tester', 'Demo producer'];
 
 export default function globe({ stage, area, calm, say }: Setup): Scene {
-  const title = new Field([{ text: 'HACKFORGE', paint: [[C.mag, C.ink], [C.ink, C.mag], [C.yel, C.ink], [C.ink, C.yel], [C.lil, C.ink], [C.ink, C.lil], [C.wht, C.ink], [C.ink, C.wht], [C.mag, C.ink]] }], { seed: 63, zig: 0.4 });
+  const title = new Field([{ text: 'HACKFORGE', paint: [[C.ink, C.mag], [C.mag, C.ink]] }], { seed: 63, zig: 0.4 });
   const clouds = new Clouds(7, [1, 0.18, 0.576]);
   const aim = AGENTS.map((_, i) => (i / AGENTS.length) * Math.PI * 2 - Math.PI / 2 + Math.PI / 8);
   const angle = aim.slice();
@@ -20,13 +20,17 @@ export default function globe({ stage, area, calm, say }: Setup): Scene {
   let near = -1;
   stage.canvas.addEventListener('pointermove', (e) => { const [x, y] = stage.at(e); title.pull.x = x; const p: Pt = [x * stage.w, y * stage.h]; hand = Math.hypot(p[0] - cx, p[1] - cy) < R * 1.25 ? p : null; });
   stage.canvas.addEventListener('pointerleave', () => { hand = null; });
+  let dip = 0;
+  // The globe presses down into its own name.
+  title.o.warp = (x, y) => [x, y + (1 - y / band) * dip * Math.exp(-(((x - cx) / (R * 0.75)) ** 2))];
   return {
     resize(w, h) {
-      band = Math.min(h * 0.27, w * 0.3);
+      band = Math.min(h * 0.32, w * 0.36);
       const a = area();
-      R = Math.min((h - band) * 0.41, a.w * 0.345);
+      R = Math.min((h - band) * 0.47, a.w * 0.34);
       cx = a.x + a.w / 2;
-      cy = (h - band) / 2 + 6;
+      cy = Math.max(R + 24, (h - band) / 2);
+      dip = Math.max(0, cy + R + 14 - (h - band));
       clouds.size(R * 2 * stage.dpr, R * 2 * stage.dpr);
       clouds.cell = 7 * stage.dpr;
       arcs = [];
@@ -34,6 +38,11 @@ export default function globe({ stage, area, calm, say }: Setup): Scene {
     draw(ctx, w, h, t, dt) {
       ctx.fillStyle = C.ink;
       ctx.fillRect(0, 0, w, h);
+      ctx.save();
+      ctx.translate(0, h - band);
+      title.pull.k = 0.8;
+      title.draw(ctx, w, band);
+      ctx.restore();
       const ha = hand ? Math.atan2(hand[1] - cy, hand[0] - cx) : 0;
       let best = -1;
       let gapTo = 9;
@@ -88,17 +97,12 @@ export default function globe({ stage, area, calm, say }: Setup): Scene {
         const tw = ctx.measureText(name).width;
         let x = cx + c * (R + 18) + (c > 0.3 ? 0 : c < -0.3 ? -tw - 16 : -tw / 2 - 8);
         x = Math.max(4, Math.min(w - tw - 20, x));
-        const y = cy + Math.sin(a) * (R + fs * 1.15);
+        const y = Math.min(h - band - fs, cy + Math.sin(a) * (R + fs * 1.15));
         ctx.fillStyle = i === near ? C.yel : C.ink;
         ctx.fillRect(x, y - fs * 0.85, tw + 16, fs * 1.7);
         ctx.fillStyle = i === near ? C.ink : C.wht;
         ctx.fillText(name, x + 8, y + 1);
       });
-      ctx.save();
-      ctx.translate(0, h - band);
-      title.pull.k = 0.8;
-      title.draw(ctx, w, band);
-      ctx.restore();
       return !calm;
     },
   };

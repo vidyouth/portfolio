@@ -1,4 +1,5 @@
-import { Stage, calm } from './stage';
+import { C, Stage, calm } from './stage';
+import { drawBolt, seeded, strike, type Bolt } from './bolt';
 import { BYE, strip, wall } from './hero';
 import { mountContact } from './contact.js';
 import { mountResults, RESULTS } from './results.js';
@@ -45,6 +46,21 @@ export function mount(page: Document | HTMLElement = document) {
   });
 
   page.querySelectorAll<HTMLCanvasElement>('[data-strip]').forEach((c) => strip(c, c.dataset.strip!));
+
+  // One bolt runs from the last poster down through the experience section.
+  page.querySelectorAll<HTMLCanvasElement>('[data-bolt]').forEach((c) => {
+    let bolt: Bolt;
+    let grow = still ? 1 : 0;
+    new Stage(c).run({
+      resize: (w, h) => { bolt = strike([w * 0.9, -20], [w * 0.74, h + 20], { rough: 0.16, forks: 12, rand: seeded(12) }); },
+      draw(ctx, w, h, _t, dt) {
+        ctx.clearRect(0, 0, w, h);
+        if (c.getBoundingClientRect().top < innerHeight * 0.55) grow = Math.min(1, grow + dt / 0.35);
+        if (grow) drawBolt(ctx, bolt, { width: Math.max(20, w * 0.05), fill: C.mag, grow });
+        return grow < 1;
+      },
+    });
+  });
 
   const proof = $('#proof', page);
   page.querySelectorAll<HTMLButtonElement>('[data-used]').forEach((b) => b.addEventListener('click', () => {

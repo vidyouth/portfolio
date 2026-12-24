@@ -5,7 +5,7 @@ import { C, type Scene } from '../stage';
 import type { Setup } from './types';
 
 export default function short({ stage, root, calm, say }: Setup): Scene {
-  const title = new Field([{ text: 'VULN TRIAGE', paint: [[C.ink, C.mag], [C.yel, C.ink], [C.ink, C.wht], [C.ink, C.yel], [C.mag, C.mag], [C.wht, C.ink], [C.ink, C.mag], [C.ink, C.yel], [C.yel, C.ink], [C.ink, C.wht], [C.wht, C.ink]] }], { seed: 31, zig: 0.36 });
+  const title = new Field([{ text: 'VULN TRIAGE', paint: [[C.mag, C.ink]] }], { seed: 31, zig: 0.36 });
   const code = root.querySelector<HTMLElement>('.code')!;
   const run = root.querySelector<HTMLButtonElement>('[data-run]')!;
   const patch = root.querySelector<HTMLButtonElement>('[data-patch]')!;
