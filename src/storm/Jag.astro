@@ -1,0 +1,17 @@
+---
+import { seeded } from './bolt';
+interface Props { colour: string; seed: number }
+const { colour, seed } = Astro.props;
+// Long climb, short kickback: the outline of a bolt lying on its side.
+const edge = (rand: () => number, low: number, high: number) => {
+  let d = 'M0 60';
+  for (let x = 0; x < 1000; ) {
+    d += ` L${x.toFixed(0)} ${(low - rand() * 8).toFixed(0)}`;
+    x += 70 + rand() * 90;
+    d += ` L${x.toFixed(0)} ${(high + rand() * 10).toFixed(0)}`;
+    x -= 10 + rand() * 22;
+  }
+  return `${d} L1000 60Z`;
+};
+---
+<svg class="jag" viewBox="0 0 1000 58" preserveAspectRatio="none" aria-hidden="true"><path d={edge(seeded(seed), 38, 2)} fill={colour} /><path d={edge(seeded(seed), 56, 22)} fill="#0b0a10" /></svg>

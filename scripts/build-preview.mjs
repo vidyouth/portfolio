@@ -19,7 +19,8 @@ import { mount } from './src/storm/main.ts';
 const main = document.getElementById('main');
 const pages = Object.fromEntries([...document.querySelectorAll('template')].map((t) => [t.id.slice(5), t]));
 let at = '', back = 0;
-const show = (slug, anchor) => {
+const show = (slug, anchor) => (slug !== at && main.firstChild && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches ? void document.startViewTransition(() => go(slug, anchor)) : go(slug, anchor));
+const go = (slug, anchor) => {
   if (slug !== at || !main.firstChild) {
     if (!at) back = scrollY;
     at = slug;

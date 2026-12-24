@@ -1,12 +1,9 @@
 /** The opening wall. The middle line is itself shaped like a bolt; clicking calls down another. */
 import { drawBolt, strike, type Bolt, type Pt } from './bolt';
-import { Clouds } from './clouds';
 import { Field, type Row } from './field';
 import { C, Stage, calm, ease } from './stage';
 
-const cy = `cloud:${C.yel}`;
-const cl = `cloud:${C.lil}`;
-const P = (s: string): [string, string][] => s.split(' ').map((q) => ({ y: [C.yel, C.ink], k: [C.ink, C.yel], l: [C.lil, C.ink], n: [C.ink, C.lil], w: [C.ink, C.wht], h: [C.wht, C.ink], m: [C.mag, C.ink], r: [C.ink, C.mag], c: [cy, C.ink], d: [cl, C.ink] })[q] as [string, string]);
+const P = (s: string): [string, string][] => s.split(' ').map((q) => ({ y: [C.yel, C.ink], k: [C.ink, C.yel], l: [C.lil, C.ink], n: [C.ink, C.lil], w: [C.ink, C.wht], h: [C.wht, C.ink], m: [C.mag, C.ink], r: [C.ink, C.mag] })[q] as [string, string]);
 
 // The name takes most of the height and stays flat, so it reads at a glance. The rest is quieter.
 const WIDE: Row[] = [
@@ -23,7 +20,6 @@ const TALL: Row[] = [
 export function wall(canvas: HTMLCanvasElement, rows?: { wide: Row[]; tall: Row[] }) {
   const stage = new Stage(canvas);
   const still = calm();
-  const clouds = new Clouds(7);
   let field: Field;
   let bolt: Bolt | null = null;
   let age = 9;
@@ -34,7 +30,6 @@ export function wall(canvas: HTMLCanvasElement, rows?: { wide: Row[]; tall: Row[
     bolt = strike([Math.min(w * 0.98, Math.max(w * 0.02, x + (Math.random() - 0.5) * w * 0.12)), -12], [x, y], { rough: 0.14, forks: 6 });
     field.tiles.forEach((t) => (t.flip = 0));
     field.hit(bolt.main, w, h).forEach((t) => (t.flip = 1));
-    clouds.flash = { x: x / w, y: y / h, power: 1 };
     field.jolt = still ? 0 : 1;
     age = 0;
     stage.wake();
@@ -50,10 +45,8 @@ export function wall(canvas: HTMLCanvasElement, rows?: { wide: Row[]; tall: Row[
   stage.run({
     resize(w, h) {
       const tall = w < h * 0.95;
-      field = new Field((tall ? rows?.tall ?? TALL : rows?.wide ?? WIDE).map((r) => ({ ...r })), { seed: 7, zig: tall ? 0.24 : 0.2, cloud: () => clouds.canvas, gain: tall ? 1.3 : 1.9 });
+      field = new Field((tall ? rows?.tall ?? TALL : rows?.wide ?? WIDE).map((r) => ({ ...r })), { seed: 7, zig: tall ? 0.24 : 0.2, gain: tall ? 1.3 : 1.9 });
       field.pull = { ...aim };
-      clouds.cell = 7 * stage.dpr;
-      clouds.size(w * stage.dpr, h * stage.dpr);
       if (still) bolt = null;
     },
     draw(ctx, w, h, t, dt) {
@@ -63,10 +56,8 @@ export function wall(canvas: HTMLCanvasElement, rows?: { wide: Row[]; tall: Row[
       const p = field.pull;
       field.pull = still ? aim : { x: ease(p.x, aim.x, 5, dt), y: ease(p.y, aim.y, 5, dt), k: ease(p.k, aim.k, 3, dt) };
       field.jolt = ease(field.jolt, 0, 6, dt);
-      clouds.flash.power = ease(clouds.flash.power, 0, 2.4, dt);
       age += dt;
       if (age > 1.5) field.tiles.forEach((q) => (q.flip = 0));
-      clouds.render(still ? 3 : t * 0.6);
       field.draw(ctx, w, h);
       if (bolt && age < 1.5) drawBolt(ctx, bolt, { width: Math.max(12, w * 0.016) * (age > 1.1 ? 1 - (age - 1.1) / 0.4 : 1), fill: C.wht, edgeWidth: 5, grow: still ? 1 : Math.min(1, age / 0.12) });
       return !still;

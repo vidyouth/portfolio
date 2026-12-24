@@ -1,11 +1,17 @@
 ---
 import { POSTERS, code, dialog } from './projects';
+import Jag from './Jag.astro';
 import type { SiteProject } from '../lib/site';
 interface Props { p: SiteProject; tag?: 'h1' | 'h2'; link?: boolean }
 const { p, tag: Tag = 'h2', link = true } = Astro.props;
 const x = POSTERS[p.slug]!;
+// On the homepage posters stack, and each arrives behind a torn edge in its own colour.
+const Slot = link ? 'div' : Fragment;
+const slot = link ? { class: 'slot', id: p.slug } : {};
 ---
-<section class:list={['poster', x.side, { pale: x.cardFg === '#0b0a10' }]} id={p.slug} data-scene={p.slug} style={`--bg:${x.bg};--fg:${x.fg};--card:${x.card};--on:${x.cardFg}`}>
+<Slot {...slot}>
+{link && <Jag colour={{ '#0b0a10': x.card === '#0b0a10' || x.card === '#ffffff' ? '#ffe600' : x.card }[x.bg] ?? x.bg} seed={p.slug.length * 13} />}
+<section class:list={['poster', x.side, { pale: x.cardFg === '#0b0a10' }]} id={link ? undefined : p.slug} data-scene={p.slug} style={`--bg:${x.bg};--fg:${x.fg};--card:${x.card};--on:${x.cardFg}`}>
   <canvas aria-hidden="true"></canvas>
   <Tag class="seen-by-readers">{x.name}</Tag>
   {p.slug === 'vuln-triage' && <Fragment set:html={code} />}
@@ -19,3 +25,4 @@ const x = POSTERS[p.slug]!;
     {link ? <a class="go" href={`/projects/${p.slug}/`}>Open {x.name}</a> : <a class="go" href="#how">See how it works</a>}
   </div>
 </section>
+</Slot>

@@ -1,5 +1,5 @@
 import { C, Stage, calm } from './stage';
-import { drawBolt, seeded, strike, type Bolt } from './bolt';
+import { drawBolt, seeded, strike, type Bolt, type Pt } from './bolt';
 import { BYE, strip, wall } from './hero';
 import { mountContact } from './contact.js';
 import { mountResults, RESULTS } from './results.js';
@@ -17,6 +17,34 @@ import globe from './scenes/globe';
 
 const SCENES: Record<string, (s: Setup) => Scene> = { referrai: tree, rectifyclip: tilt, logpulse: noise, 'vuln-triage': short, intentbridge: gap, 'floorplan-rlvr': maze, quill: rods, hackforge: globe };
 const $ = <T extends HTMLElement>(q: string, from: Document | HTMLElement = document) => from.querySelector<T>(q);
+
+/** Current jumps from the row you leave to the description of the row you reach. */
+function followRows(canvas: HTMLCanvasElement) {
+  const stage = new Stage(canvas);
+  let bolt: Bolt | null = null;
+  let age = 9;
+  let last: Pt | null = null;
+  const host = canvas.parentElement!;
+  const at = (e: PointerEvent): Pt => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  host.addEventListener('pointermove', (e) => { last = at(e); });
+  host.addEventListener('pointerleave', () => { last = null; });
+  host.querySelectorAll('a').forEach((a) => a.addEventListener('pointerenter', (e) => {
+    const c = canvas.getBoundingClientRect();
+    const t = a.querySelector('span')!.getBoundingClientRect();
+    bolt = strike(last ?? at(e), [t.left - c.left - 14, t.top - c.top + t.height / 2], { rough: 0.12, forks: 5 });
+    age = 0;
+    stage.wake();
+  }));
+  stage.run({
+    draw(ctx, w, h, _t, dt) {
+      ctx.clearRect(0, 0, w, h);
+      age += dt;
+      if (!bolt || age > 0.6) return false;
+      drawBolt(ctx, bolt, { width: 17 * Math.min(1, (0.6 - age) / 0.25), fill: C.wht, edgeWidth: 4, grow: Math.min(1, age / 0.09) });
+      return true;
+    },
+  });
+}
 
 /** Starts everything found inside `page`. The preview build calls it once per page. */
 export function mount(page: Document | HTMLElement = document) {
@@ -46,6 +74,14 @@ export function mount(page: Document | HTMLElement = document) {
   });
 
   page.querySelectorAll<HTMLCanvasElement>('[data-strip]').forEach((c) => strip(c, c.dataset.strip!));
+
+  // A poster can be half hidden by the next one, so bring it back when the keyboard lands on it.
+  page.querySelectorAll<HTMLElement>('.slot').forEach((slot) => slot.addEventListener('focusin', (e) => {
+    if ((e.target as HTMLElement).matches(':focus-visible') && innerWidth > 860 && slot.getBoundingClientRect().top < 48 - innerHeight * 0.1) slot.scrollIntoView();
+  }));
+
+  const spark = $<HTMLCanvasElement>('#spark', page);
+  if (spark && !still && matchMedia('(hover: hover)').matches) followRows(spark);
 
   // One bolt runs from the last poster down through the experience section.
   page.querySelectorAll<HTMLCanvasElement>('[data-bolt]').forEach((c) => {

@@ -21,7 +21,7 @@ test('homepage lists every project, draws a poster for each and fits the screen'
   await expect(page.locator('.poster')).toHaveCount(SLUGS.length);
   for (const slug of SLUGS) {
     await page.locator(`#${slug} .card .go`).scrollIntoViewIfNeeded();
-    const canvas = page.locator(`#${slug} > canvas`);
+    const canvas = page.locator(`#${slug} canvas`);
     // An untouched canvas is 300 pixels wide; a mounted scene sizes it to the screen.
     await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(300);
   }
@@ -44,15 +44,21 @@ test('a skill lights up the projects that use it', async ({ page }) => {
 
 test('posters respond to their controls', async ({ page }) => {
   await page.goto('/');
-  // Scenes start when they come near the screen.
-  await page.locator('#logpulse').scrollIntoViewIfNeeded();
-  await expect(page.locator('#logpulse [data-say]')).not.toBeEmpty();
+  // Scenes start near the screen, and each poster is covered by the next, so go to one at a time.
+  const open = async (slug: string) => {
+    await page.locator(`#${slug}`).evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
+    await expect(page.locator(`#${slug} [data-say]`)).not.toBeEmpty();
+  };
+  await open('logpulse');
   await page.getByRole('button', { name: '991 incidents' }).click();
   await expect(page.locator('#logpulse [data-say]')).toContainText('991 incidents left');
+  await open('rectifyclip');
   await page.getByRole('button', { name: '35°' }).click();
   await expect(page.locator('#rectifyclip [data-say]')).toContainText('0.489');
+  await open('vuln-triage');
   await page.getByRole('button', { name: 'Patch it' }).click();
   await expect(page.locator('#vuln-triage [data-say]')).toContainText('Safe.');
+  await open('intentbridge');
   for (const answer of ['An email', 'Ask for time off', 'Direct', 'Three sentences']) await page.getByRole('button', { name: answer }).click();
   await expect(page.locator('#intentbridge [data-out]')).toHaveText('Write an email to my manager to ask for a week off in March. Keep the tone direct and stay under three sentences.');
 });
