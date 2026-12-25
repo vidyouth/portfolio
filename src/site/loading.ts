@@ -94,14 +94,14 @@ export const loadingScript = `(() => {
   };
   addEventListener('ready-to', (ev) => (real = Math.max(real, ev.detail)));
   el.addEventListener('click', leave);
-  addEventListener('keydown', leave, { once: true });
+  for (const type of ['keydown', 'wheel', 'touchmove']) addEventListener(type, leave, { once: true, passive: true });
   requestAnimationFrame(function step(now) {
     if (gone) return;
-    const dt = Math.min(0.05, Math.max(0, now - last) / 1000);
+    const dt = Math.min(0.2, Math.max(0, now - last) / 1000);
     last = now;
     // it never says more than has arrived, except for a slow creep that shows that it is alive
     const goal = real >= 1 ? 1 : Math.min(0.97, real + 0.12 * (1 - Math.exp(Math.min(0, start - now) / 3000)));
-    shown += Math.min(Math.max(0, goal - shown), dt * 0.95);
+    shown += Math.min(Math.max(0, goal - shown), dt * 0.55);
     number.textContent = Math.round(shown * 100);
     line.style.transform = 'scaleX(' + shown + ')';
     floors.forEach((f, i) => {
@@ -109,7 +109,7 @@ export const loadingScript = `(() => {
       f.classList.add('up');
       label.textContent = f.dataset.name;
     });
-    if (shown > 0.999) setTimeout(leave, 420);
+    if (shown > 0.999) setTimeout(leave, 500);
     else if (now - start > 7000) leave();
     else requestAnimationFrame(step);
   });

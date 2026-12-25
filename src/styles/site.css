@@ -691,6 +691,13 @@ body:not(.flat) :is(#tower, #used).drag {
   line-height: 1.2;
   text-decoration: none;
 }
+/* eight names, two of them on two lines, fit beside the building in a low window too */
+@media (max-height: 660px) {
+  #plan a {
+    font-size: 13px;
+    line-height: 1.05;
+  }
+}
 #plan a {
   text-shadow: 0 0 5px var(--bg), 0 0 5px var(--bg), 0 0 5px var(--bg), 0 0 5px var(--bg); /* clears the stripes behind it */
 }

@@ -114,6 +114,7 @@ test('a skill lights up the projects that use it', async ({ page }) => {
 
 test('opening a project and coming back keeps your place', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 15_000 }); // clicks have to reach the page
   const link = page.locator('#grid a').nth(6);
   await link.scrollIntoViewIfNeeded();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);

@@ -1110,13 +1110,13 @@ if (gl) {
   last = performance.now();
   requestAnimationFrame(frame);
 }
+// the look makes its entrance when the loading page opens
+addEventListener('arrive', () => {
+  if (!gl || calm) return;
+  places.age = 0;
+  if (planet) planet.age = 0;
+});
 if (root.classList.contains('loading')) {
-  // the look makes its entrance when the loading page opens
-  addEventListener('arrive', () => {
-    if (!gl || calm) return;
-    places.age = 0;
-    if (planet) planet.age = 0;
-  }, { once: true });
   await Promise.race([Promise.resolve(places?.ready), new Promise((done) => setTimeout(done, 2500))]);
   arrived(0.9);
   // two pictures have to be drawn first: the first one makes the shaders

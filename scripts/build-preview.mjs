@@ -28,6 +28,28 @@ html = local(html)
   .replace(src ? src[0] : inline[0], '')
   .replace('</head>', '<link rel="stylesheet" href="site.css"></head>')
   .replace('</body>', '<script type="module" src="site.js"></script></body>');
+// A tab on the edge, only here, that plays the loading page again.
+const opening = /<script>(\(\(\) => \{\s*const root = document\.documentElement, el = [\s\S]*?\}\)\(\);)<\/script>/;
+if (!opening.test(html)) throw new Error('The loading page is not where this script expects it');
+html = html.replace(opening, (_, code) => `<script>{
+  const copy = document.getElementById('loading').cloneNode(true), play = () => { ${code} };
+  play();
+  addEventListener('DOMContentLoaded', () => {
+    const tab = document.createElement('button');
+    tab.textContent = 'Replay the loading page';
+    tab.style.cssText = 'position:fixed;z-index:9;left:0;top:50%;padding:12px 7px;background:#111;color:#fff;border:1px solid #fff8;border-left:0;font:700 13px/1 sans-serif;letter-spacing:0;writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg);cursor:pointer';
+    tab.onclick = () => {
+      if (document.getElementById('loading')) return;
+      if (document.getElementById('home').hidden) document.querySelector('#bar a').click();
+      scrollTo({ top: 0, behavior: 'instant' });
+      document.body.prepend(copy.cloneNode(true));
+      document.documentElement.classList.add('loading');
+      play();
+      dispatchEvent(new CustomEvent('ready-to', { detail: 1 }));
+    };
+    document.body.append(tab);
+  });
+}</script>`);
 if (/<style/.test(html)) console.warn('The page has inline styles');
 writeFileSync(`${to}/index.html`, html);
 writeFileSync(`${to}/site.js`, js);

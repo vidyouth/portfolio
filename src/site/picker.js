@@ -22,6 +22,8 @@ export function picker(root, wear) {
   try {
     if (localStorage.getItem('explored')) explored();
   } catch {}
+  addEventListener('keydown', () => (document.documentElement.dataset.keys = ''), true);
+  addEventListener('pointerdown', () => delete document.documentElement.dataset.keys, true);
   /** Points at a look without wearing it yet. */
   function aim(i, focus) {
     at = (i + N) % N;

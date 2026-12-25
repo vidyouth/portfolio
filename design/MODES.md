@@ -31,7 +31,8 @@ floor (`src/site/picker.js`, `src/styles/picker.css`). Picking one goes to the t
 ## The loading page
 
 `src/site/loading.ts` puts it in the page, `main.js` reports how much has arrived (`arrived`), and it takes the colour of the look from
-`--look` in `picker.css`. It shows once a visit, leaves at a click or a key, and gives up after seven seconds.
+`--look` in `picker.css`. It shows once a visit, takes at least about two and a half seconds, leaves
+at a click, a key or a scroll, and gives up after seven seconds. A preview has a tab on the left edge that plays it again (`scripts/build-preview.mjs`).
 
 ## Phones
 
