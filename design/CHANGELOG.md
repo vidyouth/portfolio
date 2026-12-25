@@ -1,5 +1,9 @@
 # Changelog
 
+## 17.0
+- Between two projects, the first model is gone before the next title crosses its place, so titles are always readable.
+- IntentBridge's name no longer slides off the edge while its halves part.
+
 ## 16.0
 - The three resumes are linked on the cover. Phones and tablets have a Resume button that jumps to them. Before, they were only at the end of the page.
 - LogPulse, Floor Plans and HackForge keep their very large model on their own pages.

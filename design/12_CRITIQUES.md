@@ -90,3 +90,7 @@ Not taken: paper grain (it makes small text less clear), removing the skills bui
 Another thread of this project looked at 14.0. Taken: more variety between the project screens, less of the stacked building, a bigger cover, clearer skills, and the missing picture on project pages without 3D.
 
 Not taken: moving the posters above the project screens. The cover already lists every project by name, and the posters close the tour.
+
+## Before 17.0
+
+A last critic opened projects from the cover, the tour and a poster, went back, chose skills and results, opened a diagram and changed colours. It found one flaw, fixed in 17.0, and called the site ready to show.

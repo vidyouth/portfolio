@@ -860,6 +860,12 @@ body.project #stage.drag {
 .step.m .slot {
   height: 80%;
 }
+.step.turn .n-intentbridge > span:first-child {
+  transform: translateX(calc(var(--o) * (1 - var(--o)) * -1.6em));
+}
+.step.turn .n-intentbridge > span:last-child {
+  transform: none; /* it stands at the edge of the page */
+}
 /* two other ways to stand: the page turned around, and a model too large for the screen */
 @media (min-width: 1001px) {
   .step.turn h2 {

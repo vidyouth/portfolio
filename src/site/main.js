@@ -289,7 +289,7 @@ function pose(o, s, y, t, u, r) {
       b = s.el.getBoundingClientRect();
     flat(b.left + b.width / 2, b.top + b.height / 2);
     r.q.setFromEuler(E.set(-0.14 - ease(o1) * 0.84 + 0.015 * Math.sin(t * 0.7), 0, -0.3 - turn * 0.9 + 0.02 * Math.sin(t * 0.5)));
-    r.s = ((b.height * u) / 1.95) * ease((o1 - 0.3) / 0.35); // one model at a time
+    r.s = ((b.height * u) / 1.95) * ease((o1 - 0.5) / 0.36); // one model at a time, gone before the next title crosses it
     r.out = 0.05 + ease(o1 * 1.1 - 0.1) * 0.95;
     middle(o, r);
   }

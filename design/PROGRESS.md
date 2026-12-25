@@ -19,6 +19,7 @@ Status: overnight rounds until 06:29 UTC on 25 December 2026 (11:59 AM the owner
 | 14.0 | Warm window light on the models; one red thread from the posters to the contact form | Shared |
 | 15.0 | Project screens in three layouts, some with a huge cropped model; bigger building on the cover; less repetition | Shared |
 | 16.0 | Resumes on the cover; huge models on their own pages; About on one screen | Shared |
+| 17.0 | Last polish: each model is gone before the next title crosses it | Shared |
 
 ## How a round works
 
