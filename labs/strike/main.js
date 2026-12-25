@@ -6,16 +6,17 @@ import { readLetters, readModels, row } from '../struck/shapes';
 import { NOISE, U } from '../struck/looks/common';
 import calm from '../struck/looks/calm';
 import glass from '../struck/looks/glass';
-import show from '../struck/looks/show';
-import mercury from '../struck/looks/mercury';
 import dust from '../struck/looks/dust';
 import tesla from '../struck/looks/tesla';
-import eclipse from '../struck/looks/eclipse';
+import orbit from '../struck/looks/orbit';
+import city from '../worlds/worlds/city';
+import posters from '../worlds/worlds/posters';
 import { CLEAR, HEAD, STRIKES } from './strikes';
 import { copyWords } from './words';
 
-const MAKE = { calm, tesla, dust, glass, show, mercury, eclipse }, ALL = { ...STRIKES, clear: CLEAR }, KEYS = Object.keys(STRIKES), ORDER = KEYS.map((k) => STRIKES[k].look);
-const HOT = { calm: '#ffe2b0', glass: '#ffb14a', show: '#9db8ff', mercury: '#ff9a5c', dust: '#7ea6ff', tesla: '#4a66ff', eclipse: '#ff8a3a' };
+// City and Posters are places of their own: they draw their whole screen themselves
+const PLACES = { city, posters }, MAKE = { calm, tesla, dust, glass, orbit }, ALL = { ...STRIKES, clear: CLEAR }, KEYS = Object.keys(STRIKES), ORDER = KEYS.map((k) => STRIKES[k].look);
+const HOT = { calm: '#ffe2b0', glass: '#ffb14a', city: '#ff4a8c', posters: '#fff0d8', dust: '#7ea6ff', tesla: '#4a66ff', orbit: '#8cc0ff' };
 const V = 6.3, LEAD = 0.3; // screen height in units; how long the bolt feels its way down
 const $ = (s) => document.querySelector(s), canvas = $('#stage'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, k) => a + (b - a) * k;
@@ -59,8 +60,33 @@ function frame(w) {
   w.at = w.plan({ W: size.W, V, wide: size.wide, tall, rows: w.rows });
 }
 
+/* ---- the places ---- */
+const pages = Object.fromEntries(Object.keys(MAKE).map((n) => [n, $(`.page[data-look="${n}"]`)]));
+const places = {}, main = $('main'), shot = new THREE.Scene(), shotMat = new THREE.MeshBasicMaterial({ toneMapped: false, depthTest: false }), sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), shotMat); sheet.frustumCulled = false; shot.add(sheet);
+const view = () => ({ W: innerWidth, H: innerHeight, dpr: devicePixelRatio * size.slow, phone: !size.wide, top: 44 });
+function placeOf(name) {
+  if (places[name]) return places[name];
+  const root = Object.assign(document.createElement('div'), { className: 'world' }); root.dataset.world = name; main.append(root); pages[name] = root;
+  const w = PLACES[name](root), el = root.querySelector('canvas'), picture = new THREE.CanvasTexture(el);
+  Object.assign(picture, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter });
+  root.querySelectorAll('.flip').forEach((b) => { delete b.dataset.go; b.dataset.do = 'next'; b.textContent = 'Strike again'; });
+  const it = (places[name] = { w, root, el, picture });
+  w.resize(view()); live(it, 0); root.hidden = true;
+  return it;
+}
+const live = ({ w }, age) => w.frame({ p: 0, t: state.clock, dt: state.dt, age, mouse: { x: clamp(U.mouse.value.x / size.W + 0.5) * 2 - 1, y: 1 - clamp(U.mouse.value.y / V + 0.5) * 2 } });
+/** The place's own picture, copied so that a strike can work on it. */
+function drawPlace(name, into, age) {
+  const it = placeOf(name); live(it, age);
+  if (it.picture.w !== it.el.width || it.picture.h !== it.el.height) { it.picture.dispose(); Object.assign(it.picture, { w: it.el.width, h: it.el.height }); }
+  it.picture.needsUpdate = true; if (shotMat.map !== it.picture) { shotMat.map = it.picture; shotMat.needsUpdate = true; }
+  gl.setRenderTarget(into); gl.render(shot, flat); gl.setRenderTarget(null);
+}
+/** Where the bolt lands when there's no building: a little above the middle. */
+const MIDDLE = () => ({ p: [size.wide ? size.W * 0.04 : 0, V * 0.04, 0], r: [0.4, 0.785, 0], s: 0.8 });
+
 /* ---- where things stand, and how a strike moves them ---- */
-const state = { from: 'calm', to: 'calm', how: 'clear', t: 99, woke: 0, clock: 0, seed: 1, hit: [0, 0, 0] };
+const state = { from: 'calm', to: 'calm', how: 'clear', t: 99, woke: 0, clock: 0, dt: 0, seed: 1, hit: [0, 0, 0] };
 function rest(w, kind, i) {
   const o = kind === 'letters' ? w.at.letters[i] : w.at.tower, t = still ? 0 : state.clock, p = [...o.p], r = [...o.r];
   r[1] += (o.spin ?? 0) * t; r[0] += (o.roll ?? 0) * t;
@@ -86,8 +112,9 @@ function place(w, before, m, leaving) {
   set('tower'); w.parts.letters.forEach((_, i) => set('letters', i));
 }
 function draw(name, into, { before, move, leaving, age = 99 } = {}) {
+  if (PLACES[name]) return drawPlace(name, into, age);
   const w = world(name);
-  place(w, before && world(before), move, leaving);
+  place(w, before && world(PLACES[before] ? 'calm' : before), move, leaving);
   const mx = clamp(U.mouse.value.x / size.W + 0.5) * 2 - 1;
   w.camera.position.set(name === 'calm' || still ? 0 : mx * 0.22, w.eye, w.far); w.camera.lookAt(0, w.eye * 0.35, 0); w.camera.updateMatrixWorld();
   U.age.value = age;
@@ -96,11 +123,13 @@ function draw(name, into, { before, move, leaving, age = 99 } = {}) {
   gl.setRenderTarget(into); gl.render(w.scene, w.camera); gl.setRenderTarget(null);
 }
 // the outline of the building (red) and the letters (green), as the new look wears them
-const cutout = new THREE.Scene(), paint = (c) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, toneMapped: false });
+const empty = Object.assign(new THREE.Scene(), { background: new THREE.Color() }), cutout = new THREE.Scene(), paint = (c) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, toneMapped: false });
 const red = paint(new THREE.Color(1, 0, 0)), green = paint(new THREE.Color(0, 1, 0)), body = new THREE.Mesh(tower, red), names = Array.from({ length: 7 }, () => new THREE.Mesh(tower, green));
 cutout.background = new THREE.Color(0, 0, 0); cutout.add(body, ...names);
 for (const o of [body, ...names]) { o.matrixAutoUpdate = false; o.frustumCulled = false; }
 function drawMask(name) {
+  // a place has no building to dress, so the ring uncovers the whole width instead
+  if (PLACES[name]) { empty.background.setRGB(state.how === 'toe' ? 1 : 0, 0, 0); gl.setRenderTarget(M); gl.render(empty, flat); gl.setRenderTarget(null); return; }
   const w = world(name);
   w.scene.updateMatrixWorld();
   body.matrix.copy(w.parts.tower.matrixWorld);
@@ -191,14 +220,14 @@ function thunder(low = 1) {
 }
 
 /* ---- each frame ---- */
-const pages = Object.fromEntries(Object.keys(MAKE).map((n) => [n, $(`.page[data-look="${n}"]`)]));
 function showPages() { const busy = state.from !== state.to; document.body.classList.toggle('striking', busy); for (const [n, el] of Object.entries(pages)) { el.hidden = n !== state.to && !(busy && n === state.from); el.inert = n !== state.to; } }
 let landed = true, frozen = false;
 function render() {
   const { from, to, t } = state, how = ALL[state.how], T = t - how.H, busy = from !== to;
   P.asp.value = size.W / V; P.clock.value = U.time.value = state.clock;
-  P.glowA.value = world(from).bloom ?? 0; P.glowB.value = world(to).bloom ?? 0; P.grain.value = world(to).grain ?? 0;
-  if (!busy) { P.flash.value = 0; P.shake.value.set(0, 0); screen.material = LOOKS.idle; draw(to, B, { age: state.t - state.woke }); gl.render(post, flat); return; }
+  const trait = (n, k) => (PLACES[n] ? 0 : world(n)[k] ?? 0);
+  P.glowA.value = trait(from, 'bloom'); P.glowB.value = trait(to, 'bloom'); P.grain.value = trait(to, 'grain');
+  if (!busy) { P.flash.value = 0; P.shake.value.set(0, 0); if (PLACES[to]) return live(placeOf(to), state.t - state.woke); screen.material = LOOKS.idle; draw(to, B, { age: state.t - state.woke }); gl.render(post, flat); return; }
   const after = Math.max(0, T), move = how.motion(T), jolt = T > 0 && T < 0.5 && how.H ? Math.exp(-T * 9) * 0.011 : 0;
   P.T.value = T; P.t.value = t; P.dark.value = how.H ? how.dark(after) * clamp(t / Math.max(0.01, how.H - 0.1)) ** 1.3 : 0;
   P.k.value.set(...(T < 0 && how.H && state.how !== 'lights' ? [0, 0, 0, 0] : how.k(T, t))); if (state.how === 'melt' && T < 0) P.k.value.w = 1;
@@ -220,7 +249,7 @@ function resize() {
   Object.assign(size, { W: (V * w) / h, wide: w / h > 0.95 });
   const d = Math.min(devicePixelRatio, 1.6) * size.slow, x = Math.round(w * d), y = Math.round(h * d);
   gl.setPixelRatio(1); gl.setSize(x, y, false); for (const r of [A, B, M]) r.setSize(x, y);
-  U.res.value.set(x, y); Object.values(worlds).forEach(frame); frozen = false;
+  U.res.value.set(x, y); Object.values(worlds).forEach(frame); Object.values(places).forEach((q) => q.w.resize(view())); frozen = false;
   const s = Math.min(1.25, devicePixelRatio); sky.width = Math.round(w * s); sky.height = Math.round(h * s); pen.setTransform(s, 0, 0, s, 0, 0); skyMap.dispose();
   if (busy) copy();
 }
@@ -231,8 +260,9 @@ function copy() {
 /** Everything a strike needs, worked out before its clock starts. */
 function prepare(how, to) {
   Object.assign(state, { how, from: state.to, to, t: 0, seed: Math.random() * 6 });
-  world(to); showPages(); resize();
-  const s = ALL[how], w = world(how === 'lights' ? to : state.from), o = w.at.tower, deep = 1 / (1 - o.p[2] / w.far), half = (tall * o.s * Math.cos(o.r[0]) * 0.5 + 1.15 * o.s * Math.sin(o.r[0])) * deep;
+  for (const n of [state.from, to]) PLACES[n] ? placeOf(n) : world(n);
+  showPages(); resize(); for (const n of [state.from, to]) if (PLACES[n]) live(placeOf(n), n === to ? 0 : 99);
+  const s = ALL[how], where = how === 'lights' && !PLACES[to] ? to : state.from, w = PLACES[where] ? { far: 20, eye: 0, at: { tower: MIDDLE() } } : world(where), o = w.at.tower, deep = 1 / (1 - o.p[2] / w.far), half = (tall * o.s * Math.cos(o.r[0]) * 0.5 + 1.15 * o.s * Math.sin(o.r[0])) * deep;
   const x = 0.5 + (o.p[0] * deep) / size.W, y = 0.5 + ((o.p[1] - w.eye * 0.6) * deep) / V, up = half / V;
   state.hit = [...o.p]; U.hit.value.set(o.p[0], o.p[1], o.p[2] + 0.6);
   P.box.value.set(x, y + up, y - up, (1.32 * o.s * deep) / V);
@@ -263,8 +293,8 @@ const pointer = { x: 9, y: 9, seen: -99 }, TMP = new THREE.Vector3();
 function tick(now) {
   if (paused || document.hidden) return (running = false);
   const gap = now - last, dt = Math.min(0.05, gap / 1000) * (idle() ? 1 : pace); last = now;
-  state.t += dt; state.clock += still ? 0 : dt;
-  if (!still && now - pointer.seen > 4000) { const s = state.to === 'show', c = state.clock; U.mouse.value.lerp(TMP.set((s ? world('show').at.tower.p[0] : 0) + Math.sin(c * 0.45) * size.W * (s ? 0.08 : 0.38), Math.cos(c * 0.62) * V * 0.28, 0), 0.03); }
+  state.dt = dt; state.t += dt; state.clock += still ? 0 : dt;
+  if (!still && now - pointer.seen > 4000) { const c = state.clock; U.mouse.value.lerp(TMP.set(Math.sin(c * 0.45) * size.W * 0.38, Math.cos(c * 0.62) * V * 0.28, 0), 0.03); }
   else U.mouse.value.lerp(TMP.set(pointer.x, pointer.y, 0), 0.14);
   if (!idle() && state.t >= ALL[state.how].end) done();
   render();
@@ -294,12 +324,12 @@ document.addEventListener('click', (e) => {
 });
 $('#sound').addEventListener('click', (e) => { audio = audio ? (audio.close(), null) : new AudioContext(); e.currentTarget.setAttribute('aria-pressed', !!audio); });
 $('#slow').addEventListener('click', (e) => { pace = pace === 1 ? 0.3 : 1; e.currentTarget.setAttribute('aria-pressed', pace !== 1); });
-showPages(); resize(); U.mouse.value.set(9, 9, 0);
 await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})));
+showPages(); resize(); U.mouse.value.set(9, 9, 0);
 if (location.hash === '#still') paused = true;
 /** For checking one moment at a time: lab({how, from, to, times: [..]}) draws up to the last of them. */
-window.lab = { set(how, from, to) { paused = true; Object.assign(state, { from, to: from, clock: 3 }); prepare(how, to); }, at(t) { state.t = t; state.clock = 3 + t; if (t >= ALL[state.how].end) done(); render(); gl.getContext().finish(); }, STRIKES };
+window.lab = { set(how, from, to) { paused = true; Object.assign(state, { from, to: from, clock: 3 }); prepare(how, to); }, at(t) { state.dt = 1 / 60; state.t = t; state.clock = 3 + t; if (t >= ALL[state.how].end) done(); render(); gl.getContext().finish(); }, STRIKES };
 kick();
 // get the next looks ready while nothing is happening, so that a strike never waits
-const ready = () => { const n = ORDER.find((l) => !worlds[l]); if (!n || paused) return; if (idle()) { world(n); draw(n, B); gl.compile(worlds[n].scene, worlds[n].camera); } setTimeout(ready, 250); };
+const ready = () => { const n = ORDER.find((l) => !worlds[l] && !places[l]); if (!n || paused) return; if (idle() && PLACES[n]) placeOf(n); else if (idle()) { world(n); draw(n, B); gl.compile(worlds[n].scene, worlds[n].camera); } setTimeout(ready, 250); };
 setTimeout(ready, 400);

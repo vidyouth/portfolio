@@ -56,6 +56,47 @@ export const STRIKES = {
   c+=(1.-k.w)*(1.-k.w)*(hot*ray*3.*exp(-abs(r-k.y*.6)*2.2)+hot*n*1.3+vec3(1.5)*exp(-abs(e)*70.)+vec3(1.2,1.15,1.1)*exp(-r*5.)*(1.-k.w));}
  return c+drawBolt(u,L);}`,
   },
+  /* ---- too hot to hold its shape ---- */
+  melt: {
+    name: 'Melt', look: 'city', H: 0.5, end: 3.2, wake: 0.35,
+    dark: (T) => 0.7 * (1 - span(T, 0.9, 1.6)), k: (T) => [T, span(T, 0, 0.5), span(T, 0.35, 1.5), 1 - span(T, 1.3, 1.9)],
+    motion: (T) => ({ spin: smooth(span(T, 0.2, 1.9)) * TAU, tower: out(span(T, 0.35, 2.0), 3), letters: (i) => out(span(T, 0.5 + i * 0.05, 2.1 + i * 0.03)) }),
+    frag: `float sag(float x){float d=abs(x-at.x)*asp,n=vn(vec2(x*asp*5.+seed*9.,2.))*.7+vn(vec2(x*asp*13.+seed,5.))*.3;float go=max(0.,k.x-.12-d*.30-n*.34);return go*go*(1.15+n*1.1);}
+ vec3 scene(vec2 u){float L=boltLight(u);float s=sag(u.x),e=.004,slope=(sag(u.x+e)-sag(u.x-e))/(2.*e*asp);
+ float heat=k.y*k.w*exp(-abs(u.x-at.x)*asp*1.1);
+ vec2 p=u;p.y+=s;p.x+=(vn(vec2(u.x*22.,u.y*7.+k.x*3.))-.5)*.05*smoothstep(0.,.3,s)+(vn(vec2(u.x*60.,u.y*40.-clock*6.))-.5)*.006*heat;
+ float d=1.-p.y; // how far below the melting edge
+ float steep=inversesqrt(1.+slope*slope);d*=steep;
+ vec3 c;if(d>0.){float lens=exp(-d*26.);p.y=min(.999,p.y-lens*.05);c=night(pageA(clamp(p,0.,1.)),L);float wet=smoothstep(0.02,.35,s);
+  c=mix(c,c*(vec3(.6)+hot*1.4),heat*.55);
+  // a thick wet lip with a line of light along it
+  float n=d/.034;float lip=step(n,1.)*wet;float bulge=sqrt(max(0.,1.-(1.-n)*(1.-n)));vec2 g=normalize(vec2(-slope,1.)*(1.-n)+1e-4);float spec=pow(max(0.,dot(normalize(vec3(g*(1.-min(n,1.)),bulge+.15)),normalize(vec3(-.35,.75,.55)))),22.);
+  c=mix(c,c*(.45+.75*bulge),lip);c+=lip*spec*2.2;c+=wet*(hot*.8)*exp(-d*30.)*k.w*.7;
+  float streak=vn(vec2(u.x*asp*42.,p.y*1.5));c*=1.+wet*(streak-.5)*.5;}
+ else{c=pageB(u)*(1.-.45*exp(d*18.)*k.w);}
+ vec2 q=(u-at)*vec2(asp,1.);c+=(hot*vec3(1.3,.8,.6))*exp(-length(q)*(9.-5.*k.y))*k.y*(1.-k.z)*1.1;
+ return c+drawBolt(u,L);}`,
+  },
+  /* ---- the tear-away dress ---- */
+  tear: {
+    name: 'Tear away', look: 'posters', H: 0.55, end: 2.9, wake: 0.0, seam: true,
+    dark: (T) => 0.86 * (1 - span(T, 0.4, 0.75) * 0.75), k: (T) => [T, span(T, 0.03, 0.34), span(T, 0.36, 1.25), Math.max(0, T - 0.36)],
+    motion: (T) => ({ spin: smooth(span(T, 0.3, 1.7)) * TAU, tower: out(span(T, 0.4, 1.7), 3), letters: (i) => out(span(T, 0.4 + Math.abs(i - 3) * 0.06, 1.8)) }),
+    frag: `float cut(float y){return texture2D(seam,vec2(y,.5)).r;}
+ vec3 scene(vec2 u){float L=boltLight(u);
+ // it gives way at the top first, and the cloth lags behind the hand that pulls it
+ float go=max(0.,k.w-(1.-u.y)*.30),pull=k.y*.004+go*go*2.1;vec3 c=vec3(0.);float shade=1.,cover=0.;
+ for(int i=0;i<2;i++){float s=i==0?-1.:1.;float slack=pull*.10;vec2 p=u;p.x-=s*pull;p.y+=pull*.16;float d=s*(p.x-cut(clamp(p.y,0.,1.)));
+  float tight=smoothstep(0.,.25,go),fold=sin(d*34.+p.y*5.+seed)*.6+sin(d*71.-p.y*9.)*.4;p.x+=s*(fold*.0065*tight+d*tight*.25*min(1.,go*1.4));
+  float fibre=(fbm(vec2(p.y*60.,s*7.))-.5)*.012+(vn(vec2(p.y*900.,s*3.))-.5)*.0035;
+  float on=step(0.,d+fibre*tight);
+  if(on>0.&&p.x>-.02&&p.x<1.02&&p.y<1.02){vec3 A=night(pageA(clamp(p,0.,1.)),L);float lit=cos(d*34.+p.y*5.+seed);A*=1.+tight*(lit*.5-.12);A+=hot*tight*pow(max(0.,lit),8.)*.05;
+   float edge=1.-smoothstep(.0,.007+.006*tight,d+fibre);A=mix(A,vec3(.95,.92,.88)*(.25+.75*tight),edge*tight);c=A;cover=1.;}
+  else{float gap=-(d+fibre);shade*=1.-.75*exp(-max(gap,0.)*16.)*tight*step(p.y,1.);}}
+ if(cover<.5){float open=smoothstep(0.,.55,go);c=pageB(u)*mix(.35,1.,open)*shade;}
+ float x=abs(u.x-cut(u.y))*asp;float hold=k.y*exp(-k.w*16.);c+=hold*(vec3(2.4)*exp(-x*300.)+hot*exp(-x*26.)*.75)*(.8+.35*vn(vec2(u.y*30.,clock*24.)));
+ return c+drawBolt(u,L);}`,
+  },
   /* ---- the old page was glass all along ---- */
   shatter: {
     name: 'Shatter', look: 'glass', H: 0.5, end: 3.1, wake: 0.42, shards: true,
@@ -82,50 +123,9 @@ export const STRIKES = {
  #include <colorspace_fragment>
  }`,
   },
-  /* ---- the tear-away dress ---- */
-  tear: {
-    name: 'Tear away', look: 'show', H: 0.55, end: 2.9, wake: 0.0, seam: true,
-    dark: (T) => 0.86 * (1 - span(T, 0.4, 0.75) * 0.75), k: (T) => [T, span(T, 0.03, 0.34), span(T, 0.36, 1.25), Math.max(0, T - 0.36)],
-    motion: (T) => ({ spin: smooth(span(T, 0.3, 1.7)) * TAU, tower: out(span(T, 0.4, 1.7), 3), letters: (i) => out(span(T, 0.4 + Math.abs(i - 3) * 0.06, 1.8)) }),
-    frag: `float cut(float y){return texture2D(seam,vec2(y,.5)).r;}
- vec3 scene(vec2 u){float L=boltLight(u);
- // it gives way at the top first, and the cloth lags behind the hand that pulls it
- float go=max(0.,k.w-(1.-u.y)*.30),pull=k.y*.004+go*go*2.1;vec3 c=vec3(0.);float shade=1.,cover=0.;
- for(int i=0;i<2;i++){float s=i==0?-1.:1.;float slack=pull*.10;vec2 p=u;p.x-=s*pull;p.y+=pull*.16;float d=s*(p.x-cut(clamp(p.y,0.,1.)));
-  float tight=smoothstep(0.,.25,go),fold=sin(d*34.+p.y*5.+seed)*.6+sin(d*71.-p.y*9.)*.4;p.x+=s*(fold*.0065*tight+d*tight*.25*min(1.,go*1.4));
-  float fibre=(fbm(vec2(p.y*60.,s*7.))-.5)*.012+(vn(vec2(p.y*900.,s*3.))-.5)*.0035;
-  float on=step(0.,d+fibre*tight);
-  if(on>0.&&p.x>-.02&&p.x<1.02&&p.y<1.02){vec3 A=night(pageA(clamp(p,0.,1.)),L);float lit=cos(d*34.+p.y*5.+seed);A*=1.+tight*(lit*.5-.12);A+=hot*tight*pow(max(0.,lit),8.)*.05;
-   float edge=1.-smoothstep(.0,.007+.006*tight,d+fibre);A=mix(A,vec3(.95,.92,.88)*(.25+.75*tight),edge*tight);c=A;cover=1.;}
-  else{float gap=-(d+fibre);shade*=1.-.75*exp(-max(gap,0.)*16.)*tight*step(p.y,1.);}}
- if(cover<.5){float open=smoothstep(0.,.55,go);c=pageB(u)*mix(.35,1.,open)*shade;}
- float x=abs(u.x-cut(u.y))*asp;float hold=k.y*exp(-k.w*16.);c+=hold*(vec3(2.4)*exp(-x*300.)+hot*exp(-x*26.)*.75)*(.8+.35*vn(vec2(u.y*30.,clock*24.)));
- return c+drawBolt(u,L);}`,
-  },
-  /* ---- too hot to hold its shape ---- */
-  melt: {
-    name: 'Melt', look: 'mercury', H: 0.5, end: 3.2, wake: 0.35,
-    dark: (T) => 0.7 * (1 - span(T, 0.9, 1.6)), k: (T) => [T, span(T, 0, 0.5), span(T, 0.35, 1.5), 1 - span(T, 1.3, 1.9)],
-    motion: (T) => ({ spin: smooth(span(T, 0.2, 1.9)) * TAU, tower: out(span(T, 0.35, 2.0), 3), letters: (i) => out(span(T, 0.5 + i * 0.05, 2.1 + i * 0.03)) }),
-    frag: `float sag(float x){float d=abs(x-at.x)*asp,n=vn(vec2(x*asp*5.+seed*9.,2.))*.7+vn(vec2(x*asp*13.+seed,5.))*.3;float go=max(0.,k.x-.12-d*.30-n*.34);return go*go*(1.15+n*1.1);}
- vec3 scene(vec2 u){float L=boltLight(u);float s=sag(u.x),e=.004,slope=(sag(u.x+e)-sag(u.x-e))/(2.*e*asp);
- float heat=k.y*k.w*exp(-abs(u.x-at.x)*asp*1.1);
- vec2 p=u;p.y+=s;p.x+=(vn(vec2(u.x*22.,u.y*7.+k.x*3.))-.5)*.05*smoothstep(0.,.3,s)+(vn(vec2(u.x*60.,u.y*40.-clock*6.))-.5)*.006*heat;
- float d=1.-p.y; // how far below the melting edge
- float steep=inversesqrt(1.+slope*slope);d*=steep;
- vec3 c;if(d>0.){float lens=exp(-d*26.);p.y=min(.999,p.y-lens*.05);c=night(pageA(clamp(p,0.,1.)),L);float wet=smoothstep(0.02,.35,s);
-  c=mix(c,c*(vec3(.6)+hot*1.4),heat*.55);
-  // a thick wet lip with a line of light along it
-  float n=d/.034;float lip=step(n,1.)*wet;float bulge=sqrt(max(0.,1.-(1.-n)*(1.-n)));vec2 g=normalize(vec2(-slope,1.)*(1.-n)+1e-4);float spec=pow(max(0.,dot(normalize(vec3(g*(1.-min(n,1.)),bulge+.15)),normalize(vec3(-.35,.75,.55)))),22.);
-  c=mix(c,c*(.45+.75*bulge),lip);c+=lip*spec*2.2;c+=wet*(hot*.8)*exp(-d*30.)*k.w*.7;
-  float streak=vn(vec2(u.x*asp*42.,p.y*1.5));c*=1.+wet*(streak-.5)*.5;}
- else{c=pageB(u)*(1.-.45*exp(d*18.)*k.w);}
- vec2 q=(u-at)*vec2(asp,1.);c+=(hot*vec3(1.3,.8,.6))*exp(-length(q)*(9.-5.*k.y))*k.y*(1.-k.z)*1.1;
- return c+drawBolt(u,L);}`,
-  },
   /* ---- house lights down, a shape in the dark, one spotlight ---- */
   lights: {
-    name: 'Lights out', look: 'eclipse', H: 1.05, end: 4.0, wake: 0.75, mask: true, unlit: true,
+    name: 'Lights out', look: 'orbit', H: 1.05, end: 4.0, wake: 0.75, mask: true, unlit: true,
     dark: (T) => 1, k: (T, t) => [t, T < 0 ? 0 : Math.exp(-T * 4.2) * span(T, 0, 0.03), T < 0.75 ? 0 : 0.86 + 0.14 * span(T, 0.8, 0.95), smooth(span(T, 1.5, 2.4))],
     motion: (T) => ({ spin: (1 - out(span(T, 0.6, 2.8), 3)) * -TAU * 0.5, tower: 1, letters: () => 1 }),
     frag: `vec3 scene(vec2 u){vec2 m=texture2D(mask,u).rg;float body=max(m.r,m.g);vec3 c=vec3(0.);

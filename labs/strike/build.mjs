@@ -7,6 +7,8 @@ const here = import.meta.dirname, struck = join(here, '../struck'), npm = join(h
 const FONTS = {
   H400: join(struck, 'data/heros-regular.woff2'), H700: join(struck, 'data/heros-bold.woff2'),
   UNBOUNDED: `${npm}/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2`,
+  ANTON: `${npm}/@fontsource/anton/files/anton-latin-400-normal.woff2`,
+  ANYBODY: `${npm}/@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2`,
   ABRIL: `${npm}/@fontsource/abril-fatface/files/abril-fatface-latin-400-normal.woff2`,
   MICHROMA: `${npm}/@fontsource/michroma/files/michroma-latin-400-normal.woff2`,
   CINZEL: `${npm}/@fontsource/cinzel/files/cinzel-latin-400-normal.woff2`,
@@ -19,6 +21,6 @@ const FONTS = {
   BODONI: `${npm}/@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-wght-italic.woff2`,
 };
 const r = await build({ entryPoints: [join(here, 'main.js')], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false, loader: { '.bin': 'binary', '.webp': 'dataurl' } });
-const css = Object.entries(FONTS).reduce((s, [k, f]) => s.replace(`url(${k})`, `url(data:font/woff2;base64,${readFileSync(f).toString('base64')})`), readFileSync(join(struck, 'style.css'), 'utf8'));
+const css = Object.entries(FONTS).reduce((s, [k, f]) => s.replace(`url(${k})`, `url(data:font/woff2;base64,${readFileSync(f).toString('base64')})`), readFileSync(join(struck, 'style.css'), 'utf8') + readFileSync(join(here, 'style.css'), 'utf8'));
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, page({ js: r.outputFiles[0].text, css }));
