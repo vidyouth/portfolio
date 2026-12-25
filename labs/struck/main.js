@@ -8,6 +8,7 @@ import calm from './looks/calm';
 import glass from './looks/glass';
 import show from './looks/show';
 import mercury from './looks/mercury';
+import quick from './looks/quick';
 import dust from './looks/dust';
 import storm from './looks/storm';
 import tesla from './looks/tesla';
@@ -18,7 +19,7 @@ import prism from './looks/prism';
 import diamond from './looks/diamond';
 import eclipse from './looks/eclipse';
 
-const MAKE = { calm, eclipse, tesla, show, glass, mercury, dust, storm, hole, orbit, aurora, prism, diamond }, LOOKS = Object.keys(MAKE).slice(1);
+const MAKE = { calm, eclipse, tesla, show, glass, mercury, quick, dust, storm, hole, orbit, aurora, prism, diamond }, LOOKS = Object.keys(MAKE).slice(1);
 const V = 6.3, HIT = 0.42, OPEN = 0.95, MOVE = 1.9; // screen height in units; when it lands; how long it spreads; how long things move
 const $ = (s) => document.querySelector(s), canvas = $('#stage'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x) => Math.min(1, Math.max(0, x)), ease = (x) => 1 - (1 - clamp(x)) ** 4, mix = (a, b, k) => a + (b - a) * k;
@@ -199,7 +200,7 @@ function words(r) {
 }
 
 /* ---- each frame ---- */
-const HOT = { calm: '#ffe2b0', glass: '#ffb14a', show: '#9db8ff', mercury: '#d8c4ff', dust: '#7ea6ff', storm: '#a9c8ff', tesla: '#4a66ff', eclipse: '#ff8a3a', hole: '#ffe6c4', orbit: '#6fb4ff', aurora: '#4dffb0', prism: '#ffffff', diamond: '#e6ecff' };
+const HOT = { calm: '#ffe2b0', glass: '#ffb14a', show: '#9db8ff', mercury: '#d8c4ff', quick: '#d8c4ff', dust: '#7ea6ff', storm: '#a9c8ff', tesla: '#4a66ff', eclipse: '#ff8a3a', hole: '#ffe6c4', orbit: '#6fb4ff', aurora: '#4dffb0', prism: '#ffffff', diamond: '#e6ecff' };
 let landed = true;
 function render() {
   const { t, from, to } = state, busy = t < HIT + MOVE + 0.6 && from !== to, age = busy ? t - HIT : t - HIT + 0.001;
