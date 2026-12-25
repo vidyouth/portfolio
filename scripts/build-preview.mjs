@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 const out = process.argv[2];
 if (!out) throw new Error('Usage: node scripts/build-preview.mjs <output.html>');
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-const main = (html) => html.match(/<main id="main">([\s\S]*)<\/main>/)[1].replace(/<script(?![^>]*application\/json)[\s\S]*?<\/script>/g, '');
+const main = (html) => html.match(/<main id="main"[^>]*>([\s\S]*)<\/main>/)[1].replace(/<script(?![^>]*application\/json)[\s\S]*?<\/script>/g, '');
 const home = read('dist/index.html');
 const slugs = readdirSync(new URL('../dist/projects/', import.meta.url));
 const font = (pkg, file) => `data:font/woff2;base64,${readFileSync(new URL(`../node_modules/@fontsource-variable/${pkg}/files/${file}`, import.meta.url)).toString('base64')}`;
@@ -25,6 +25,7 @@ const go = (slug, anchor) => {
     if (!at) back = scrollY;
     at = slug;
     main.replaceChildren(pages[slug].content.cloneNode(true));
+    main.style.cssText = pages[slug].dataset.style;
     document.body.className = slug ? 'project' : 'home';
     mount(main);
     scrollTo({ top: slug || anchor ? 0 : back, behavior: 'instant' });
@@ -45,8 +46,9 @@ document.addEventListener('submit', (e) => { e.preventDefault(); e.stopImmediate
 show('');
 `;
 const js = (await build({ stdin: { contents: router, resolveDir: new URL('..', import.meta.url).pathname, loader: 'js' }, bundle: true, minify: true, write: false, format: 'iife', loader: { '.json': 'json' } })).outputFiles[0].text;
-const pages = [['', main(home)], ...slugs.map((s) => [s, main(read(`dist/projects/${s}/index.html`))])];
+const style = (html) => html.match(/<main id="main"(?: style="([^"]*)")?/)[1] ?? '';
+const pages = ['', ...slugs].map((s) => { const html = s ? read(`dist/projects/${s}/index.html`) : home; return [s, main(html), style(html)]; });
 // The nav points at sections of the homepage, from anywhere.
 const bar = home.match(/<header class="bar">[\s\S]*?<\/header>/)[0].replaceAll('href="#', 'href="/#');
 const foot = home.match(/<footer[\s\S]*?<\/footer>/)[0];
-writeFileSync(out, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Vidyuth means lightning</title><meta name="claude:search" content="Private preview of a maximalist lightning portfolio for vidyuth: eight projects drawn as eight kinds of electricity."><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body class="home">${bar}<main id="main"></main>${foot}${pages.map(([s, h]) => `<template id="page-${s}">${h}</template>`).join('')}<script>window.stormPreview=true</script><script>${js.replaceAll('</script', '<\\/script')}</script></body></html>`);
+writeFileSync(out, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Vidyuth means lightning</title><meta name="claude:search" content="Private preview of a maximalist lightning portfolio for vidyuth: eight projects drawn as eight kinds of electricity."><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body class="home">${bar}<main id="main"></main>${foot}${pages.map(([s, h, css]) => `<template id="page-${s}" data-style="${css}">${h}</template>`).join('')}<script>window.stormPreview=true</script><script>${js.replaceAll('</script', '<\\/script')}</script></body></html>`);

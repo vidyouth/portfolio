@@ -4,14 +4,14 @@ import '@fontsource-variable/familjen-grotesk/index.css';
 import '../styles/storm.css';
 import Base from './Base.astro';
 import { person } from '../data/resume';
-interface Props { title: string; description: string; home?: boolean }
-const { title, description, home = false } = Astro.props;
+interface Props { title: string; description: string; home?: boolean; hue?: string }
+const { title, description, home = false, hue } = Astro.props;
 const at = home ? '' : '/';
 ---
 <Base title={title} description={description} bodyClass={home ? 'home' : 'project'}>
   <a class="skip" href="#main">Skip to content</a>
   <header class="bar"><a href={home ? '#top' : '/'}>{person.name}</a><nav aria-label="Main"><a href={`${at}#projects`}>Projects</a><a href={`${at}#experience`}>Experience</a><a href={`${at}#contact`}>Contact</a></nav></header>
-  <main id="main"><slot /></main>
+  <main id="main" style={hue && `--hue:${hue}`}><slot /></main>
   <footer class="foot"><span>{person.name}</span><span><a href={person.links.github}>GitHub</a><a href={person.links.linkedin}>LinkedIn</a></span></footer>
   <script>
     import '../storm/main.ts';

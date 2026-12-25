@@ -2,7 +2,7 @@
 import type { GetStaticPaths } from 'astro';
 import Storm from '../../layouts/Storm.astro';
 import Poster from '../../storm/Poster.astro';
-import { POSTERS } from '../../storm/projects';
+import { POSTERS, hue } from '../../storm/projects';
 import { loadSite, type SiteProject } from '../../lib/site';
 export const getStaticPaths = (async () => {
   const { projects } = await loadSite();
@@ -12,14 +12,14 @@ interface Props { p: SiteProject; next: SiteProject }
 const { p, next } = Astro.props;
 const data = JSON.stringify({ slug: p.slug, nodes: p.nodes, edges: p.edges, groups: p.groups, flows: p.flows, size: p.size }).replaceAll('<', '\\u003c');
 ---
-<Storm title={p.title} description={p.tagline}>
+<Storm title={p.title} description={p.tagline} hue={hue(p.slug)}>
   <Poster p={p} tag="h1" link={false} />
-  <section class="brief">
+  <section class:list={['brief', { pure: hue(p.slug) === '#ffffff' }]}>
     <div><h2>The problem</h2>{p.problem.map((x) => <p>{x}</p>)}</div>
     <div><h2>What it does</h2>{p.overview.map((x) => <p>{x}</p>)}</div>
     <dl><dt>When</dt><dd>{p.when}</dd><dt>Team</dt><dd>{p.team}</dd><dt>Result</dt><dd>{p.headline}</dd><dt>Code</dt><dd>{p.links.repositories.map((u, i) => <a href={u}>GitHub{i ? ` ${i + 1}` : ''}</a>)}</dd></dl>
   </section>
-  <section class="how" id="how">
+  <section class:list={['how', { hot: hue(p.slug) === '#ff2e93', sun: hue(p.slug) === '#ffe600' }]} id="how">
     <h2>How it works</h2>
     <p>{p.tagline}</p>
     <div id="live"><noscript><img src={`/data/projects/${p.slug}/architecture.svg`} alt={`Architecture diagram of ${POSTERS[p.slug]!.name}`} /></noscript></div>

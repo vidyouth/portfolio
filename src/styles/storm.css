@@ -194,28 +194,33 @@ button { cursor: pointer; }
 .brief { display: grid; grid-template-columns: 1.1fr 1.1fr 0.9fr; background: var(--wht); }
 .brief > * { padding: var(--pad); }
 .brief > div { display: grid; gap: 16px; align-content: start; }
-.brief > div:nth-child(2) { background: var(--yel); margin-left: -26px; padding-left: calc(var(--pad) + 26px); clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%, 22px 58%, 4px 58%); }
+.brief > div:nth-child(2) { background: var(--hue, var(--yel)); margin-left: -26px; padding-left: calc(var(--pad) + 26px); clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%, 22px 58%, 4px 58%); }
 .brief > div p:first-of-type { font-size: 1.18em; line-height: 1.34; }
 .brief p { max-width: 58ch; }
+.brief.pure > div:nth-child(2) { background: var(--yel); }
 .brief dl { background: var(--ink); color: var(--wht); display: grid; align-content: start; }
 .brief dt { font-weight: 700; color: var(--yel); }
 .brief dd { margin-bottom: 18px; }
 .brief dd a { display: inline-block; padding: 10px 16px 10px 0; font-weight: 700; }
-.how { background: var(--lil); padding: var(--pad); display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; scroll-margin-top: 48px; }
+.how { background: var(--hue, var(--lil)); padding: var(--pad); display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; scroll-margin-top: 48px; }
 .how > p { max-width: 68ch; }
 .how img { width: 100%; }
 .flows { margin-bottom: 26px; }
 .how .keys { --key: var(--yel); }
-.how .keys button { background: var(--lil); }
-.how .keys button:hover, .how .keys button[aria-pressed='true'] { background: var(--yel); border-color: var(--ink); }
+.how.sun .keys { --key: var(--mag); }
+.how .keys button { background: var(--hue, var(--lil)); }
+.how .keys button:hover, .how .keys button[aria-pressed='true'] { background: var(--key); border-color: var(--ink); }
 .board { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 26vw, 400px); gap: 34px; align-items: start; }
 .map { position: relative; display: grid; gap: 58px; }
 .map canvas { position: absolute; inset: 0; pointer-events: none; }
 .line { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 26px clamp(18px, 3vw, 48px); }
-.node { position: relative; z-index: 1; flex: 0 1 270px; min-height: 74px; font-size: 1.08em; padding: 12px 16px; border: 3px solid var(--ink); background: var(--wht); text-align: left; line-height: 1.15; }
+.node { position: relative; z-index: 1; flex: 1 1 215px; max-width: 330px; min-height: 92px; padding: 16px 20px; border: 4px solid var(--ink); background: var(--wht); text-align: left; line-height: 1.15; }
+.node b { display: block; font: 800 clamp(21px, 1.75vw, 30px)/1.02 var(--big); font-stretch: 80%; overflow-wrap: anywhere; }
 .node span { display: block; font-size: 0.86em; margin-top: 4px; }
 .node.input { background: var(--ink); color: var(--yel); }
 .node.model { background: var(--yel); }
+.how.sun .node.model, .how.sun .node.decision { background: var(--lil); }
+.how.hot .node.output { background: var(--lil); }
 .node.store { background: var(--ink); color: var(--wht); }
 .node.output { background: var(--mag); }
 .node.decision { background: var(--yel); clip-path: none; border-style: double; border-width: 7px; }
@@ -227,18 +232,20 @@ button { cursor: pointer; }
 .panel dd { font: 900 34px/1 var(--big); font-stretch: 70%; color: var(--mag); }
 .panel li { padding-left: 14px; border-left: 4px solid var(--lil); }
 .small { font-size: 0.9em; }
-.results { background: var(--yel); padding: var(--pad); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.results { background: var(--ink); color: var(--wht); padding: var(--pad); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .results h2 { max-width: 24ch; text-wrap: balance; }
 .bars { display: grid; gap: 8px; }
-.bars > div { position: relative; min-height: clamp(54px, 8svh, 84px); display: grid; align-items: center; box-shadow: inset 0 0 0 3px var(--ink); }
-.bars i { position: absolute; inset: 0 auto 0 0; background: var(--lil); border: 3px solid var(--ink); }
-.bars .hot i { background: var(--mag); }
+.bars > div { position: relative; min-height: clamp(54px, 8svh, 84px); display: grid; align-items: center; box-shadow: inset 0 0 0 3px var(--wht); }
+.bars i { position: absolute; inset: 0 auto 0 0; background: #4a4658; }
+.bars .hot i { background: var(--hue, var(--mag)); }
+.bars .hot span { padding: 2px 8px; margin-left: -8px; background: var(--ink); }
+.results h2 { color: var(--hue, var(--yel)); }
+.results .keys { --key: var(--hue, var(--mag)); }
 .bars p { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 4px 18px; font-weight: 700; }
-.bars b { font: 900 clamp(28px, 3.6vw, 56px)/1 var(--big); font-stretch: 72%; }
+.bars b { background: var(--ink); padding: 0 8px; margin-right: -8px; font: 900 clamp(28px, 3.6vw, 56px)/1 var(--big); font-stretch: 72%; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 0 calc(var(--pad) * -1); }
-.facts div { padding: 24px var(--pad); background: var(--ink); color: var(--wht); }
-.facts div:nth-child(3n + 2) { background: var(--lil); color: var(--ink); }
-.facts div:nth-child(3n) { background: var(--mag); color: var(--ink); }
+.facts div { padding: 24px var(--pad); background: var(--hue, var(--yel)); color: var(--ink); }
+.facts div:nth-child(even) { background: var(--wht); }
 .facts b { display: block; font: 900 clamp(48px, 6.4vw, 104px)/0.9 var(--big); font-stretch: 66%; letter-spacing: -0.03em; }
 .next { display: block; background: var(--ink); color: var(--wht); text-decoration: none; }
 .next small { display: block; padding: 22px var(--pad); font-size: 1em; font-weight: 700; }
@@ -290,7 +297,8 @@ button { cursor: pointer; }
   .line { gap: 14px; }
   .tiles > * { padding: calc(2px + var(--n) * 2px) calc(9px + var(--n) * 2px); min-height: 44px; font-size: calc(14px + min(var(--n), 6) * 2.2px); }
   .big { min-height: 380px; }
-  .node { flex: 1 1 132px; padding: 10px 12px; }
+  .node { flex: 1 1 132px; max-width: none; min-height: 74px; padding: 10px 12px; }
+  .node b { font-size: 18px; }
   .panel { position: static; }
 }
 /* Changing page is a strike: the new one is cut in along a bolt */

@@ -17,7 +17,7 @@ Everything stops off screen and holds still under reduced motion.
 **Code.** `src/storm/field.ts` lays out the letter walls (`scripts/build-glyphs.py` makes `glyphs.json`), `bolt.ts` draws
 lightning, `scenes/` holds the eight posters, `Poster.astro` and `projects.ts` their text, `circuit.ts` the architecture.
 
-**Status.** Complete, three review rounds done. Preview: `node scripts/build-preview.mjs out.html` after `astro build`.
+**Status.** Complete, four review rounds done. Preview: `node scripts/build-preview.mjs out.html` after `astro build`.
 
 **Movement.** Posters stack: each holds for a moment while the next slides over it behind a torn edge (`Jag.astro`, `.slot`).
 Lightning follows the pointer down the project list. Opening a project sweeps a yellow bolt across the screen (view

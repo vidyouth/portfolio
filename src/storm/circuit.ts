@@ -17,6 +17,8 @@ export function mountCircuit(root: HTMLElement, p: Data, still: boolean) {
   const panel = root.querySelector<HTMLElement>('.panel')!;
   const el = Object.fromEntries([...root.querySelectorAll<HTMLElement>('.node')].map((n) => [n.dataset.id!, n]));
   const stage = new Stage(canvas);
+  // Magenta marks the open component, except on a magenta page.
+  const mark = root.closest('.hot') ? C.wht : C.mag;
   let lines: { e: Edge; a: Pt; b: Pt; mid: Pt[] }[] = [];
   let route: string[] = [];
   let head = 0;
@@ -75,8 +77,8 @@ export function mountCircuit(root: HTMLElement, p: Data, still: boolean) {
         const on = i >= 0 && head > i;
         const near = !route.length && (l.e.from === open || l.e.to === open);
         ctx.setLineDash(l.e.style === 'dashed' && !on ? [9, 8] : []);
-        ctx.strokeStyle = near ? C.mag : C.ink;
-        ctx.lineWidth = near ? 6 : 3;
+        ctx.strokeStyle = near ? mark : C.ink;
+        ctx.lineWidth = near ? 9 : 4;
         ctx.beginPath();
         ctx.moveTo(...l.a);
         ctx.lineTo(...l.b);
@@ -85,8 +87,8 @@ export function mountCircuit(root: HTMLElement, p: Data, still: boolean) {
         ctx.setLineDash([]);
         ctx.beginPath();
         ctx.moveTo(...l.b);
-        ctx.lineTo(l.b[0] - Math.cos(an - 0.45) * 15, l.b[1] - Math.sin(an - 0.45) * 15);
-        ctx.lineTo(l.b[0] - Math.cos(an + 0.45) * 15, l.b[1] - Math.sin(an + 0.45) * 15);
+        ctx.lineTo(l.b[0] - Math.cos(an - 0.45) * 20, l.b[1] - Math.sin(an - 0.45) * 20);
+        ctx.lineTo(l.b[0] - Math.cos(an + 0.45) * 20, l.b[1] - Math.sin(an + 0.45) * 20);
         ctx.fillStyle = ctx.strokeStyle;
         ctx.fill();
         if (on) {

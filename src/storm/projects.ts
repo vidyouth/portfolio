@@ -80,6 +80,9 @@ export const POSTERS: Record<string, Poster> = {
   },
 };
 
+/** The colour that leads on a project's own page. */
+export const hue = (slug: string) => { const { bg, card } = POSTERS[slug]!; return bg === K || bg === W ? card : bg; };
+
 const CODE = [
   ['', 'int save_name(const char *src) {'],
   ['', '  char buf[16];'],
