@@ -17,6 +17,7 @@ export const OUTFITS: Outfit[] = [
   { id: 'stardust', name: 'Stardust', live: false, sky: 'stars' },
   { id: 'city', name: 'City', live: false, world: true },
   { id: 'posters', name: 'Posters', live: false, world: true },
-  // the fifth goes here
+  { id: 'comic', name: 'Comic', live: false, world: true },
   { id: 'orbit', name: 'Orbit', live: false, sky: 'planet' },
+  { id: 'pinball', name: 'Pinball', live: false, world: true },
 ];

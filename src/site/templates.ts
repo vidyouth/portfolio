@@ -78,7 +78,8 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
   <div class="cover pad">
     <h1>I build intelligent things. <span>I care about how they’re designed.</span></h1>
     <p>${esc(person.title)}. I build AI that checks its own work, from research to full products.</p>
-    <p class="tip">Drag the wall. Pick a poster to read it.</p>
+    <p class="tip posters">Drag the wall. Pick a poster to read it.</p>
+    <p class="tip pinball">Click or tap left and right to flip. <b class="score" aria-hidden="true"></b></p>
     <p class="cv"><b>Resume</b>${me.resumes.map((r) => `<a href="${esc(r.href)}" ${external}>${esc(r.label)}</a>`).join('')}</p>
     <div class="calls"><button class="call" type="button" data-strike><b class="day">Strike it</b><b class="night">Strike again</b></button><button class="call clear" type="button" data-clear><b>Clear the sky</b></button></div>
     <div class="row"><button class="btn" data-go="tour">See the projects</button><button class="btn line" data-go="resume">Resume</button></div>

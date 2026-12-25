@@ -209,7 +209,7 @@ async function build() {
   const word = $('.mast').textContent.toUpperCase();
   closet = wardrobe(gl, bodies, VIEW, word);
   const projects = P.map((p) => ({ slug: p.slug, name: BRIEF[p.slug] ?? short(p), figure: art(p.slug).figure[0], kind: p.category, when: p.when }));
-  places = worlds({ projects, meshes: bodies.map((o) => o.mesh), word, calm, area: $('#open'), choose }, berth);
+  places = worlds({ projects, meshes: bodies.map((o) => o.mesh), word, calm, area: $('#open'), bar: $('#bar'), choose }, berth);
 }
 /** A poster on the wall was picked: `n` counts the projects from 1. The others strike. */
 function choose(n) {
@@ -729,6 +729,29 @@ for (const el of [$('#tower'), $('#used')]) {
       el.classList.remove('drag');
     });
 }
+/** In a world, the picture of a project is a link, and its model turns when you drag it. */
+let hold = null;
+$('#tour').addEventListener('pointerdown', (ev) => {
+  hold = !ev.button && places?.on?.drag && ev.target.closest('h2 a') ? { x: ev.clientX, id: ev.pointerId, moved: 0 } : null;
+});
+addEventListener('pointermove', (ev) => {
+  if (hold?.id !== ev.pointerId || !places.on?.drag) return;
+  const by = ev.clientX - hold.x;
+  hold.x = ev.clientX;
+  hold.moved += Math.abs(by);
+  if (hold.moved > 6) places.on.drag(by);
+});
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => hold && (hold.id = null));
+$('#tour').addEventListener('dragstart', (ev) => places?.on && ev.preventDefault());
+$('#tour').addEventListener(
+  'click',
+  (ev) => {
+    if (!ev.detail || !(hold?.moved > 6)) return;
+    ev.preventDefault(); // you were turning the model
+    ev.stopPropagation();
+  },
+  true,
+);
 addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && !page.hidden) visit('/');
 });
@@ -881,7 +904,7 @@ $('#open').addEventListener('pointerdown', (ev) => (down = ev.clientX));
 $('#open').addEventListener('click', (ev) => {
   const call = ev.target.closest('[data-strike], [data-clear]');
   if (call) return strike(null, call.matches('[data-clear]') ? '' : undefined);
-  if (outfit()?.id === 'posters' && places?.on) return; // there you pick a poster
+  if (places?.on?.hands) return; // there you pick a poster, or flip the ball
   if (ev.detail && Math.abs(ev.clientX - down) > 6) return; // you were turning the building
   if (ev.target.closest('a, button')) return;
   const b = $('#sky').getBoundingClientRect();

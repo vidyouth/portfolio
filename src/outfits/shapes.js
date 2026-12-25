@@ -1,5 +1,6 @@
 // The project models and the letters of the name, as plain shapes that an outfit can dress.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import font from './letters.json';
 
 const TINTS = ['terracotta', 'paper', 'ink', 'stone', 'sand'];
@@ -75,4 +76,35 @@ export function twoRows(shapes, W, height, gap = 0.95) {
     b = shapes.slice(3),
     s = Math.min(height, (W * 0.95) / (b.reduce((n, g) => n + g.w, 0) * gap));
   return [...row(a, 99, s, gap).map(([x]) => [x, s * 0.53, s]), ...row(b, 99, s, gap).map(([x]) => [x, -s * 0.53, s])];
+}
+
+/** All the models as the floors of one building, y up, standing on y = 0. `flat` is how tall a floor is beside a whole model. */
+export function tower(meshes, flat = 0.44) {
+  let y = 0;
+  const floors = meshes.toReversed().map((mesh) => {
+    const g = standing(mesh),
+      n = g.attributes.normal,
+      v = new THREE.Vector3();
+    g.scale(1, flat, 1);
+    for (let i = 0; i < n.count; i++) {
+      v.fromBufferAttribute(n, i).normalize();
+      n.setXYZ(i, v.x, v.y, v.z);
+    }
+    g.translate(0, y, 0);
+    y += g.height * flat + 0.02;
+    return g;
+  });
+  return Object.assign(mergeGeometries(floors), { height: y });
+}
+/** The outline of a capital, one unit tall and standing on y = 0. `letter` is one of outlines.json. */
+export function capital({ r, w }) {
+  const { area } = THREE.ShapeUtils,
+    rings = r
+      .map((a) => Array.from({ length: a.length / 2 }, (_, i) => new THREE.Vector2(a[i * 2] * w, 1 - a[i * 2 + 1])))
+      .sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)));
+  // a ring drawn the same way round as the biggest is another solid part, like the leg of the R; the others are holes
+  const solid = (ring) => area(ring) > 0 === area(rings[0]) > 0,
+    shape = rings.filter(solid).map((ring) => new THREE.Shape(ring));
+  shape[0].holes = rings.filter((ring) => !solid(ring)).map((ring) => new THREE.Path(ring));
+  return { shape, rings, w };
 }

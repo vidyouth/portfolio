@@ -391,12 +391,9 @@ test('every strike brings the next outfit, and the last one a clear sky', async 
   await expect(html).toHaveAttribute('data-theme', 'stardust');
 });
 
-test('City and Posters take the place of the cover, and their projects are still links', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'drawn by the processor here, so once is enough');
-  test.setTimeout(90_000);
-  await page.setViewportSize({ width: 900, height: 600 });
-  await page.addInitScript(() => {
-    // pretend that there is a graphics card, so that the 3D runs
+/** Pretends that there is a graphics card, so that the 3D runs, and starts in an outfit. */
+async function wearing(page: Page, theme: string) {
+  await page.addInitScript((id) => {
     const original = WebGL2RenderingContext.prototype.getParameter;
     WebGL2RenderingContext.prototype.getParameter = function (name: number) {
       return name === 0x9246 || name === 0x1f01 ? 'Test GPU' : original.call(this, name);
@@ -406,8 +403,14 @@ test('City and Posters take the place of the cover, and their projects are still
       if (options) delete options.failIfMajorPerformanceCaveat;
       return context.call(this, type, options);
     } as typeof context;
-    if (!localStorage.getItem('theme')) localStorage.setItem('theme', 'city');
-  });
+    if (!localStorage.getItem('theme')) localStorage.setItem('theme', id);
+  }, theme);
+}
+test('City and Posters take the place of the cover, and their projects are still links', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'drawn by the processor here, so once is enough');
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await wearing(page, 'city');
   const found = problems(page);
   await page.goto('/');
   const html = page.locator('html');
@@ -426,5 +429,45 @@ test('City and Posters take the place of the cover, and their projects are still
   await page.locator('#tour .step h2 a').nth(6).evaluate((a: HTMLElement) => a.click());
   await expect(page).toHaveURL(/projects\/quill/);
   await expect(page.locator('canvas.world:visible')).toHaveCount(0, { timeout: 20_000 });
+  expect(found).toEqual([]);
+});
+
+test('Comic and Pinball: the project is in front of you, and the flippers move', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'drawn by the processor here, so once is enough');
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await wearing(page, 'comic');
+  const found = problems(page);
+  await page.goto('/');
+  const html = page.locator('html'),
+    step = page.locator('.step').nth(1);
+  await expect(html).toHaveAttribute('data-world', 'comic', { timeout: 20_000 });
+  await step.evaluate((e) => e.scrollIntoView());
+  await expect(step.locator('.what')).toHaveCSS('opacity', '1', { timeout: 20_000 });
+  // dragging the picture turns the model, a click opens the project
+  const box = (await step.locator('h2 a').boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 90, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page).not.toHaveURL(/projects/);
+  await page.mouse.click(x, y);
+  await expect(page).toHaveURL(/projects\/rectifyclip/);
+
+  await page.evaluate(() => localStorage.setItem('theme', 'pinball'));
+  await page.goto('/');
+  await expect(html).toHaveAttribute('data-world', 'pinball', { timeout: 20_000 });
+  // a click on the table flips and doesn't strike; the score counts from your first flip
+  await expect
+    .poll(
+      async () => {
+        await page.mouse.click(300, 250);
+        return page.locator('.score').textContent();
+      },
+      { timeout: 30_000 },
+    )
+    .toMatch(/^Score /);
+  await expect(html).toHaveAttribute('data-theme', 'pinball');
   expect(found).toEqual([]);
 });

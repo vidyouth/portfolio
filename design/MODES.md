@@ -11,7 +11,9 @@ and the next strike then carries on with the outfit after the one you left.
 | Stardust | Everything is points of light on a night sky, with a fine high-contrast typeface. |
 | City | A wet street at night. Every project has its own giant screen, and scrolling drives you from one to the next. |
 | Posters | An endless wall of posters that you can drag. The project you scroll to comes off the wall. |
-| Orbit | The building floats apart above a planet while the sun comes up. Stands sixth; the fifth is still to be chosen. |
+| Comic | Every project is a page of an action comic, and its panels slam into place as you arrive. |
+| Orbit | The building floats apart above a planet while the sun comes up. |
+| Pinball | One long pinball table. The name is a row of targets on a table you can play, and scrolling fires the ball to each project. |
 
 ## Rules for Clear Sky
 
@@ -36,7 +38,7 @@ and the next strike then carries on with the outfit after the one you left.
 
 `main.js` decides where everything stands, in every mode, so an outfit can't break the scrolling.
 
-## Outfits that are a place: City and Posters
+## Outfits that are a place: City, Posters, Comic and Pinball
 
 `world: true` in the list. `src/outfits/worlds.js` gives such an outfit a canvas of its own behind the homepage, which takes the place
 of the cover and of the project pages. The words and links of the page stay where they are, in front of it, so search engines, screen
@@ -46,6 +48,12 @@ that is no longer needed is put away with its memory.
 - `street.js` (City): `LIGHT` is the colour of each project's screen. `outfits.css` repeats them as `--glow` for the project pages.
 - `wall.js` (Posters): the wall, the hand and the poster that comes off. `sheets.js` draws the posters; a new project gets a plain
   one until it has its own.
+- `comic.js` (Comic): `WIDE`, `TALL` and `COVER` are the page layouts, `INKS` the two colours of each page. The lettering is drawn once
+  per page. `outfits.css` puts the yellow caption under the figure (`--x`, `--y`) and repeats the first ink as `--glow`.
+- `pinball.js` (Pinball): `opening` builds the table you play, `step` moves the ball, `ramp` is the rail to the next project, `LOOKS` the
+  lacquers. Click left or right of the middle, or press Z and M or the arrow keys. It plays itself until you do, and lets a ball go that
+  stays below the letters.
+- `hands: true` means that a click on the cover belongs to the world and doesn't strike. `drag(dx)` turns the model of a project.
 - A world has `resize`, `frame({ p, dt, t, age, mouse })`, `refresh` (draws lettering again once the typefaces are here) and `destroy`.
   `p` is how far down the projects you are: 0 is the cover, 1 the first project, 1.5 halfway to the second.
 - Without a graphics card the site shows its usual pages in the outfit's colours.

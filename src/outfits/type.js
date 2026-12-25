@@ -24,7 +24,7 @@ function ink(font, text) {
   return (seen[key] = { actualBoundingBoxLeft: 80 - x0, actualBoundingBoxRight: x1 - 80, actualBoundingBoxAscent: 160 - y0, actualBoundingBoxDescent: y1 - 160 });
 }
 /** Sets `pen` to the largest size at which `text` fits in w by h, and measures it. `font(px)` gives the font. */
-function fit(pen, font, text, w, h) {
+export function fit(pen, font, text, w, h) {
   pen.font = font(100);
   const m = text.length === 1 ? ink(font, text) : pen.measureText(text),
     wide = m.actualBoundingBoxLeft + m.actualBoundingBoxRight,

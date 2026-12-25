@@ -149,6 +149,7 @@ void main(){vec3 c=texture2D(map,vUv).rgb;float n=fract(sin(dot(floor(vUv*vec2(9
 
   return {
     canvas: gl.domElement,
+    hands: true, // a click on the cover is for the wall, and doesn't strike
     fonts: FONTS,
     refresh: paint,
     set live(v) {

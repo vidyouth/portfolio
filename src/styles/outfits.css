@@ -62,6 +62,10 @@
   --m-stone: #c9c5cc;
   --m-sand: #f1edf2;
 }
+/* what is written on a project's colour, unless it says otherwise */
+:is([data-theme='city'], [data-theme='comic'], [data-theme='pinball']) :where([data-slug]) {
+  --ink-on: #0a0a0c;
+}
 /* every project has the light of its own screen in the street: LIGHT in src/outfits/street.js */
 [data-theme='city'] {
   & [data-slug='referrai'] { --glow: #ff2a4d; }
@@ -73,7 +77,7 @@
   & [data-slug='quill'] { --glow: #ff3d9a; }
   & [data-slug='hackforge'] { --glow: #2ad16b; }
 }
-[data-theme='city'] body [data-slug] {
+:is([data-theme='city'], [data-theme='pinball']) body [data-slug] {
   --mid: var(--glow);
   --pale: color-mix(in srgb, var(--glow) 40%, #fff);
   --stone: var(--glow);
@@ -85,21 +89,21 @@
   --thread: var(--spark);
   --bolt: var(--glow);
   --lilac: var(--pale);
-  --deep: color-mix(in srgb, var(--glow) 14%, #0b070e);
+  --deep: color-mix(in srgb, var(--glow) 14%, var(--night));
   --sheet: var(--deep);
   --sand: var(--deep);
   --s-lil: var(--lilac);
   --s-deep: var(--deep);
 }
-:root[data-theme='city'] body :is(.step.step, #hero, #next .big) {
+:root:is([data-theme='city'], [data-theme='comic'], [data-theme='pinball']) body :is(.step.step, #hero, #next .big) {
   --field: var(--glow) !important;
-  --on: var(--ink-on, #0a0a0c) !important;
+  --on: var(--ink-on) !important;
   --mark: var(--on) !important;
   --btn: var(--on) !important;
   --btn-text: var(--glow) !important;
   color: var(--on);
 }
-:root[data-theme='city'] body.flat #tour .step.step {
+:root:is([data-theme='city'], [data-theme='comic'], [data-theme='pinball']) body.flat #tour .step.step {
   background: var(--glow);
 }
 [data-theme='city'] #main :is(#hero, #next .big) {
@@ -123,6 +127,70 @@
   --wide: 75%;
   --track-by: -0.03em;
   --number: 'Abril Fatface', Heros, serif;
+}
+
+/* ---------- Comic ---------- */
+:root[data-theme='comic'] {
+  --night: #0a0a0d;
+  --lume: #fff9ec;
+  --spark: #ff2f2a;
+  --lilac: #00a9f0;
+  --deep: #26231f;
+  --mid: #ff2f2a;
+  --air: #fff9ec;
+  --big: 'Anybody Variable', Heros, sans-serif;
+  --heavy: 900;
+  --wide: 75%;
+  --lean: italic;
+  --track-by: -0.03em;
+  --m-warm: #ff2f2a;
+  --m-paper: #ffffff;
+  --m-ink: #0a0a0d;
+  --m-stone: #00a9f0;
+  --m-sand: #ffe100;
+  --dots: radial-gradient(circle, #0a0a0d 24%, transparent 27%) 0 0 / 12px 12px;
+}
+/* the colour of each project's page: INKS in src/outfits/comic.js */
+[data-theme='comic'] {
+  & [data-slug='referrai'] { --glow: #00a9f0; }
+  & [data-slug='rectifyclip'] { --glow: #ffd400; }
+  & [data-slug='logpulse'] { --glow: #ff2f6e; }
+  & [data-slug='vuln-triage'] { --glow: #16c172; }
+  & [data-slug='intentbridge'] { --glow: #ff6a13; }
+  & [data-slug='floorplan-rlvr'] { --glow: #7a3cff; --ink-on: #fff; }
+  & [data-slug='quill'] { --glow: #00b8b0; }
+  & [data-slug='hackforge'] { --glow: #f5232d; }
+}
+/* ---------- Pinball ---------- */
+:root[data-theme='pinball'] {
+  --night: #1b0708;
+  --lume: #fff3da;
+  --spark: #ffd21f;
+  --bolt: #ffd21f;
+  --lilac: #ffdf9e;
+  --deep: #38100f;
+  --mid: #d8121b;
+  --air: radial-gradient(90% 80% at 50% 30%, #3d0d0e, #1b0708 70%);
+  --big: 'Anybody Variable', Heros, sans-serif;
+  --heavy: 900;
+  --wide: 75%;
+  --track-by: -0.02em;
+  --m-warm: #d8121b;
+  --m-paper: #fff3da;
+  --m-ink: #14100e;
+  --m-stone: #ffd21f;
+  --m-sand: #f1cf9a;
+}
+/* the lacquer of each project: LOOKS in src/outfits/pinball.js */
+[data-theme='pinball'] {
+  & [data-slug='referrai'] { --glow: #0a56d6; --ink-on: #fff3da; }
+  & [data-slug='rectifyclip'] { --glow: #f5b400; }
+  & [data-slug='logpulse'] { --glow: #e21f6e; --ink-on: #fff; }
+  & [data-slug='vuln-triage'] { --glow: #07945a; }
+  & [data-slug='intentbridge'] { --glow: #f0560e; }
+  & [data-slug='floorplan-rlvr'] { --glow: #6426c9; --ink-on: #fff3da; }
+  & [data-slug='quill'] { --glow: #0798a8; }
+  & [data-slug='hackforge'] { --glow: #c8102e; --ink-on: #fff3da; }
 }
 
 /* ---------- every outfit ---------- */
@@ -210,9 +278,48 @@
   --btn-text-terracotta: #f5eddb;
   --btn-text-stone: #f5eddb;
 }
-[data-theme='posters'] :is(#bar, #count) {
-  color: #f5eddb;
-  border-color: #121110;
+/* the same with the inks of a comic */
+:root[data-theme='comic'][data-struck] {
+  color-scheme: light;
+  --terracotta: #ff2f2a;
+  --ink: #0a0a0d;
+  --paper: #fff9ec;
+  --stone: #00a9f0;
+  --sand: #ffe100;
+  --bg: #fff9ec;
+  --fg: #0a0a0d;
+  --sheet: #ffffff;
+  --tint: #ffe100;
+  --head: #0a0a0dfc;
+  --accent: #ff2f2a;
+  --on-accent: #0a0a0d;
+  --warm: #c01510;
+  --quiet: #4a4742;
+  --rule: #0a0a0d;
+  --hatch: #0a0a0d14;
+  --thread: #0a0a0d66;
+  --track: #e6dfcf;
+  --ink-rgb: 10, 10, 13;
+  --shade: #1c0d08;
+  --f-terracotta: #ff2f2a;
+  --f-sand: #ffe100;
+  --f-stone: #00a9f0;
+  --f-ink: #0a0a0d;
+  --f-paper: #fff9ec;
+  --on-terracotta: #0a0a0d;
+  --on-sand: #0a0a0d;
+  --on-stone: #0a0a0d;
+  --on-ink: #fff9ec;
+  --on-paper: #0a0a0d;
+  --mark-terracotta: #0a0a0d;
+  --mark-stone: #0a0a0d;
+  --btn-terracotta: #0a0a0d;
+  --btn-text-terracotta: #fff9ec;
+  --btn-text-stone: #fff9ec;
+}
+:is([data-theme='posters'], [data-theme='comic']) :is(#bar, #count) {
+  color: var(--lume);
+  border-color: var(--night);
 }
 [data-theme='posters'] body :is(#about, #skills) {
   --bg: #2140ff;
@@ -233,18 +340,18 @@
   --stone: #121110;
   color-scheme: light;
 }
-[data-struck]:not([data-theme='posters']) body [data-scene] {
+[data-struck]:not(:is([data-theme='posters'], [data-theme='comic'])) body [data-scene] {
   --s-yel: var(--bolt, var(--spark));
   --s-mag: var(--mid);
   --s-card-on: var(--lume);
 }
-[data-struck]:not([data-theme='posters']) body [data-scene='referrai'] {
+[data-struck]:not(:is([data-theme='posters'], [data-theme='comic'])) body [data-scene='referrai'] {
   --s-mag: var(--lume);
 }
 [data-struck] body :is(.stat b, .figure b, .facts b, .number b) {
   letter-spacing: 0.01em; /* so that a decimal point is seen */
 }
-[data-struck]:not([data-theme='posters']) body {
+[data-struck]:not(:is([data-theme='posters'], [data-theme='comic'])) body {
   background: var(--night);
 }
 /* one sky behind the whole page */
@@ -273,7 +380,7 @@
     opacity: 0.25;
   }
 }
-[data-struck]:not([data-theme='posters']) body :is(.step, .field, #hero, .band, .number, .outcome, #next, #next .big, #end, #foot) {
+[data-struck]:not(:is([data-theme='posters'], [data-theme='comic'])) body :is(.step, .field, #hero, .band, .number, .outcome, #next, #next .big, #end, #foot) {
   background: none;
 }
 [data-struck] body canvas.lines {
@@ -287,17 +394,20 @@
   font-weight: var(--heavy, 400);
   font-stretch: var(--wide, 100%);
   letter-spacing: var(--track-by);
+  font-style: var(--lean, normal);
 }
 [data-struck] body :is(.back .name, .step .name) {
   letter-spacing: var(--track-by);
+  font-style: var(--lean, normal);
 }
 [data-struck] body .pt {
   font-family: var(--big);
   font-weight: var(--heavy, 400);
   font-stretch: var(--wide, 100%);
   letter-spacing: var(--track-by);
+  font-style: var(--lean, normal);
 }
-[data-struck]:not([data-theme='posters']) body .poster {
+[data-struck]:not(:is([data-theme='posters'], [data-theme='comic'])) body .poster {
   & [fill='#b94b32'], & [fill='#B94B32'] { fill: var(--mid); }
   & [stroke='#b94b32'] { stroke: var(--spark); }
   & [fill='#d8d0c1'] { fill: var(--pale); }
@@ -310,23 +420,23 @@
   & [stroke='#f1eee7'] { stroke: var(--lume); }
 }
 /* white letters are lost on the pale sheets */
-[data-struck]:not([data-theme='posters']) body .poster:has(> rect:first-child[fill='#d8d0c1']) .pt[fill='#f1eee7'] {
+[data-struck]:not(:is([data-theme='posters'], [data-theme='comic'])) body .poster:has(> rect:first-child[fill='#d8d0c1']) .pt[fill='#f1eee7'] {
   fill: var(--night);
 }
-[data-theme='posters'] body .poster {
-  & [fill='#b94b32'], & [fill='#B94B32'] { fill: #ff3a1c; }
-  & [stroke='#b94b32'] { stroke: #ff3a1c; }
-  & [fill='#d8d0c1'] { fill: #ffc21a; }
-  & [stroke='#d8d0c1'] { stroke: #ffc21a; }
-  & [fill='#a7a69b'] { fill: #ffb1c6; }
-  & [stroke='#a7a69b'] { stroke: #ffb1c6; }
-  & [fill='#20201e'] { fill: #121110; }
-  & [stroke='#20201e'] { stroke: #121110; }
-  & [fill='#f1eee7'] { fill: #f5eddb; }
-  & [stroke='#f1eee7'] { stroke: #f5eddb; }
+:is([data-theme='posters'], [data-theme='comic']) body .poster {
+  & [fill='#b94b32'], & [fill='#B94B32'] { fill: var(--terracotta); }
+  & [stroke='#b94b32'] { stroke: var(--terracotta); }
+  & [fill='#d8d0c1'] { fill: var(--sand); }
+  & [stroke='#d8d0c1'] { stroke: var(--sand); }
+  & [fill='#a7a69b'] { fill: var(--stone); }
+  & [stroke='#a7a69b'] { stroke: var(--stone); }
+  & [fill='#20201e'] { fill: var(--ink); }
+  & [stroke='#20201e'] { stroke: var(--ink); }
+  & [fill='#f1eee7'] { fill: var(--paper); }
+  & [stroke='#f1eee7'] { stroke: var(--paper); }
 }
 /* these letters are made for large sizes, and need more room in small ones */
-:is([data-theme='posters'], [data-theme='city']) body :is(.sub, .play .line, .story h2) {
+:is([data-theme='posters'], [data-theme='city'], [data-theme='comic'], [data-theme='pinball']) body :is(.sub, .play .line, .story h2) {
   --wide: 100%;
   --track-by: 0;
   --heavy: 800;
@@ -337,9 +447,19 @@
 [data-theme='posters'] body [data-scene='floorplan-rlvr'] {
   --s-yel: #ffc21a;
 }
+[data-theme='comic'] body [data-scene='floorplan-rlvr'] {
+  --s-yel: #ffe100;
+}
+[data-struck][data-theme='pinball'] body [data-scene='floorplan-rlvr'] {
+  --s-yel: #ffd21f;
+}
+/* deep lacquers are too dark for a number on the dark card */
+[data-theme='pinball'] body [data-scene]:is([data-scene='referrai'], [data-scene='vuln-triage'], [data-scene='quill']) .stat b {
+  color: var(--spark);
+}
 /* cream is lost on yellow and on pink */
-[data-theme='posters'] body .poster:has(> rect:first-child:is([fill='#d8d0c1'], [fill='#a7a69b'])) .pt[fill='#f1eee7'] {
-  fill: #121110;
+:is([data-theme='posters'], [data-theme='comic']) body .poster:has(> rect:first-child:is([fill='#d8d0c1'], [fill='#a7a69b'])) .pt[fill='#f1eee7'] {
+  fill: var(--ink);
 }
 [data-theme='posters'] body :is(.stat b, .figure b, .facts b, .number b) {
   --big: var(--number);
@@ -359,6 +479,77 @@
 [data-struck] body #grid .title {
   background: var(--night);
   color: var(--lume);
+}
+
+[data-theme='comic'] body .name i {
+  font-style: inherit;
+}
+/* ---------- the pages of a comic: loud lettering, black outlines and printed dots ---------- */
+[data-theme='comic'] #main {
+  & :is(#hero .name, #next .name, .number b) {
+    color: #fff;
+    -webkit-text-stroke: 0.05em #0a0a0d;
+    paint-order: stroke fill;
+    text-shadow: 0.02em 0.02em #0a0a0d, 0.04em 0.04em #0a0a0d, 0.06em 0.06em #0a0a0d;
+    letter-spacing: 0;
+  }
+  & :is(#hero, #next .big, .number) {
+    background:
+      radial-gradient(ellipse 52% 70% at 80% 50%, transparent 20%, var(--field)),
+      radial-gradient(circle, #ffffffd9 30%, transparent 33%) 0 0 / 16px 16px,
+      radial-gradient(circle, #ffffffd9 30%, transparent 33%) 8px 8px / 16px 16px,
+      var(--field);
+    border-bottom: 5px solid #0a0a0d;
+  }
+  & .btn {
+    border: 3px solid #0a0a0d;
+  }
+  & :is(#grid li, #about figure, .play, .entry .sheet) {
+    outline: 5px solid #0a0a0d;
+    outline-offset: -2px;
+  }
+  & #about {
+    --fg: #0a0a0d;
+    --quiet: #2b2a26;
+    background:
+      radial-gradient(ellipse 60% 62% at 100% 0, transparent 10%, #ffe100),
+      radial-gradient(circle, #ff2f2a 34%, transparent 37%) 0 0 / 14px 14px,
+      #ffe100;
+    color: #0a0a0d;
+  }
+  & #end {
+    --ink: #00a9f0;
+    --paper: #0a0a0d;
+    --terracotta: #0a0a0d;
+    --focus: #0a0a0d;
+    --stone: #0a0a0d;
+    color-scheme: light;
+  }
+}
+@media (max-width: 760px) {
+  [data-theme='comic'] #main :is(#hero, #next .big) {
+    background-image: radial-gradient(ellipse 70% 32% at 80% 34%, transparent 20%, var(--field)), radial-gradient(circle, #ffffffd9 30%, transparent 33%), radial-gradient(circle, #ffffffd9 30%, transparent 33%);
+  }
+}
+/* ---------- the lacquer of the table on every page ---------- */
+[data-theme='pinball'] #main {
+  --check: conic-gradient(#fff3da 25%, #14100e 0 50%, #fff3da 0 75%, #14100e 0);
+  & :is(#hero, #next .big) {
+    --terracotta: var(--on);
+    background:
+      var(--check) 0 100% / 24px 24px repeat-x,
+      repeating-linear-gradient(118deg, #0000 0 9vh, #00000024 0 18vh),
+      var(--glow);
+  }
+  & #hero > div {
+    padding-bottom: calc(5vh + 24px);
+  }
+  & #about {
+    background: repeating-radial-gradient(circle at 80% 90%, #0000 0 14vh, #0000002b 0 28vh) #c8102e;
+  }
+  & .btn {
+    border-radius: 6px;
+  }
 }
 
 /* ---------- the cover: the name and the building are light, the words stand below ---------- */
@@ -430,7 +621,7 @@
 [data-struck] .flat #plan {
   display: none;
 }
-:is([data-theme='city'], [data-theme='posters']) .flat :is(.slot, .room) img {
+:is([data-theme='city'], [data-theme='posters'], [data-theme='comic'], [data-theme='pinball']) .flat :is(.slot, .room) img {
   filter: grayscale(1) contrast(1.15);
 }
 :is([data-theme='tesla'], [data-theme='stardust'], [data-theme='orbit']) .flat :is(.slot, .room) img {
@@ -478,7 +669,7 @@
   }
 }
 
-/* ---------- City and Posters: a place instead of a cover and project pages (src/outfits/worlds.js) ---------- */
+/* ---------- City, Posters, Comic and Pinball: a place instead of a cover and project pages (src/outfits/worlds.js) ---------- */
 .world {
   position: fixed;
   z-index: -1;
@@ -526,7 +717,51 @@
 :root[data-world='posters'] body #about {
   background: #2140ff;
 }
+[data-world='posters'] .tip.posters,
+[data-world='pinball'] .tip.pinball {
+  display: block;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tip.pinball.pinball.pinball {
+    display: none; /* the ball lies still */
+  }
+}
 /* the screen in the street says the name and the figure, and all of it is the link */
+:root:is([data-world='city'], [data-world='comic'], [data-world='pinball']) body #tour {
+  & .step h2 {
+    z-index: 4;
+    display: block;
+    padding: var(--bar) 0 0;
+    pointer-events: none;
+  }
+  & .step h2 a {
+    display: block;
+    height: 64vh;
+    margin-inline: 8vw;
+    padding: 0;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    font-size: 16px;
+    outline-color: #fff;
+  }
+  & .step h2 a:active {
+    cursor: grabbing;
+  }
+  & .step h2 .name {
+    opacity: 0;
+  }
+  & .figure b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 :root[data-world='city'] body {
   & .cover::before,
   & #tour .inside::before {
@@ -544,28 +779,6 @@
   & #tour .inside::before {
     opacity: var(--show, 0);
   }
-  & #tour .step h2 {
-    z-index: 4;
-    display: block;
-    padding: var(--bar) 0 0;
-    pointer-events: none;
-  }
-  & #tour .step h2 a {
-    display: block;
-    height: 64vh;
-    margin-inline: 8vw;
-    padding: 0;
-    pointer-events: auto;
-    cursor: grab;
-    touch-action: pan-y;
-    user-select: none;
-    -webkit-user-select: none;
-    font-size: 16px;
-    outline-color: #fff;
-  }
-  & #tour .step h2 .name {
-    opacity: 0;
-  }
   & #tour .step .what {
     inset: auto 0 0;
     width: auto;
@@ -582,17 +795,114 @@
     font-weight: 700;
     font-size: clamp(16px, 1.3vw, 20px);
   }
-  & #tour .figure b {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
   & #open .cover h1 {
     font-weight: 800;
     font-stretch: 110%;
     letter-spacing: -0.02em;
+  }
+}
+/* the words of Comic are captions, and those of Pinball the instruction cards on the table */
+:root[data-world='comic'] {
+  --card: #fff9ec;
+  --title: #ffe100;
+  --card-edge: 4px solid #0a0a0d;
+  --card-round: 0;
+  --card-shade: none;
+}
+:root[data-world='pinball'] {
+  --card: #fff3da;
+  --title: #fff3da;
+  --card-edge: 1.5px solid #14100e;
+  --card-round: 6px;
+  --card-shade: 0 0 0 5px #fff3da, 0 10px 24px 4px #0007;
+}
+:root:is([data-world='comic'], [data-world='pinball']) body {
+  --focus: #0a0a0d;
+  & #open {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  & #tower {
+    pointer-events: none;
+  }
+  & .cover {
+    --accent: var(--spark-btn, #ff2f2a);
+    --on-accent: var(--on-spark, #0a0a0d);
+    color: #0a0a0d;
+  }
+  & .cover p {
+    max-width: none;
+  }
+  & #open .cover h1 {
+    font-weight: 900;
+    font-stretch: 75%;
+    letter-spacing: -0.025em;
+  }
+  & #tour .inside {
+    display: grid;
+    align-items: end;
+    justify-items: end;
+  }
+  & #tour .step .what {
+    position: static;
+    display: block;
+    width: max(25vw, min(26em, 33vw));
+    margin: 0 2.4vw 2.4vw 0;
+    padding: 12px 16px 15px;
+    background: var(--card);
+    border: var(--card-edge);
+    border-radius: var(--card-round);
+    box-shadow: var(--card-shade);
+    color: #0a0a0d;
+  }
+  & #tour .meta {
+    margin-bottom: 3px;
+    font-size: clamp(16px, 1.15vw, 20px);
+  }
+  & #tour .tag {
+    margin-bottom: 12px;
+    font-size: clamp(16px, 1.2vw, 20px);
+  }
+  & #tour .btn {
+    background: #0a0a0d;
+    color: var(--card);
+    box-shadow: inset 0 0 0 1.5px #0a0a0d;
+  }
+  & #tour .btn:hover {
+    background: none;
+    color: #0a0a0d;
+  }
+  & #tour .step .figure {
+    position: absolute;
+    margin: 0;
+    padding: 6px 12px 7px;
+    background: var(--title);
+    border: var(--card-edge);
+    border-radius: var(--card-round);
+    box-shadow: var(--card-shade);
+    font-size: clamp(15px, 1.15vw, 19px);
+    font-weight: 700;
+  }
+}
+:root[data-world='pinball'] body {
+  --spark-btn: #c8102e;
+  --on-spark: #fff;
+  & #tour .step .figure {
+    bottom: 2.4vw;
+    left: 2.4vw;
+    max-width: 17em;
+    padding: 12px 16px;
+  }
+}
+/* the caption lies under the figure in its star: `fig` of the layouts in src/outfits/comic.js */
+:root[data-world='comic'] body #tour {
+  & .step:nth-child(3n + 1) { --x: 0.665; --y: 0.59; --w: 0.32; }
+  & .step:nth-child(3n + 2) { --x: 0.025; --y: 0.905; --w: 0.34; }
+  & .step:nth-child(3n) { --x: 0.03; --y: 0.795; --w: 0.38; }
+  & .step .figure {
+    left: calc(var(--x) * 100vw);
+    top: calc(var(--bar) + var(--y) * (100vh - var(--bar)));
+    max-width: calc(var(--w) * 100vw);
   }
 }
 /* a poster on the left, its words on the right */
@@ -608,10 +918,6 @@
   }
   & #tower {
     pointer-events: none;
-  }
-  & .tip {
-    display: block;
-    font-weight: 700;
   }
   & #tour .step {
     color: #f5eddb;
@@ -665,28 +971,20 @@
   }
 }
 @media (min-width: 761px) {
-  :root[data-world='posters'] body {
+  :root:is([data-world='posters'], [data-world='comic'], [data-world='pinball']) body {
     & .cover {
       bottom: 0;
       padding: 0;
       grid-template-columns: max-content 1fr minmax(0, 30em);
       gap: 0;
-      color: #f5eddb;
     }
     & .cover::before {
       content: '';
       grid-area: 1 / 3 / 7 / 4;
       align-self: stretch;
-      background: #121110;
     }
     & #open .cover h1 {
       grid-area: 1 / 1 / 7 / 2;
-      padding: 18px 26px 22px var(--pad);
-      background: #f5eddb;
-      color: #121110;
-      font-size: min(3vw, 6.4vh);
-      font-weight: 900;
-      font-stretch: 75%;
       line-height: 0.98;
     }
     & .cover > :not(h1) {
@@ -711,6 +1009,56 @@
       padding-bottom: 24px;
     }
   }
+  :root[data-world='posters'] body {
+    & .cover {
+      color: #f5eddb;
+    }
+    & .cover::before {
+      background: #121110;
+    }
+    & #open .cover h1 {
+      padding: 18px 26px 22px var(--pad);
+      background: #f5eddb;
+      color: #121110;
+      font-size: min(3vw, 6.4vh);
+      font-weight: 900;
+      font-stretch: 75%;
+    }
+  }
+  :root:is([data-world='comic'], [data-world='pinball']) body {
+    & .cover {
+      bottom: 2.4vw;
+      padding-inline: 2.4vw;
+      grid-template-columns: max-content 1fr minmax(0, max(27em, 28vw));
+    }
+    & .cover::before {
+      background: var(--card);
+      border: var(--card-edge);
+      border-radius: var(--card-round);
+      box-shadow: var(--card-shade);
+    }
+    & #open .cover h1 {
+      padding: 12px 18px 14px;
+      background: var(--title);
+      border: var(--card-edge);
+      border-radius: var(--card-round);
+      box-shadow: var(--card-shade);
+      font-size: min(2.4vw, 5vh);
+      line-height: 1.04;
+    }
+    & .cover > :not(h1) {
+      padding-inline: 18px;
+    }
+    & .cover p:first-of-type {
+      padding-top: 14px;
+    }
+    & .calls {
+      padding-bottom: 16px;
+    }
+  }
+  :root[data-world='comic'] body #open .cover h1 {
+    rotate: -1.5deg;
+  }
 }
 @media (max-aspect-ratio: 19/20) {
   :root[data-world='city'] body #tour .step {
@@ -729,6 +1077,45 @@
       font-size: 16px;
       margin-bottom: 12px;
     }
+  }
+  :root:is([data-world='comic'], [data-world='pinball']) body #tour .step {
+    & h2 a {
+      height: 58vh;
+      margin-inline: 0;
+    }
+    & .what {
+      justify-self: stretch;
+      width: auto;
+      max-width: none;
+      margin: 0 12px 12px;
+      padding: 11px 14px 13px;
+    }
+    & .meta,
+    & .tag {
+      font-size: 15.5px;
+    }
+    & .tag {
+      margin-bottom: 10px;
+    }
+  }
+  :root[data-world='comic'] body #tour .step.step {
+    --x: 0.03;
+    --y: 0.645;
+    --w: 0.46;
+    & .figure {
+      padding: 4px 9px 5px;
+      font-size: 14px;
+      line-height: 1.25;
+    }
+  }
+  :root[data-world='pinball'] body #tour .step .figure {
+    position: static;
+    max-width: none;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    font-size: 15.5px;
   }
   :root[data-world='posters'] body #tour .step {
     & h2 {
@@ -789,6 +1176,32 @@
       font-stretch: 100%;
     }
   }
+  :root:is([data-world='comic'], [data-world='pinball']) body {
+    & .cover {
+      right: 12px;
+      bottom: 12px;
+      left: 12px;
+      width: auto;
+      padding: 12px 14px 14px;
+      background: var(--card);
+      border: var(--card-edge);
+      border-radius: var(--card-round);
+      box-shadow: var(--card-shade);
+    }
+    & .cover p {
+      margin-block: 2px 4px;
+      font-size: 15.5px;
+    }
+    & .cover .btn {
+      background: #0a0a0d;
+      color: var(--card);
+      box-shadow: inset 0 0 0 1.5px #0a0a0d;
+    }
+    & .cover .btn.line {
+      background: none;
+      color: #0a0a0d;
+    }
+  }
   :root[data-world='posters'] body {
     & .cover {
       background: #121110;
@@ -814,6 +1227,32 @@
   :root[data-world] body #tour .step .what {
     max-width: 40em;
   }
+  :root:is([data-world='comic'], [data-world='pinball']) body #tour .step .what {
+    max-width: none;
+  }
+  :root[data-world='comic'] body #tour .step.step {
+    --y: 0.73;
+    & .figure {
+      font-size: 16px;
+    }
+  }
+}
+/* and one on its side is short of room beside the pictures */
+@media (min-aspect-ratio: 19/20) and (max-width: 1199px) {
+  :root:is([data-world='comic'], [data-world='pinball']) body #tour .step {
+    & .what {
+      width: 36vw;
+      margin: 0 12px 12px 0;
+      padding: 9px 13px 12px;
+    }
+    & :is(.meta, .tag, .figure) {
+      font-size: 14.5px;
+      line-height: 1.3;
+    }
+    & .tag {
+      margin-bottom: 8px;
+    }
+  }
 }
 /* a small laptop, or a tablet: the links instead of the two buttons, so that the words stay below the name */
 @media (min-width: 761px) and (max-width: 1099px) {
@@ -827,6 +1266,12 @@
       gap: 0 1em;
       max-width: none;
     }
+  }
+}
+/* in a very low window the words would run into the name */
+@media (min-width: 761px) and (max-height: 620px) {
+  :is([data-theme='tesla'], [data-theme='stardust'], [data-theme='orbit']) body:not(.flat) .cover p:first-of-type {
+    display: none;
   }
 }
 @media (min-width: 761px) and (max-height: 640px) {

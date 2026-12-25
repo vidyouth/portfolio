@@ -1,11 +1,13 @@
-// Outfits that are a place of their own. City and Posters each own a canvas behind the homepage, which takes the place of the
+// Outfits that are a place of their own. Each owns a canvas behind the homepage, which takes the place of the
 // cover and of the project pages; the words and links of the page stay where they are, in front of it.
 import city from './street';
 import posters from './wall';
+import comic from './comic';
+import pinball from './pinball';
 
-const MAKE = { city, posters };
+const MAKE = { city, posters, comic, pinball };
 
-/** `about` is what a world needs to know: { projects, meshes, word, calm, area, choose }. `before` is where its canvas goes in the page. */
+/** `about` is what a world needs to know: { projects, meshes, word, calm, area, bar, choose }. `before` is where its canvas goes in the page. */
 export function worlds(about, before) {
   const made = {};
   let on = null,
@@ -29,7 +31,8 @@ export function worlds(about, before) {
   function size(w) {
     const v = { W: innerWidth, H: w.canvas.clientHeight || innerHeight, dpr: Math.min(devicePixelRatio, 1.5) * ease };
     v.phone = v.W / v.H < 0.95;
-    const key = `${v.W},${v.H},${v.dpr}`;
+    v.top = about.bar.offsetHeight; // the running head lies over the canvas
+    const key = Object.values(v).join();
     if (w.key === key) return;
     w.key = key;
     w.resize(v);
