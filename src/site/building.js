@@ -251,6 +251,7 @@ export async function createBuilding(canvas, { background, changed }) {
     rooms,
     plan,
     attic: outside.userData.cat,
+    drift: outside.userData.drift,
     load,
     ready: (i) => !!rooms[i]?.mesh,
     /** Paints different artwork in a room, from the same viewpoint. */

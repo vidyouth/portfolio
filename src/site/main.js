@@ -191,6 +191,7 @@ let ys = scrollY,
   last = 0;
 const nudge = { x: 0, y: 0, tx: 0, ty: 0 }, // how far the visitor has stepped off the viewpoint
   hover = { slug: null, k: 0, x: 0, y: 0 };
+let idle = 0;
 let drawn = null; // the picture on screen
 let demo = 0; // the first look: line up, step aside, line up again
 
@@ -243,10 +244,15 @@ function tick(now) {
     if (demo || nudge.x || nudge.y) still = false;
     const e = { x: mix(v.ex, hover.x, hover.k) + nudge.x, y: mix(v.ey, hover.y, hover.k) + nudge.y, z: mix(v.ez, EYE, hover.k) };
     drawn = { eye: e, rect: { x: v.x, y: v.y, w: (v.h * W) / H, h: v.h }, w: W, h: H, top: top0, room: s.whole ? null : ROUTE.indexOf(s.room) };
+    if (!calm) B.drift(now / 1000);
     B.draw(e, drawn.rect);
   } else drawn = null;
-  if (still) busy = false;
-  else requestAnimationFrame(tick);
+  if (still) {
+    busy = false;
+    // Nothing moves but the clouds: a dozen pictures a second are enough, and none on a phone, to save its battery.
+    clearTimeout(idle);
+    if (s.seen && !calm && !stacked()) idle = setTimeout(wake, 60);
+  } else requestAnimationFrame(tick);
 }
 addEventListener(
   'pointermove',

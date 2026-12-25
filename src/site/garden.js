@@ -20,6 +20,7 @@ export function garden(width, height) {
     );
     mesh.position.z = z;
     out.add(mesh);
+    return mesh;
   };
   const poly = (pts) => new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
   const box = (x, y, bw, bh) => poly([[x, y], [x + bw, y], [x + bw, y + bh], [x, y + bh]]);
@@ -27,8 +28,9 @@ export function garden(width, height) {
 
   // Sky
   add(disc(37, 25, 7), SOFT, -40);
+  const clouds = [];
   for (const [x, y, s, z] of [[-46, 19, 1.5, -26], [-15, 31, 1.1, -30], [47, 6, 1.6, -28], [-12, 10, 1, -20], [9, 9, 0.9, -18], [26, 11, 1, -22], [-22, 0, 0.8, -18], [5, 1.5, 0.7, -17], [14, -9, 0.9, -19], [-40, -1, 1.1, -24], [-9, -8, 0.8, -18], [33, -4, 1, -24]])
-    add([disc(x - 3 * s, y, 1.5 * s), disc(x, y + 0.9 * s, 2.4 * s), disc(x + 3.2 * s, y + 0.1 * s, 1.7 * s), box(x - 3 * s, y - 1.5 * s, 6.2 * s, 2 * s)], LIGHT, z);
+    clouds.push(add([disc(x - 3 * s, y, 1.5 * s), disc(x, y + 0.9 * s, 2.4 * s), disc(x + 3.2 * s, y + 0.1 * s, 1.7 * s), box(x - 3 * s, y - 1.5 * s, 6.2 * s, 2 * s)], LIGHT, z));
 
   // Ground
   add(new THREE.Shape().absellipse(-44, -h - 9, 46, 17, 0, Math.PI * 2), COOL, -34);
@@ -81,5 +83,7 @@ export function garden(width, height) {
   const c = [[-0.5, 0], [0.5, 0], [0.58, 0.3], [0.44, 0.85], [0.28, 1.15], [0.4, 1.35], [0.42, 1.95], [0.18, 1.74], [-0.02, 1.74], [-0.24, 1.95], [-0.22, 1.35], [-0.1, 1.15], [-0.38, 0.75], [-0.58, 0.3]];
   add(poly(c.map(([x, y]) => [x + 0.7, y + eaves + 1.5])), SOFT, 0.012);
   out.userData.cat = [0.7, eaves + 2.5, 0];
+  /** Moves the clouds to where they are after `t` seconds. They swing slowly, so that no window is ever left without one. */
+  out.userData.drift = (t) => clouds.forEach((c, i) => (c.position.x = Math.sin(t / (17 + (i % 4) * 3) + i * 1.7) * 2.6));
   return out;
 }
