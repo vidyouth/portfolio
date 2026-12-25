@@ -21,6 +21,7 @@ Status: overnight rounds until 06:29 UTC on 25 December 2026 (11:59 AM the owner
 | 16.0 | Resumes on the cover; huge models on their own pages; About on one screen | Shared |
 | 17.0 | Last polish: each model is gone before the next title crosses it | Shared |
 | 18.0 | Drag the building from side to side to turn it (asked for by the owner) | Shared |
+| 19.0 | From the owner's notes: project pages keep their size, models travel as flat plans and stand up, models left, right and centre, the cover building follows the cursor | Shared |
 
 ## How a round works
 

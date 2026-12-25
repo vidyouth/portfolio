@@ -25,7 +25,15 @@ const slot = (slug: string, kind: string) => `<span class="slot" data-kind="${ki
 const size = (title: string) => (title.length < 9 ? 'xl' : title.length < 14 ? 'l' : 'm');
 
 /** Projects that stand differently from the rest in the tour, so that eight screens don't repeat one layout. */
-const STAND: Record<string, string> = { rectifyclip: ' turn', logpulse: ' huge', intentbridge: ' turn', 'floorplan-rlvr': ' huge', hackforge: ' huge' };
+const STAND: Record<string, string> = {
+  rectifyclip: ' low',
+  logpulse: ' huge',
+  'vuln-triage': ' turn',
+  intentbridge: ' mid',
+  'floorplan-rlvr': ' huge',
+  quill: ' turn',
+  hackforge: ' low right',
+};
 
 /** About how wide a title is, in ems, so that it can fill a panel. */
 const fit = (title: string) => (title.length * 0.47).toFixed(2);
@@ -61,7 +69,6 @@ const external = 'target="_blank" rel="noopener"';
 
 export function homeHtml(projects: SiteProject[], me: Profile): string {
   const { person } = me;
-  const count = projects.length;
   const first = person.name.split(' ')[0] ?? person.name;
   return `
 <section id="open">
@@ -79,11 +86,11 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
   <figure data-reveal>${picture('stair', 'Looking down into a concrete spiral stair, half in hard sunlight', 1200, 1500, '(max-width: 760px) 100vw, 42vw')}</figure>
   <div class="say"><h2 data-split>${esc(about.heading)}</h2>${about.text.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
 </section>
-<section id="tour" aria-label="The projects, one floor each" style="--count:${count}"><div class="fields" aria-hidden="true">${projects.map((p) => `<i style="${pageColours(p)}"></i>`).join('')}</div><ol>${projects
+<section id="tour" aria-label="The projects, one page each"><ol>${projects
     .map((p) => {
-      return `<li class="step ${size(short(p))}${STAND[p.slug] ?? ''}" data-slug="${p.slug}" style="${pageColours(p)};--fit:${fit(short(p))}">
+      return `<li class="step ${size(short(p))}${STAND[p.slug] ?? ''}" data-slug="${p.slug}" style="${pageColours(p)};--fit:${fit(short(p))}"><i class="field"></i>
   <h2><a href="${projectPath(p)}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</a></h2>
-  <div class="inside">${slot(p.slug, 'tour')}<div class="what"><p class="meta">${esc(p.category)}, ${esc(p.when)}</p><p class="tag">${dash(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div></div></li>`;
+  <div class="inside">${slot(p.slug, 'tour')}<div class="what"><p class="figure"><b>${esc(art(p.slug).figure[0])}</b>${esc(art(p.slug).figure[1])}</p><p class="meta">${esc(p.category)}, ${esc(p.when)}</p><p class="tag">${dash(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div></div></li>`;
     })
     .join('')}</ol></section>
 <section id="all"><h2 class="unseen">All projects</h2><ul id="grid">${projects

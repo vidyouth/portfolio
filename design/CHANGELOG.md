@@ -1,5 +1,14 @@
 # Changelog
 
+## 19.0
+From the owner's notes on 17.0 and 18.0, with 5.0 as the example.
+- Each project has a page of its own again. It stands still for a moment and then scrolls away at its full size. Nothing folds or shrinks.
+- Each model comes in across the title as a flat plan, lands and stands up in 3D, and folds flat again as its page leaves. Each one makes one move, and it stays clear of the words.
+- The models stand on the right, on the left, in the middle, and above a title at the foot of the page.
+- Back from 5.0: one large number for each project, and "3 of 8" with a way to skip the projects (wide screens).
+- The building on the cover turns as you move the cursor, without holding the button. It tips up and down with the cursor and opens a little, so you can see between the floors. Dragging still works, and is how it turns on a phone.
+- Removed: the folding floors, and code that nothing used.
+
 ## 18.0
 - The building on the cover and the one beside the skills turn when you drag them from side to side, with a mouse or a finger. The lower floors follow a moment later, and it keeps turning a little when you let go. Dragging up and down on a phone still scrolls.
 - The project names beside the building, and the resume links, now also show in windows from 1100px wide instead of 1200px.
