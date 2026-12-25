@@ -12,7 +12,7 @@ const contact = z.object({
   turnstileToken: z.string().min(1).describe('Cloudflare Turnstile token from the widget'),
   website: z.string().max(0).optional().describe('Honeypot: leave empty and hide from people'),
 });
-const schemas = { project: projectSchema, architecture: architectureSchema, contact };
+const schemas = { project: projectSchema.omit({ resumeBullets: true }), architecture: architectureSchema, contact };
 
 export const getStaticPaths = (() => Object.keys(schemas).map((name) => ({ params: { name } }))) satisfies GetStaticPaths;
 

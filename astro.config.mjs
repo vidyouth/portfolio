@@ -13,6 +13,6 @@ export default defineConfig({
   integrations: [
     react(),
     mdx(),
-    sitemap({ filter: (page) => !page.includes('/resume/print/') }),
+    sitemap(),
   ],
 });

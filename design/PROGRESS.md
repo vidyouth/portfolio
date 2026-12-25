@@ -1,0 +1,40 @@
+# Progress
+
+Status: overnight rounds until 06:29 UTC on 25 December 2026 (11:59 AM the owner's time). NOT DEPLOYED. The branch is `claude/project-thread-srdrqi`, pull request 8.
+
+| Version | What it is | State |
+| --- | --- | --- |
+| 1 to 2 | The first redesign, reviewed by the owner (commit `bd91778`) | Shared |
+| 3.0 | Line field, eight original objects, Helvetica only, composed names, new contact picture (tag `v3.0`) | Shared |
+| 4.0 | One set of lines through every project, one type system, new skills and education (tag `v4.0`) | Shared |
+| 5.0 | Project pages as magazine features, key numbers as full-page posters, posters that lift (tag `v5.0`) | Shared |
+| 6.0 | Much shorter: the projects are eight floors and one opens at a time. Also a dark and a red version (tag `v6.0`) | Shared |
+| 7.0 | Colours you can switch on the site, floors that grow into their project page, shorter project pages, the diagram set in type | Shared |
+| 8.0 | The building on the cover is the index of projects; simpler skills and experience; the big number introduces the results | Shared |
+| 9.0 | Every project fills the screen, with the rest of the building beside it; no list rows and less text | Shared |
+| 10.0 | The next project waits at the end of each page as a live panel; whole posters; clearer diagrams | Shared |
+| 11.0 | Skills shown on the building; Experience and Education together with a poster; Contact on one screen | Shared |
+| 12.0 | Straight project titles that only move as they arrive; larger text; tidier phones and tablets | Shared |
+| 13.0 | Project pages: poster stays beside the story; results in the project's colour, drawn as lines | Shared |
+| 14.0 | Warm window light on the models; one red thread from the posters to the contact form | Shared |
+| 15.0 | Project screens in three layouts, some with a huge cropped model; bigger building on the cover; less repetition | Shared |
+| 16.0 | Resumes on the cover; huge models on their own pages; About on one screen | Shared |
+| 17.0 | Last polish: each model is gone before the next title crosses it | Shared |
+| 18.0 | Drag the building from side to side to turn it (asked for by the owner) | Shared |
+| 19.0 | From the owner's notes: project pages keep their size, models travel as flat plans and stand up, models left, right and centre, the cover building follows the cursor | Shared |
+
+## How a round works
+
+1. A fresh critic sees only screenshots and names the worst things (`design/12_CRITIQUES.md`).
+2. Research what would fix them, and drop ideas that do not suit this site.
+3. Improve, check every size, run the tests, push to the branch.
+4. Make a new preview for the version, so that every version stays viewable, and share it in the thread.
+
+Keep the colours and the theme. The feedback behind version 3 is in `design/11_ROUND_2_FEEDBACK.md`.
+
+## Set up again
+
+1. `npm ci`, copy `.dev.vars.example` to `.dev.vars`, then `npm run build:all`.
+2. Use the built site for review. `astro dev` also loads draft projects, which have no art direction yet.
+3. Check at 1440x900, 1536x690 (the owner's laptop window), 820x1100 and 390x844.
+4. When the owner approves, merge the pull request. Merging deploys the site.

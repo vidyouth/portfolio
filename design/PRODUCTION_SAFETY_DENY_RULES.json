@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push *)",
+      "Bash(gh pr merge *)",
+      "Bash(git merge *)",
+      "Bash(npm run deploy *)",
+      "Bash(wrangler deploy *)",
+      "Bash(npx wrangler deploy *)",
+      "Bash(npm run db:migrate:remote *)",
+      "Bash(wrangler d1 execute * --remote *)",
+      "Bash(npx wrangler d1 execute * --remote *)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./.dev.vars)",
+      "Read(./.dev.vars.*)"
+    ]
+  }
+}

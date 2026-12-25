@@ -1,0 +1,61 @@
+/** Starts the playable pictures. */
+import { Clouds } from './clouds';
+import { C, Stage, dress, palette } from './stage';
+import type { Scene } from './stage';
+import type { Setup } from './scenes/types';
+import tree from './scenes/tree';
+import tilt from './scenes/tilt';
+import noise from './scenes/static';
+import short from './scenes/short';
+import gap from './scenes/gap';
+import maze from './scenes/maze';
+import rods from './scenes/rods';
+import globe from './scenes/globe';
+import wheel from './scenes/wheel';
+
+const SCENES: Record<string, (s: Setup) => Scene> = { referrai: tree, rectifyclip: tilt, logpulse: noise, 'vuln-triage': short, intentbridge: gap, 'floorplan-rlvr': maze, quill: rods, hackforge: (s) => (s.bare ? wheel : globe)(s) };
+const fresh = new WeakMap<HTMLElement, string>();
+
+/** Some browsers block drawing. The words and the still pictures are enough then. */
+const canDraw = () => !!document.createElement('canvas').getContext('2d');
+
+/** Mounts every scene inside `page`; returns a function that stops them, so that they can start again in other colours. */
+export function mountPlay(page: HTMLElement, calm: boolean): () => void {
+  Object.assign(C, palette(document.documentElement));
+  dress(document.documentElement);
+  const stages: Stage[] = [];
+  const watch: IntersectionObserver[] = [];
+  if (!canDraw()) return () => {};
+  page.querySelectorAll<HTMLElement>('[data-scene]').forEach((root) => {
+    // Its own markup again, without what an earlier start added to it.
+    if (fresh.has(root)) root.innerHTML = fresh.get(root)!;
+    else fresh.set(root, root.innerHTML);
+    const canvas = root.querySelector('canvas')!;
+    // Built only when it is about to be seen.
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      const stage = new Stage(canvas);
+      stages.push(stage);
+      const card = root.querySelector('.card')!;
+      const note = root.querySelector<HTMLElement>('[data-say]')!;
+      const bare = getComputedStyle(root).getPropertyValue('--s-bare').trim() === '1';
+      if (!bare) note.textContent = note.dataset.struck ?? '';
+      const rest = note.textContent ?? '';
+      const area = () => {
+        const c = canvas.getBoundingClientRect();
+        const b = card.getBoundingClientRect();
+        if (b.top >= c.bottom - 4) return { x: 0, y: 0, w: c.width, h: c.height };
+        return b.left - c.left < c.width / 2 ? { x: b.right - c.left, y: 0, w: c.right - b.right, h: c.height } : { x: 0, y: 0, w: b.left - c.left, h: c.height };
+      };
+      stage.run(SCENES[root.dataset.scene!]!({ stage, root, calm, area, bare, C: palette(root), say: (s) => (note.textContent = s || rest) }));
+    }, { rootMargin: '60% 0px' });
+    io.observe(root);
+    watch.push(io);
+  });
+  return () => {
+    watch.forEach((io) => io.disconnect());
+    stages.forEach((s) => s.stop());
+    Clouds.clear();
+  };
+}

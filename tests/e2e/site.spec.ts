@@ -20,13 +20,12 @@ test('robots.txt and sitemap are served', async ({ request }) => {
   expect((await request.get('/sitemap-index.xml')).ok()).toBe(true);
 });
 
-for (const lens of LENSES) {
-  test(`resume PDF exists for ${lens}`, async ({ request }) => {
-    const res = await request.get(`/resume/vidyuth-baraneetharan-${lens}.pdf`);
-    expect(res.ok()).toBe(true);
-    expect(res.headers()['content-type']).toContain('pdf');
-  });
-}
+test('the resume is gone', async ({ request }) => {
+  for (const lens of LENSES) expect((await request.get(`/resume/vidyuth-baraneetharan-${lens}.pdf`)).status()).toBe(404);
+  expect((await request.get('/data/resume.json')).status()).toBe(404);
+  const html = await (await request.get('/')).text();
+  expect(html).not.toMatch(/\/resume|r[eé]sum[eé]s|cgpa/i);
+});
 
 test('unknown pages return the 404 page', async ({ request }) => {
   expect((await request.get('/no-such-page')).status()).toBe(404);

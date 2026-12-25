@@ -61,6 +61,12 @@ export function mountArchitecture(root, p, { calm }) {
   /* ---- where the lines go ---- */
   let box = {},
     busy = 0;
+  /** The box around the words of an element, not around its line. */
+  function reach(node) {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range.getBoundingClientRect();
+  }
   function route() {
     const o = map.getBoundingClientRect(),
       W = o.width,
@@ -68,8 +74,12 @@ export function mountArchitecture(root, p, { calm }) {
     svg.setAttribute('width', W);
     svg.setAttribute('height', o.height);
     for (const id in el) {
-      const r = el[id].getBoundingClientRect();
-      box[id] = { l: r.left - o.left, r: r.right - o.left, t: r.top - o.top, b: r.bottom - o.top, x: (r.left + r.right) / 2 - o.left, h: r.height };
+      const r = el[id].getBoundingClientRect(),
+        bare = !el[id].matches('.open, .output, .decision'),
+        words = bare ? [...el[id].querySelectorAll('button > *')].map(reach) : [], // lines end at the words where there is no block
+        left = words.length ? Math.min(...words.map((q) => q.left)) - 14 : r.left,
+        right = words.length ? Math.max(...words.map((q) => q.right)) + 14 : r.right;
+      box[id] = { l: left - o.left, r: right - o.left, t: r.top - o.top, b: r.bottom - o.top, x: (r.left + r.right) / 2 - o.left, h: r.height };
     }
     const rowOf = (id) => (phone ? order.indexOf(id) : rows.findIndex((r) => r.some((n) => n.id === id))),
       lanes = new Map(),
@@ -110,7 +120,7 @@ export function mountArchitecture(root, p, { calm }) {
         }
         const [q0, k] = lanes.get(e.from),
           left = !q0,
-          x = left ? 5 + k * 9 : W - 5 - k * 9,
+          x = left ? 6 + k * 14 : W - 6 - k * 14,
           ax = left ? a.l : a.r,
           bx = left ? b.l : b.r,
           ay = a.t + 38,
@@ -123,7 +133,7 @@ export function mountArchitecture(root, p, { calm }) {
         if (phone) {
           lx = left ? b.l - 4 : b.r - 78;
           ly = b.t - 14;
-        } else if (Math.abs(ax - x) > 70) {
+        } else if (Math.abs(ax - x) > 130) {
           lx = left ? x + 4 : ax;
           ly = ay - 14;
         } else if (Math.abs(bx - x) > 130) {

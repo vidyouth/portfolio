@@ -27,8 +27,8 @@ test('projects list and every project detail resolve', async ({ request }) => {
   }
 });
 
-test('resume JSON never exposes contact details', async ({ request }) => {
-  const text = await (await request.get('/data/resume.json')).text();
+test('the data never holds the email address or a phone number', async ({ request }) => {
+  const text = await (await request.get('/data/index.json')).text();
   expect(text).not.toContain('@gmail.com');
   expect(text).not.toMatch(/\+91/);
 });

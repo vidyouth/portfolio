@@ -3,16 +3,17 @@
 Personal site for Vidyuth. Static Astro site served from Cloudflare's CDN, with one
 Cloudflare Worker in front for the contact API. Runs on free tiers; the only cost is the domain.
 
-The homepage tells the projects as one scroll: 3D cases arrive, hold and leave. Each project
+The homepage is laid out like a magazine: eight paper models stand as one building on the cover,
+the projects are its eight floors, and scrolling opens one at a time. Each project
 page has its architecture drawn on the page, which follows your scroll and opens each component
 in place. [FRONTEND.md](FRONTEND.md) describes the data API behind it.
 
 ## How it fits together
 
 ```
-GitHub push ─► CI (type-check, unit tests, build, resume PDFs, e2e) ─► Deploy (D1 migrations + wrangler deploy)
+GitHub push ─► CI (type-check, unit tests, build, e2e) ─► Deploy (D1 migrations + wrangler deploy)
 
-Visitor ─► Cloudflare CDN ─► static files from dist/  (HTML, PDFs, sitemap)
+Visitor ─► Cloudflare CDN ─► static files from dist/  (HTML, sitemap)
                          └► /api/* ─► Worker ─► Turnstile check ─► D1 (stored) ─► Resend
                                                                               ├► email to me (Reply-To = visitor)
                                                                               └► instant auto-reply to visitor
@@ -26,9 +27,8 @@ Visitor ─► Cloudflare CDN ─► static files from dist/  (HTML, PDFs, sitem
 | Architectures | `src/content/architecture/*.json` | Hand-written graph per project: components, connections, groups and walk-through flows; validated at build |
 | Data API | `src/pages/data/` | Static JSON built at deploy time: `/data/index.json` lists every endpoint |
 | Papers | `src/content/papers/*.md` | `draft: true` until you're ready to list them |
-| Resume | `src/data/resume.ts` | Single source for the site and the PDFs |
+| Profile | `src/data/profile.ts` | Experience, education, skills and links |
 | Lenses | `src/lib/lens.ts` | `ml-research`, `ai-engineering`, `fullstack`; `?lens=` in the URL |
-| Resume PDFs | `src/pages/resume/print/[lens].astro` → `scripts/build-resumes.mjs` | Built on every deploy to `/resume/vidyuth-baraneetharan-<lens>.pdf` |
 | Contact API | `worker/` | Origin check, honeypot, Turnstile, 3/hour per sender, salted IP hash (raw IPs never stored), Resend with idempotency keys |
 | Database | `migrations/` (Cloudflare D1) | Every enquiry is kept, with whether each email was sent |
 | SEO | `src/components/Seo.astro`, sitemap, `robots.txt` | Canonical URL, Open Graph, JSON-LD `Person` |
@@ -39,11 +39,11 @@ Visitor ─► Cloudflare CDN ─► static files from dist/  (HTML, PDFs, sitem
 
 ```sh
 npm ci
-npx playwright install chromium        # once, for resume PDFs and e2e tests
+npx playwright install chromium        # once, for e2e tests
 cp .dev.vars.example .dev.vars          # local secrets (Turnstile test key)
 npm run dev                             # Astro dev server (site only)
 
-npm run build:all                       # site + resume PDFs into dist/
+npm run build:all                       # the site into dist/
 npm run db:migrate:local
 npm run preview                         # site + Worker + local D1 on :8787
 
@@ -54,16 +54,25 @@ npm run check && npm test && npm run test:e2e
 
 | File | What it does |
 | --- | --- |
-| `src/lib/site.ts` | The data the pages show, taken from the projects, architectures and resume |
+| `src/lib/site.ts` | The data the pages show, taken from the projects, architectures and profile |
 | `src/data/skill-projects.ts` | Which projects each skill lights up on the homepage |
+| `src/site/loading.ts`, `src/styles/loading.css` | The loading page: the building goes up as the site arrives. Once a visit, never with reduced motion |
 | `src/site/templates.ts` | HTML of the homepage and project pages, used at build time and in the browser |
 | `src/site/main.js` | The 3D scene (Three.js) and moving between pages without a reload |
-| `src/site/icons.js` | Each project's icon shape and colours |
+| `src/site/art.ts` | Each project's art direction: page colour, layout, headline figure, how its name is set, and poster |
+| `src/site/models.js` | Loads the eight project objects from `public/models/` |
+| `src/site/motion.js` | Words and pictures that assemble as you scroll |
+| `src/site/field.js` | VIDYUTH on the cover, drawn as fine lines that move with the pointer |
+| `src/site/lines.js` | The same lines behind every project, drawing what it does and parting around the text |
+| `src/site/terrain.js` | The landscape of lines behind the contact form |
+| `src/data/about.ts` | The about text on the homepage |
+| `scripts/artwork/` | Makes the pictures in `public/art/` and the objects in `public/models/` with Blender's Python package (`bpy`) |
 | `src/site/arch.js` | The architecture on the page: components, lines, routes |
 | `src/site/results.js` | Interactive results per project. **The numbers are copied from the write-ups, so update them here too** |
 | `src/site/contact.js` | Contact form and Turnstile |
 
-Without WebGL or a graphics card the cases become flat icons, and with "reduce motion" on nothing moves by itself.
+Without WebGL or a graphics card the models become still pictures, and with "reduce motion" on nothing moves by itself.
+Design notes, decisions and image sources are in [design/](design/).
 `public/og-default.png` is the picture shown when the site is shared; it is a screenshot of the homepage.
 
 ## Updating projects
@@ -77,7 +86,7 @@ Without WebGL or a graphics card the cases become flat icons, and with "reduce m
 
 To add a new project: add its `.docx` with the next number, add the number to `PROJECTS` in the
 importer, write `src/content/architecture/<slug>.json`, and drop a diagram PNG in `public/diagrams/`.
-Then give it an icon in `src/site/icons.js` (the build fails without one) and results in `src/site/results.js`.
+Then give it art direction in `src/site/art.ts` (the build fails without it), an object in `scripts/artwork/models.py` (run it, then `finish_models.py`) and results in `src/site/results.js`.
 
 ## Accounts (set up)
 
