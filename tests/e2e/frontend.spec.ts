@@ -250,7 +250,7 @@ test('without a graphics card the page falls back to still pictures', async ({ p
 
 test('project buttons are readable in every colour', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const theme of ['light', 'dark', 'red']) {
+  for (const theme of ['light', 'dark', 'red', 'tesla', 'stardust']) {
     await page.goto('/');
     await page.evaluate((t) => localStorage.setItem('theme', t), theme);
     await page.reload();
@@ -364,7 +364,28 @@ test('the calm mode has no lightning until you ask for it', async ({ page }) => 
   await page.waitForTimeout(3000);
   expect(await bolts()).toBe(false);
   await page.locator('[data-strike]').click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'storm');
-  await page.locator('[data-strike]').click();
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'tesla');
+});
+
+test('every strike brings the next outfit, and the last one a clear sky', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const html = page.locator('html');
+  const call = page.locator('.call:visible').first();
+  for (const id of ['tesla', 'stardust']) {
+    await call.click();
+    await expect(html).toHaveAttribute('data-theme', id);
+  }
+  await page.reload(); // it stays on
+  await expect(html).toHaveAttribute('data-theme', 'stardust');
+  await expect(call).toHaveText('Clear the sky');
+  await call.click();
+  await expect(html).not.toHaveAttribute('data-theme', /./);
+  // clearing the sky halfway doesn't start again from the first one
+  await call.click();
+  await expect(html).toHaveAttribute('data-theme', 'tesla');
+  await page.locator('[data-clear]').click();
+  await expect(html).not.toHaveAttribute('data-theme', /./);
+  await call.click();
+  await expect(html).toHaveAttribute('data-theme', 'stardust');
 });

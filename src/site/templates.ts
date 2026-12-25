@@ -57,15 +57,14 @@ const picture = (name: string, alt: string, w: number, h: number, sizes: string)
 const NICK: Record<string, string> = { 'vuln-triage': 'Vulnerability Triage', 'floorplan-rlvr': 'Floor Plans' };
 export const PROOF = 'Choose a skill to see the projects that use it.';
 
-/** Three small squares that change the colours of the site. */
+/** Small squares: three change the colours of the site, the last one strikes it. */
 export const coloursHtml = `<div class="colours" role="group" aria-label="Colours">${[
   ['', 'Paper'],
   ['dark', 'Dark'],
   ['red', 'Red'],
-  ['storm', 'Thunderstruck'],
 ]
   .map(([id, label]) => `<button type="button" data-theme-is="${id}" aria-pressed="${!id}" title="${label}"><span class="unseen">${label}</span></button>`)
-  .join('')}</div>`;
+  .join('')}<button type="button" data-next aria-pressed="false" title="Strike it"><span class="unseen">Next outfit</span></button></div>`;
 
 const external = 'target="_blank" rel="noopener"';
 
@@ -78,13 +77,12 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
     <h1>I build intelligent things. <span>I care about how they’re designed.</span></h1>
     <p>${esc(person.title)}. I build AI that checks its own work, from research to full products.</p>
     <p class="cv"><b>Resume</b>${me.resumes.map((r) => `<a href="${esc(r.href)}" ${external}>${esc(r.label)}</a>`).join('')}</p>
-    <button class="call" type="button" data-strike><b class="day">Strike it</b><b class="night">Clear the sky</b></button>
+    <div class="calls"><button class="call" type="button" data-strike><b class="day">Strike it</b><b class="night">Strike again</b></button><button class="call clear" type="button" data-clear><b>Clear the sky</b></button></div>
     <div class="row"><button class="btn" data-go="tour">See the projects</button><button class="btn line" data-go="resume">Resume</button></div>
   </div>
   <span class="slot" id="tower"></span>
   <ul id="plan" class="plan" aria-label="Projects in this building">${projects.map((p, i) => `<li style="--i:${i}"><a href="${projectPath(p)}">${esc(short(p))}</a><i></i></li>`).join('')}</ul>
   <p class="mast" aria-hidden="true">${esc(first)}</p>
-  <canvas id="wall" aria-hidden="true"></canvas>
   <canvas id="sky" aria-hidden="true"></canvas>
 </section>
 <section id="about">

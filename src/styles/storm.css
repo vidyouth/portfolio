@@ -213,21 +213,6 @@
 #open {
   cursor: crosshair;
 }
-#wall {
-  display: none;
-}
-.tiled #wall {
-  display: block;
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: calc(var(--name) * 0.86);
-}
-.tiled .mast {
-  visibility: hidden;
-}
 .call {
   align-items: center;
   display: inline-flex;
@@ -244,36 +229,58 @@
 .call:hover {
   padding-right: 42px;
 }
-[data-theme='storm'] .call {
+[data-struck] .call {
   padding-right: 38px;
   clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 52%, calc(100% - 4px) 52%, calc(100% - 17px) 100%, 0 100%);
 }
-[data-theme='storm'] .call:hover {
+[data-struck] .call:hover {
   padding-right: 58px;
 }
-.night,
-[data-theme='storm'] .day {
+.calls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+/* a plain way back. After the last outfit it is what a strike does anyway, so there is only one button */
+:root:not([data-struck]) .clear {
   display: none;
 }
-[data-theme='storm'] .night {
+:root.final .call:not(.clear) {
+  display: none;
+}
+[data-struck]:not(.final) .clear {
+  padding-inline: 12px;
+  background: none;
+  color: inherit;
+  clip-path: none;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.night,
+[data-struck='live'] .play .day,
+[data-struck] .call .day {
+  display: none;
+}
+[data-struck='live'] .play .night,
+[data-struck] .call .night {
   display: inline;
 }
-.colours [data-theme-is='storm']::before {
-  background: linear-gradient(135deg, #ffe600 50%, #0b0a10 50%);
+.colours [data-next]::before {
+  background: linear-gradient(135deg, #7d95ff 50%, #04061c 50%);
 }
 
-/* ---------- what only a strike brings: warped names, and cards cut along a bolt ---------- */
-[data-theme='storm'] [data-scene] {
+/* ---------- what only a strike brings: warped names, and cards cut along a bolt. Only in the outfits that carry lightning ---------- */
+[data-struck='live'] [data-scene] {
   --s-bare: 0;
 }
-[data-theme='storm'] .play.right .card {
+[data-struck='live'] .play.right .card {
   clip-path: var(--zag);
 }
-[data-theme='storm'] .play.left .card {
+[data-struck='live'] .play.left .card {
   clip-path: var(--zig);
 }
 /* the name runs the full width, so the card stops where the letters start */
-[data-theme='storm'] {
+[data-struck='live'] {
   & [data-scene='vuln-triage'] { --top: min(var(--h) * 0.27, 34vw); }
   & [data-scene='floorplan-rlvr'] { --top: min(var(--h) * 0.26, 32vw); }
   & [data-scene='referrai'] { --low: min(var(--h) * 0.3, 34vw); }
@@ -282,117 +289,11 @@
   & [data-scene='hackforge'] { --low: min(var(--h) * 0.32, 36vw); }
 }
 
-/* ---------- Thunderstruck: what a strike turns the page into ---------- */
-[data-theme='storm'] {
-  color-scheme: dark;
-  --terracotta: #ffe600;
-  --ink: #0b0a10;
-  --paper: #fff;
-  --stone: #ff2e93;
-  --sand: #b9a2ff;
-  --bg: #0b0a10;
-  --fg: #fff;
-  --sheet: #17141f;
-  --tint: #17141f;
-  --head: #0b0a10fe;
-  --accent: #ffe600;
-  --on-accent: #0b0a10;
-  --warm: #ffe600;
-  --quiet: #c0bad2;
-  --rule: #ffffff4d;
-  --hatch: #ffffff1f;
-  --thread: #ffe60099;
-  --track: #332d45;
-  --shade: #000;
-  --ink-rgb: 255, 230, 0;
-  --f-terracotta: #ffe600;
-  --on-terracotta: #0b0a10;
-  --btn-terracotta: #0b0a10;
-  --btn-text-terracotta: #ffe600;
-  --f-sand: #b9a2ff;
-  --on-sand: #0b0a10;
-  --mark-sand: #0b0a10;
-  --f-stone: #ff2e93;
-  --on-stone: #0b0a10;
-  --mark-stone: #0b0a10;
-  --btn-text-stone: #fff;
-  --f-ink: #0b0a10;
-  --on-ink: #fff;
-  --f-paper: #fff;
-  --on-paper: #0b0a10;
-  --mark-paper: #ff2e93;
-  --m-ink: #1c1828;
-  --m-stone: #ff2e93;
-  --m-sand: #b9a2ff;
-  --m-paper: #ffffff;
-  --s-ink: #0b0a10;
-  --s-lil: #b9a2ff;
-  --s-mag: #ff2e93;
-  --s-wht: #fff;
-  --s-deep: #1b0f33;
-  --big: 'Anybody Variable', Heros, sans-serif;
+/* an outfit is cut in along a bolt, the building with everything else */
+.struck :is(#stage, canvas.lines) {
+  view-transition-name: none;
 }
-[data-theme='storm'] [data-scene] {
-  --s-card-on: #0b0a10;
-  --s-yel: #ffe600;
-  --s-mag: #ff2e93;
-}
-[data-theme='storm'] :is(.name, .say h2, .sec h2, .band h2, #end h2, .number b, .lost h1, .cover h1, .play .line, .stat b, .figure b, .dialog [data-out], .facts b) {
-  font-family: 'Anybody Variable', Heros, sans-serif;
-  font-weight: 900;
-  font-stretch: 66%;
-  letter-spacing: -0.02em;
-}
-[data-theme='storm'] .cover h1 span {
-  font-weight: 900;
-  color: var(--accent);
-}
-[data-theme='storm'] :is(.play .line, .dialog [data-out]) {
-  font-weight: 800;
-  font-stretch: 84%;
-}
-[data-theme='storm'] .band.story h2 {
-  font-stretch: 100%;
-}
-[data-theme='storm'] .play .btn {
-  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 52%, calc(100% - 4px) 52%, calc(100% - 17px) 100%, 0 100%);
-  padding-right: 34px;
-}
-[data-theme='storm'] #about figure {
-  background: var(--accent);
-}
-[data-theme='storm'] #about img {
-  mix-blend-mode: multiply;
-  filter: contrast(1.5);
-}
-[data-theme='storm'] .poster {
-  & [fill='#b94b32'], & [fill='#B94B32'] { fill: #ffe600; }
-  & [stroke='#b94b32'] { stroke: #ffe600; }
-  & [fill='#d8d0c1'] { fill: #b9a2ff; }
-  & [fill='#a7a69b'] { fill: #ff2e93; }
-  & [stroke='#a7a69b'] { stroke: #ff2e93; }
-  & [fill='#20201e'] { fill: #0b0a10; }
-  & [stroke='#20201e'] { stroke: #0b0a10; }
-  & [fill='#f1eee7'] { fill: #fff; }
-  & [stroke='#f1eee7'] { stroke: #fff; }
-}
-/* white letters are lost on the yellow sheets */
-[data-theme='storm'] .poster:has(> rect:first-child:is([fill='#b94b32'])) .pt[fill='#f1eee7'] {
-  fill: #0b0a10;
-}
-/* and yellow ones on the white sheets */
-[data-theme='storm'] .poster:has(> rect:first-child:is([fill='#f1eee7'])) .pt[fill='#b94b32'] {
-  fill: #ff2e93;
-}
-[data-theme='storm'] .pt {
-  font-family: 'Anybody Variable', Heros, sans-serif;
-  font-weight: 900;
-  font-stretch: 66%;
-  letter-spacing: -0.02em;
-}
-/* the storm is cut in along a bolt */
-.struck::view-transition-new(root),
-.struck::view-transition-new(lines) {
+.struck::view-transition-new(root) {
   animation: cut 0.65s cubic-bezier(0.6, 0, 0.2, 1) both;
 }
 @keyframes cut {
@@ -411,13 +312,15 @@
   .cover :is(h1, p) {
     flex: 1 0 100%;
   }
-  .call {
+  .calls {
     order: 3;
+    align-self: end;
+  }
+  .call {
     min-height: 44px;
     margin: 0;
     padding-inline: 14px;
     font-size: inherit;
-    align-self: end;
   }
   .cover .row {
     flex-wrap: nowrap;
@@ -474,5 +377,4 @@
     height: 60vh;
     min-height: 440px;
   }
-  .tiled #wall { height: calc(var(--name) * 1.5); }
 }

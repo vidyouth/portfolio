@@ -84,7 +84,8 @@ export class Stage {
 /** Frame-rate independent easing. */
 export const ease = (from: number, to: number, rate: number, dt: number) => to + (from - to) * Math.exp(-rate * dt);
 
-/** The lettering of labels drawn on a canvas. */
-export const FACE = '"Anybody Variable", Heros, sans-serif';
+/** The lettering of labels drawn on a canvas. An outfit brings its own. */
+export let FACE = '"Anybody Variable", Heros, sans-serif';
+export const dress = (el: Element) => { FACE = getComputedStyle(el).getPropertyValue('--big').trim() || FACE; };
 /** The same by day. */
 export const PLAIN = 'Heros, Helvetica, Arial, sans-serif';

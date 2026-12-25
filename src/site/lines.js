@@ -206,6 +206,12 @@ export function mountLines(before, list, { calm, live = false }) {
     H = 0,
     was = '',
     shown = false;
+  /** The drawing follows the scroll a moment later, so a fast scroll doesn't rush it. */
+  const follow = (s, r, dt) => {
+    const want = progress(r, s.settle);
+    s.q = calm || s.q === undefined || Math.abs(want - s.q) < 0.002 ? want : s.q + (want - s.q) * (1 - Math.exp(-dt * 6));
+    return s.q;
+  };
   // a spread that settles is finished when it reaches the top of the screen, and then stands still
   const progress = (r, settle) => {
     if (calm) return 1;
@@ -229,7 +235,12 @@ export function mountLines(before, list, { calm, live = false }) {
     hand.ring *= Math.exp(-dt * 1.9);
     if (hand.press < 0.004) hand.press = 0;
     if (hand.ring < 0.004) hand.ring = 0;
-    const key = `${i}|${boxes[i].top}|${boxes[i].bottom}|${w}|${h}|${hand.press && hand.x + hand.y * 9 + hand.press}|${(hand.ring || live) && Math.floor(now * (hand.ring ? 1000 : 11))}`;
+    const j = Math.min(i + 1, spreads.length - 1),
+      a = spreads[i],
+      b = spreads[j],
+      qa = follow(a, boxes[i], dt),
+      qb = i === j ? qa : follow(b, boxes[j], dt);
+    const key = `${i}|${qa}|${qb}|${boxes[i].top}|${boxes[i].bottom}|${w}|${h}|${hand.press && hand.x + hand.y * 9 + hand.press}|${(hand.ring || live) && Math.floor(now * (hand.ring ? 1000 : 11))}`;
     if (key === was) return; // nothing moved
     was = key;
     shown = true;
@@ -242,10 +253,7 @@ export function mountLines(before, list, { calm, live = false }) {
       gl.uniform2f(uni.size, W, H);
       gl.uniform1f(uni.dpr, dpr);
     }
-    const j = Math.min(i + 1, spreads.length - 1),
-      a = spreads[i],
-      b = spreads[j],
-      edge = boxes[i].bottom,
+    const edge = boxes[i].bottom,
       next = i === j ? { top: 0, bottom: 0 } : boxes[j],
       touching = i !== j && Math.abs(next.top - edge) < 2; // only neighbours turn into each other
     const words = new Float32Array(WORDS * 8);
@@ -254,7 +262,7 @@ export function mountLines(before, list, { calm, live = false }) {
     );
     gl.uniform4fv(uni.words, words);
     gl.uniform2i(uni.which, a.id, touching ? b.id : a.id);
-    gl.uniform2f(uni.prog, progress(boxes[i], a.settle), progress(boxes[j], b.settle));
+    gl.uniform2f(uni.prog, qa, qb);
     gl.uniform1f(uni.mixed, !touching ? 0 : Math.min(1, Math.max(0, 1 - edge / h)));
     gl.uniform1f(uni.time, now);
     gl.uniform1f(uni.live, live ? 1 : 0);

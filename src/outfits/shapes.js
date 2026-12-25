@@ -1,0 +1,58 @@
+// The project models and the letters of the name, as plain shapes that an outfit can dress.
+import * as THREE from 'three';
+import font from './letters.json';
+
+/** A model of the site at its full size: x and y along its base, z up. */
+export function modelShape(mesh) {
+  const from = mesh.geometry.toNonIndexed(),
+    g = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal']) {
+    const a = from.attributes[name],
+      out = new Float32Array(a.count * 3),
+      k = name === 'position' ? 4 : 1; // positions are stored as a quarter of their size
+    for (let i = 0; i < a.count; i++) out.set([a.getX(i) * k, a.getY(i) * k, a.getZ(i) * k], i * 3);
+    g.setAttribute(name, new THREE.BufferAttribute(out, 3));
+  }
+  return g;
+}
+
+/** The letters of the name, one unit tall. `font` holds the outlines of a bold Helvetica. */
+export function letterShapes(word, { depth = 0.26, bevel = 0.035, segments = 3 } = {}) {
+  return [...word].map((ch) => {
+    const path = new THREE.ShapePath(),
+      { p, w } = font[ch];
+    for (const [op, ...a] of p) {
+      if (op === 'moveTo') path.moveTo(...a);
+      else if (op === 'lineTo') path.lineTo(...a);
+      else if (op === 'curveTo') path.bezierCurveTo(...a);
+    }
+    // the ring inside the D is a hole
+    const [outer, ...holes] = path.subPaths.map((s) => s.getPoints(14)).sort((a, b) => Math.abs(THREE.ShapeUtils.area(b)) - Math.abs(THREE.ShapeUtils.area(a))),
+      shape = new THREE.Shape(outer);
+    shape.holes = holes.map((s) => new THREE.Path(s));
+    let g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: segments });
+    g.translate(-w / 2, -0.5, -depth / 2);
+    if (g.index) g = g.toNonIndexed();
+    g.clearGroups();
+    g.deleteAttribute('uv');
+    return Object.assign(g, { w });
+  });
+}
+/** Letters side by side, as wide as `width` and no taller than `height`: [x, scale] for each. */
+export function row(shapes, width, height = Infinity, tight = 0.93) {
+  const sum = shapes.reduce((a, g) => a + g.w * tight, 0),
+    s = Math.min(width / sum, height);
+  let x = (-sum * s) / 2;
+  return shapes.map((g) => {
+    const w = g.w * tight * s;
+    x += w;
+    return [x - w / 2, s];
+  });
+}
+/** VID over YUTH, for a phone: [x, y, scale] for each. */
+export function twoRows(shapes, W, height, gap = 0.95) {
+  const a = shapes.slice(0, 3),
+    b = shapes.slice(3),
+    s = Math.min(height, (W * 0.95) / (b.reduce((n, g) => n + g.w, 0) * gap));
+  return [...row(a, 99, s, gap).map(([x]) => [x, s * 0.53, s]), ...row(b, 99, s, gap).map(([x]) => [x, -s * 0.53, s])];
+}

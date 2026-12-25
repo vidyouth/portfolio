@@ -1,6 +1,8 @@
 // The landscape behind the contact form: the same fine lines as the cover, now
 // a surface. The land rises under the pointer and settles again when it leaves.
 
+import { hex6, rgb } from '../storm/stage';
+
 const VERT = `#version 300 es
 in vec2 at;           // x across, and which side of the line
 in float row;
@@ -87,9 +89,11 @@ export function mountTerrain(host, { calm = false } = {}) {
     gl.vertexAttribPointer(l, k, gl.FLOAT, false, 12, o);
   }
   gl.uniform1f(uni.rows, ROWS);
-  gl.uniform3f(uni.line, 241 / 255, 238 / 255, 231 / 255);
-  gl.uniform3f(uni.ground, 32 / 255, 32 / 255, 30 / 255);
-  gl.clearColor(32 / 255, 32 / 255, 30 / 255, 1);
+  const css = getComputedStyle(document.documentElement);
+  gl.uniform3f(uni.line, ...rgb(hex6(css.getPropertyValue('--paper').trim())));
+  const ground = rgb(hex6(css.getPropertyValue('--ink').trim()));
+  gl.uniform3f(uni.ground, ...ground);
+  gl.clearColor(...ground, 1);
   host.prepend(canvas);
 
   let W = 0,

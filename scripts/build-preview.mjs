@@ -24,7 +24,7 @@ html = local(html)
   .replace(/<link rel="(?:canonical|icon|stylesheet|modulepreload)"[^>]*>/g, '')
   .replace(/<meta (?:property|name)="(?:og|twitter):[^>]*>/g, '')
   .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
-  .replace(/<title>[^<]*<\/title>/, `<title>${title}</title><meta name="claude:search" content="A preview of a portfolio website for an AI engineer. The cover has a building of project models that you can turn by dragging, and lightning that strikes where you click. Eight projects follow, each with a picture you can play with.">`)
+  .replace(/<title>[^<]*<\/title>/, `<title>${title}</title><meta name="claude:search" content="A preview of a portfolio website for an AI engineer. The cover has a building of project models that you can turn by dragging, and a strike of lightning that dresses the whole site in a new look. Eight projects follow, each with a picture you can play with.">`)
   .replace(src ? src[0] : inline[0], '')
   .replace('</head>', '<link rel="stylesheet" href="site.css"></head>')
   .replace('</body>', '<script type="module" src="site.js"></script></body>');

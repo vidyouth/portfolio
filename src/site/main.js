@@ -9,7 +9,9 @@ import { mountLines } from './lines.js';
 import { mountThread } from './thread.js';
 import { mountTerrain } from './terrain.js';
 import { canDraw, mountPlay, mountSky } from '../storm/play';
-import { wall } from '../storm/hero';
+import { OUTFITS } from '../outfits/list';
+import { starry } from '../outfits/stars';
+import { wardrobe } from '../outfits/wardrobe';
 import { COLOURS } from './models.js';
 import { PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
@@ -70,33 +72,57 @@ if (PREVIEW) {
 /** Runs a change of the page as one movement, where the browser can. */
 const move = (change) => (calm || document.hidden || !document.startViewTransition ? (change(), null) : document.startViewTransition(change));
 
-/* ---------- colours ---------- */
+/* ---------- colours, and what a strike dresses the page in ---------- */
 const root = document.documentElement;
+const outfit = (id = root.dataset.theme) => OUTFITS.find((o) => o.id === id);
+/** A value that outlives the visit. Private windows may refuse to keep it. */
+const keep = (key, value) => {
+  try {
+    return value === undefined ? localStorage.getItem(key) : localStorage.setItem(key, value);
+  } catch {
+    return null;
+  }
+};
+/** What the next strike brings: every strike a new outfit, and after the last one a clear sky. */
+function upcoming() {
+  const now = OUTFITS.indexOf(outfit());
+  if (now >= 0) return OUTFITS[now + 1]?.id ?? '';
+  return OUTFITS[(OUTFITS.indexOf(outfit(keep('worn'))) + 1) % OUTFITS.length].id;
+}
 function pressed() {
   $$('[data-theme-is]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeIs === (root.dataset.theme ?? '')));
+  const on = outfit();
+  $$('[data-next]').forEach((b) => {
+    b.setAttribute('aria-pressed', !!on);
+    b.title = on ? `${on.name}. Press for the next outfit` : 'Strike it';
+  });
+  root.classList.toggle('final', on === OUTFITS.at(-1));
 }
 document.addEventListener('click', (ev) => {
+  if (ev.target.closest('[data-next]')) return repaint(upcoming());
   const b = ev.target.closest('[data-theme-is]'),
     theme = b?.dataset.themeIs;
   if (!b || theme === (root.dataset.theme ?? '')) return;
   repaint(theme);
 });
 function repaint(theme) {
-  const struck = theme === 'storm' || root.dataset.theme === 'storm';
+  const on = outfit(theme),
+    struck = !!on || !!outfit();
   root.classList.add('repaint');
   root.classList.toggle('struck', struck);
   const run = move(() => {
     if (theme) root.dataset.theme = theme;
     else delete root.dataset.theme;
+    if (on) root.dataset.struck = on.live ? 'live' : 'calm';
+    else delete root.dataset.struck;
     pressed();
-    if (gl) tone();
+    if (gl) tone(struck);
     effects?.();
     effects = enter(page.hidden ? home : page, false);
   });
   (run?.finished ?? Promise.resolve()).finally(() => root.classList.remove('repaint', 'struck'));
-  try {
-    localStorage.setItem('theme', theme);
-  } catch {} // private windows
+  keep('theme', theme);
+  if (on) keep('worn', theme);
 }
 pressed();
 
@@ -176,10 +202,15 @@ async function build() {
   });
   bodies.forEach((o, i) => (o.i = i));
   gl = { renderer, scene, camera, sun, sky, wall, warm: model.warm, tints: model.tints, tall: z, W: 0, H: 0 };
+  closet = wardrobe(gl, bodies, VIEW, $('.mast').textContent.toUpperCase());
 }
 
-/** Gives the 3D scene the colours of the page. */
-function tone() {
+let closet = null; // the outfits for the 3D scene
+/** Gives the 3D scene the colours of the page, or its outfit. */
+function tone(struck) {
+  const o = M?.stops[0][0]; // the building on the cover, where the strike lands
+  closet.wear(outfit()?.id, struck && !calm && new THREE.Vector3(o ? ((o.x - M.W / 2) * VIEW) / M.H : 0, 0, 0.6));
+  if (closet.on) return;
   const css = getComputedStyle(document.documentElement),
     colour = (name) => css.getPropertyValue(name).trim(),
     night = css.colorScheme === 'dark'; // one hard lamp in a dark room
@@ -327,6 +358,13 @@ function pose(o, s, y, t, u, r) {
   if (s.kind === 'open') {
     floor(o, s, y + dock.y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7 + jolt * 0.5, 0.16 * Math.sin(t * 0.22));
     if (pick === o.i) r.p.x += r.s * 0.7;
+    const back = closet.on?.back;
+    if (back) {
+      // further away and larger by as much, so it looks the same but stands behind the name
+      const eye = gl.camera.position.z;
+      r.p.set(r.p.x * back, r.p.y * back, eye + (r.p.z - eye) * back);
+      r.s *= back;
+    }
   }
   else if (s.kind === 'used') {
     const b = $('#used').getBoundingClientRect();
@@ -337,9 +375,9 @@ function pose(o, s, y, t, u, r) {
     // it comes in over the title as a flat plan and stands up beside the words. Everything is in place when
     // the page reaches the top and stays so for the whole HOLD; it folds flat again while the page leaves
     const d = calm ? HOLD : (ys - s.top) / H, // screens scrolled since its page reached the top
-      go = 1 - ease((d + 0.8) / 0.8),
+      go = 1 - ease((d + 0.95) / 0.95),
       leave = ease((d - HOLD) / 0.9),
-      up = ease((d + 0.4) / 0.4) * (1 - leave * 0.9),
+      up = ease((d + 0.55) / 0.55) * (1 - leave * 0.9),
       sway = clamp(go * 4 + leave * 4, 0, 1), // none at all while the page stands still
       b = s.el.getBoundingClientRect(),
       title = $('.name', s.name).getBoundingClientRect(),
@@ -439,7 +477,7 @@ function draw(dt, now) {
   if (w !== gl.W || h !== gl.H) {
     gl.W = w;
     gl.H = h;
-    renderer.setPixelRatio(sharp);
+    renderer.setPixelRatio(closet.on ? Math.min(sharp, closet.sharp()) : sharp);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -459,7 +497,7 @@ function draw(dt, now) {
     t = calm ? 0 : now;
   const f = (r) => (calm ? 1 : 1 - Math.exp(-dt * r));
   // a long jump (skip button, back) lands at once instead of replaying every project
-  ys = calm || Math.abs(y - ys) > h * 1.6 ? y : ys + (y - ys) * f(9);
+  ys = calm || Math.abs(y - ys) > h * 1.6 ? y : ys + (y - ys) * f(6);
   moor();
   const settle = age > 1.1 ? 1 : f(5 + 30 * (age / 1.1) ** 3);
   jolt *= 1 - f(2.6);
@@ -468,7 +506,7 @@ function draw(dt, now) {
   look += (aim.x * 5 * much - look) * f(5);
   nod += (aim.y * much - nod) * f(5);
   if (!grip && !calm) {
-    turned += speed * dt;
+    turned += (speed + (settled ? 0 : (closet.on?.spin ?? 0))) * dt;
     speed *= Math.exp(-dt * 2.2);
   }
   // the lower floors follow the upper ones a moment later, so the building twists and straightens
@@ -517,7 +555,7 @@ function draw(dt, now) {
     o.k += (T.s - o.k) * (open || age < 1.1 ? f(6) : r);
     o.g.scale.setScalar(Math.max(o.k, 0.001));
     o.g.visible = o.k > 0.01;
-    o.lift += (T.out - o.lift) * f(isOpen ? 1.8 : 5);
+    o.lift += (T.out - o.lift) * f(isOpen ? 1.8 : 3.4);
     o.mesh.scale.z = 4 * Math.max(0.01, o.lift);
   }
   settled = !!M && !open && scrollY > M.stops[0].at(-1).a;
@@ -526,7 +564,9 @@ function draw(dt, now) {
     if (scrollY < h) label($('#plan'), $('#tower'), u, h);
     else if (settled) label($('#row'), $('#used'), u, h);
   }
-  renderer.render(scene, camera);
+  if (!closet.on) return renderer.render(scene, camera);
+  const cover = !open && !home.hidden && y < h ? $('#open').getBoundingClientRect() : null;
+  closet.render({ dt, now, still: calm, dock, w, h, cover: cover && (h / 2 - cover.top - cover.height / 2 + dock.y) * u, building: !open && (y < h || settled) });
 }
 
 /* Every project has a page of its own, which stands still for a moment while its model lands. */
@@ -726,37 +766,28 @@ function show() {
 }
 /** Starts the scroll effects and line drawings of the page that is now showing. */
 function enter(root, first) {
-  const stop = [mountMotion(root, { calm })];
+  const stop = [mountMotion(root, { calm }), outfit()?.stars && starry()];
   const mast = $('.mast', root),
     room = $('.room', root);
   if (mast) {
     const draws = canDraw(),
-      letters = draws && $('#wall', root),
-      storm = document.documentElement.dataset.theme === 'storm',
-      tiled = letters && storm;
-    root.classList.toggle('tiled', !!tiled);
+      struck = !!outfit();
     stop.push(mountPlay(root, calm));
-    const name = tiled && wall(letters, mast.textContent.toUpperCase(), storm ? NIGHT : DAY, calm);
-    const field = !tiled && gl && mountField(mast.parentElement, mast, { calm, gap: LINE, full: 0.86, open: 0.42, fine: 0.12 });
+    const field = !struck && gl && mountField(mast.parentElement, mast, { calm, gap: LINE, full: 0.86, open: 0.42, fine: 0.12 });
     if (field && first && !calm) field.pulse(1);
     sky = draws && mountSky($('#sky', root), {
       calm,
-      every: storm ? 6.5 : 0,
       target: () => {
         const b = $('#tower').getBoundingClientRect(),
           s = $('#sky').getBoundingClientRect();
         return [b.left - s.left + b.width * (0.42 + Math.random() * 0.2), b.top - s.top + b.height * 0.16];
       },
-      landed: (x, y) => {
+      landed: () => {
         jolt = calm ? 0 : 1;
         field?.pulse?.(1);
-        if (name) {
-          const b = letters.getBoundingClientRect();
-          name.hit(x - b.left, y - b.top);
-        }
       },
     });
-    stop.push(name?.stop, sky?.stop, typeof field === 'function' ? field : field?.stop, gl && mountTerrain(room, { calm }), mountThread(root, { calm }));
+    stop.push(sky?.stop, typeof field === 'function' ? field : field?.stop, gl && mountTerrain(room, { calm }), mountThread(root, { calm }));
   }
   if (gl) {
     const spreads = $$('.step, #hero, .number, #next .big', root).map((el) => ({
@@ -765,7 +796,7 @@ function enter(root, first) {
       id: P.findIndex((p) => p.slug === el.dataset.slug),
       words: $$('.name, .what, #intro, nav, small, .number p', el),
     }));
-    lines = mountLines(berth, spreads, { calm, live: !calm && document.documentElement.dataset.theme === 'storm' });
+    lines = mountLines(berth, spreads, { calm, live: !calm && !!outfit()?.live });
     stop.push(() => {
       lines?.stop();
       lines = null;
@@ -775,21 +806,19 @@ function enter(root, first) {
   return () => stop.forEach((f) => f?.());
 }
 const LINE = (box) => clamp(box.width / 180, 4, 11); // pixels between two lines of the cover
-// the tile and the letter of each part of the name
-const DAY = [['yel', 'wht'], ['ink', 'wht'], ['lil', 'ink'], ['ink', 'wht'], ['wht', 'ink'], ['yel', 'wht'], ['ink', 'wht']],
-  NIGHT = [['yel', 'ink'], ['ink', 'yel'], ['lil', 'ink'], ['ink', 'yel'], ['yel', 'ink'], ['wht', 'ink'], ['yel', 'ink']];
 let sky = null;
-/** Clicking the cover strikes it, and a strike turns Clear Sky into Thunderstruck and back. */
+/** Clicking the cover strikes it, and every strike changes the outfit. */
 let down = 0;
 $('#open').addEventListener('pointerdown', (ev) => (down = ev.clientX));
 $('#open').addEventListener('click', (ev) => {
   if (ev.detail && Math.abs(ev.clientX - down) > 6) return; // you were turning the building
-  const call = ev.target.closest('[data-strike]');
+  const call = ev.target.closest('[data-strike], [data-clear]');
   if ((!call && ev.target.closest('a, button')) || !sky) return;
   const b = $('#sky').getBoundingClientRect();
   if (call) sky.fire();
   else sky.fire(ev.clientX - b.left, ev.clientY - b.top);
-  setTimeout(() => repaint(document.documentElement.dataset.theme === 'storm' ? '' : 'storm'), calm ? 0 : 260);
+  const to = call?.matches('[data-clear]') ? '' : upcoming();
+  setTimeout(() => repaint(to), calm ? 0 : 260);
 });
 let effects = null; // stops the effects of the page that is showing
 let leave = null; // stops the effects and the open diagram when you leave their page
@@ -838,4 +867,15 @@ if (gl) {
   running = true;
   last = performance.now();
   requestAnimationFrame(frame);
+}
+/* Make the next outfit ready a piece at a time while nothing happens, so that a strike never waits for it. */
+if (gl) {
+  const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 200));
+  const sew = () => {
+    if (scrollY > innerHeight || document.hidden) return setTimeout(sew, 1500);
+    const id = upcoming() || OUTFITS[0].id;
+    if (closet.sew(id)) setTimeout(sew, 2500); // look again: a strike may have changed what comes next
+    else idle(sew);
+  };
+  setTimeout(sew, 1800);
 }

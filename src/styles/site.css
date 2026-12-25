@@ -577,7 +577,7 @@ body:not(.flat) :is(#tower, #used).drag {
 }
 @media (hover: hover) {
   .name {
-    transition: --t 0.7s var(--ease);
+    transition: --t 0.9s var(--ease);
   }
   a:hover > .name {
     --t: 0.5;

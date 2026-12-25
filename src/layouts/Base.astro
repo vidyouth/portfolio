@@ -1,5 +1,6 @@
 ---
 import Seo from '../components/Seo.astro';
+import { OUTFITS } from '../outfits/list';
 interface Props {
   title: string;
   description: string;
@@ -7,6 +8,7 @@ interface Props {
   bodyClass?: string;
 }
 const { title, description, noindex, bodyClass } = Astro.props;
+const looks = Object.fromEntries([['dark', ''], ['red', ''], ...OUTFITS.map((o) => [o.id, o.live ? 'live' : 'calm'])]);
 ---
 <!doctype html>
 <html lang="en">
@@ -14,11 +16,12 @@ const { title, description, noindex, bodyClass } = Astro.props;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <script is:inline>
+    <script is:inline define:vars={{ looks }}>
       // before the first paint, so the page never flashes in the wrong colours
       try {
         const theme = localStorage.getItem('theme');
-        if (theme === 'dark' || theme === 'red' || theme === 'storm') document.documentElement.dataset.theme = theme;
+        if (Object.hasOwn(looks, theme)) document.documentElement.dataset.theme = theme;
+        if (looks[theme]) document.documentElement.dataset.struck = looks[theme];
       } catch {}
     </script>
     <Seo title={title} description={description} noindex={noindex ?? false} />

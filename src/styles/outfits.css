@@ -1,0 +1,263 @@
+/* What a strike dresses the page in. An outfit gives a handful of colours and a typeface (first part);
+   the second part cuts every page from them. src/outfits/ makes its building and models. See design/MODES.md. */
+@font-face {
+  /* wide letters, made small enough to fit where Helvetica stands */
+  font-family: Krona;
+  src: url('@fontsource/krona-one/files/krona-one-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+  size-adjust: 72%;
+  ascent-override: 130%;
+  descent-override: 32%;
+}
+@font-face {
+  font-family: Italiana;
+  src: url('@fontsource/italiana/files/italiana-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+  size-adjust: 110%;
+}
+
+/* ---------- Tesla ---------- */
+:root[data-theme='tesla'] {
+  --night: #05071a;
+  --lume: #eaf0ff;
+  --spark: #8fa3ff; /* light enough to read as text */
+  --lilac: #c3ceff;
+  --deep: #0b1036;
+  --mid: #3d55e6;
+  --air: radial-gradient(110% 90% at 50% 42%, #0b112b, #05071a 55%, #020309);
+  --big: Krona, Heros, sans-serif;
+  --track-by: -0.05em;
+}
+/* ---------- Stardust ---------- */
+:root[data-theme='stardust'] {
+  --night: #0c1224;
+  --lume: #eef2ff;
+  --spark: #ffc98a;
+  --bolt: #a9c2ff;
+  --lilac: #cdd8fa;
+  --deep: #151e3a;
+  --mid: #6f8fe0;
+  --air: radial-gradient(60% 70% at 72% 30%, #1c2a4f99, transparent), radial-gradient(55% 60% at 12% 80%, #1a264899, transparent), radial-gradient(40% 50% at 40% 10%, #162140, transparent), #0a0f1f;
+  --big: Italiana, Heros, serif;
+  --track-by: -0.02em;
+}
+
+/* ---------- every outfit ---------- */
+:root[data-struck] {
+  color-scheme: dark;
+  --terracotta: var(--spark);
+  --pale: color-mix(in srgb, var(--mid) 45%, var(--lume));
+  --ink: var(--night);
+  --paper: var(--lume);
+  --stone: var(--mid);
+  --sand: var(--deep);
+  --bg: var(--night);
+  --fg: var(--lume);
+  --sheet: var(--deep);
+  --tint: var(--night);
+  --head: color-mix(in srgb, var(--night) 99%, transparent);
+  --accent: var(--lume);
+  --on-accent: var(--night);
+  --warm: var(--spark);
+  --quiet: color-mix(in srgb, var(--lume) 74%, var(--night));
+  --rule: color-mix(in srgb, var(--lume) 28%, transparent);
+  --hatch: color-mix(in srgb, var(--lume) 10%, transparent);
+  --thread: color-mix(in srgb, var(--spark) 60%, transparent);
+  --track: color-mix(in srgb, var(--lume) 16%, var(--night));
+  --ink-rgb: 234, 240, 255;
+  --f-terracotta: var(--night);
+  --f-sand: var(--night);
+  --f-stone: var(--night);
+  --f-ink: var(--night);
+  --f-paper: var(--night);
+  --on-terracotta: var(--lume);
+  --on-sand: var(--lume);
+  --on-stone: var(--lume);
+  --on-ink: var(--lume);
+  --on-paper: var(--lume);
+  --mark-terracotta: var(--spark);
+  --mark-stone: var(--spark);
+  --btn-terracotta: var(--lume);
+  --btn-text-terracotta: var(--night);
+  --btn-text-stone: var(--night);
+  /* the pictures you can play with */
+  --s-yel: var(--bolt, var(--spark));
+  --s-ink: var(--night);
+  --s-lil: var(--lilac);
+  --s-mag: var(--mid);
+  --s-wht: var(--lume);
+  --s-deep: var(--deep);
+}
+[data-struck] body [data-scene] {
+  --s-yel: var(--bolt, var(--spark));
+  --s-mag: var(--mid);
+  --s-card-on: var(--lume);
+}
+[data-struck] body [data-scene='referrai'] {
+  --s-mag: var(--lume);
+}
+[data-struck] body :is(.stat b, .figure b, .facts b, .number b) {
+  letter-spacing: 0.01em; /* so that a decimal point is seen */
+}
+[data-struck] body {
+  background: var(--night);
+}
+/* one sky behind the whole page */
+[data-struck] body::before {
+  content: '';
+  position: fixed;
+  z-index: -2;
+  inset: 0;
+  background: var(--air);
+}
+.stars {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stars + .stars {
+    animation: twinkle 5s ease-in-out infinite alternate;
+  }
+}
+@keyframes twinkle {
+  to {
+    opacity: 0.25;
+  }
+}
+[data-struck] body :is(.step, .field, #hero, .band, .number, .outcome, #next, #next .big, #end, #foot) {
+  background: none;
+}
+[data-struck] body canvas.lines {
+  opacity: 0.3;
+}
+[data-theme='stardust'] body canvas.lines {
+  opacity: 0.16;
+}
+[data-struck] body :is(.name, .say h2, .sec h2, .band h2, #end h2, .number b, .lost h1, .lost .big, .cover h1, .play .line, .stat b, .figure b, .dialog [data-out], .facts b, .sub) {
+  font-family: var(--big);
+  font-weight: 400;
+  letter-spacing: var(--track-by);
+}
+[data-struck] body :is(.back .name, .step .name) {
+  letter-spacing: var(--track-by);
+}
+[data-struck] body .pt {
+  font-family: var(--big);
+  font-weight: 400;
+  letter-spacing: var(--track-by);
+}
+[data-struck] body .poster {
+  & [fill='#b94b32'], & [fill='#B94B32'] { fill: var(--mid); }
+  & [stroke='#b94b32'] { stroke: var(--spark); }
+  & [fill='#d8d0c1'] { fill: var(--pale); }
+  & [stroke='#d8d0c1'] { stroke: var(--pale); }
+  & [fill='#a7a69b'] { fill: var(--mid); }
+  & [stroke='#a7a69b'] { stroke: var(--mid); }
+  & [fill='#20201e'] { fill: var(--night); }
+  & [stroke='#20201e'] { stroke: var(--night); }
+  & [fill='#f1eee7'] { fill: var(--lume); }
+  & [stroke='#f1eee7'] { stroke: var(--lume); }
+}
+/* white letters are lost on the pale sheets */
+[data-struck] body .poster:has(> rect:first-child[fill='#d8d0c1']) .pt[fill='#f1eee7'] {
+  fill: var(--night);
+}
+/* photographs and still pictures take the colour of the light */
+[data-struck] body :is(#about figure, #grid a) {
+  background: color-mix(in srgb, var(--mid) 60%, var(--lume));
+}
+[data-struck] body :is(#about img, #grid img) {
+  mix-blend-mode: multiply;
+  filter: grayscale(1) contrast(1.6);
+}
+[data-struck] body #grid .title {
+  background: var(--night);
+  color: var(--lume);
+}
+
+/* ---------- the cover: the name and the building are light, the words stand below ---------- */
+[data-struck] body:not(.flat) :is(.mast, #plan) {
+  visibility: hidden;
+}
+[data-struck] body .mast {
+  font-family: var(--big);
+  font-weight: 400;
+}
+@media (min-width: 761px) {
+  [data-struck] body .cover {
+    display: grid;
+    grid-template: 1fr auto auto / minmax(0, 60fr) minmax(0, 36fr);
+    gap: 0 3vw;
+    align-items: end;
+    top: auto;
+    bottom: 4.5vh;
+    width: 100%;
+  }
+  [data-struck] body .cover h1 {
+    grid-row: 1 / 4;
+    font-size: min(2.6vw, 5.6vh);
+    line-height: 1.16;
+  }
+  [data-struck] body .cover > :not(h1) {
+    grid-column: 2;
+    margin-block: 0;
+  }
+  [data-struck] body .cover p {
+    font-size: clamp(16px, 1.2vw, 20px);
+  }
+  [data-struck] body .call {
+    margin: 6px 0 0;
+  }
+  [data-theme='tesla'] #open #tower {
+    inset: calc(var(--bar) + 1vh) 30% 3vh 34%;
+  }
+  [data-theme='stardust'] body .cover {
+    grid-template-columns: minmax(0, 32fr) minmax(0, 29fr) minmax(0, 33fr);
+  }
+  [data-theme='stardust'] body .cover h1 {
+    font-size: min(3vw, 6.4vh);
+    line-height: 1.06;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  [data-theme='stardust'] body .cv {
+    gap: 0 0.8em;
+    white-space: nowrap;
+  }
+  [data-theme='stardust'] #open #tower {
+    inset: calc(var(--bar) + 1vh) 1% 2vh 64%;
+  }
+}
+@media (max-width: 760px) {
+  /* the building stands on the name, not in it */
+  [data-struck] #open #tower {
+    top: 53vh;
+    bottom: 22vh;
+  }
+  [data-struck] .cover {
+    row-gap: 8px;
+  }
+}
+
+/* ---------- where the 3D can't be drawn, and the page that doesn't exist ---------- */
+[data-struck] .flat #plan {
+  display: none;
+}
+[data-struck] .flat .slot img,
+[data-struck] .flat .room img {
+  filter: grayscale(1) brightness(0.8) sepia(1) hue-rotate(188deg) saturate(3.2);
+}
+@media (min-width: 761px) {
+  [data-struck] .flat .mast {
+    bottom: 34vh;
+    font-size: calc(var(--name) * 0.8);
+  }
+}
+[data-struck] body .lost {
+  background: none;
+  color: var(--lume);
+}
