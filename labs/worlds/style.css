@@ -118,7 +118,7 @@ h1,h2{font-weight:400;letter-spacing:-.03em;line-height:1.02}h1 span,h1 b{displa
 @media(max-aspect-ratio:19/20){[data-world=pinball] :is(h1,.intro,.sum,.more){left:12px;right:12px;width:auto;max-width:none;bottom:12px;padding:11px 15px 12px}[data-world=pinball] .cover h1{bottom:206px;font-size:20px}[data-world=pinball] .sum{bottom:auto;top:calc(100% - 190px);font-size:14px;padding:8px 15px}[data-world=pinball] .cover .intro{font-size:14px}}
 [data-world=pinball] .hint{font-weight:700;margin-top:.45em}
 /* Posters, on a ball */
-.globe{position:absolute;inset:0;pointer-events:none;color:var(--ink);transition:color .35s;font-size:clamp(15px,min(1.15vw,1.9vh),21px)}.globe :is(button,a,.read){pointer-events:auto}
+.globe{position:absolute;inset:0;pointer-events:none;color:var(--ink);transition:color .2s;font-size:clamp(15px,min(1.15vw,1.9vh),21px)}.globe :is(button,a,.read){pointer-events:auto}
 .globe :is(.cap,.foot){opacity:0;transition:opacity .35s,transform .5s cubic-bezier(.2,.8,.2,1)}.globe.ready :is(.cap,.foot){opacity:1}.globe.reading :is(.cap,.foot){opacity:0;visibility:hidden;transform:translateX(-40px)}
 .cap{position:absolute;left:4vw;top:calc(44px + 7vh);width:33vw}
 .globe h2{font-family:Any,sans-serif;font-weight:900;font-stretch:75%;letter-spacing:-.02em;line-height:.88;font-size:min(8.6vw,13vh,calc(33vw / (var(--n) * .55)));text-wrap:balance}

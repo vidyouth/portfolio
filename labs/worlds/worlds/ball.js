@@ -55,16 +55,16 @@ void main(){vec3 c=texture2D(map,vUv,-.55).rgb;if(!gl_FrontFacing)c=vec3(.93,.91
   const G = { a: { value: raw(GOLD) }, b: { value: raw(GOLD) }, at: { value: new THREE.Vector2(0.5, 0.5) }, asp: { value: 1 }, grow: { value: 9 }, r: { value: 0.3 }, here: { value: 1 } };
   const room = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: G, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform vec3 a,b;uniform vec2 at;uniform float asp,grow,r,here;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}void main(){vec2 p=(vUv-at)*vec2(asp,1.);float d=length(p),w=fwidth(d);vec3 c=mix(b,a,smoothstep(grow-w,grow+w,d));c*=1.04-.13*smoothstep(.2,1.3,length(p-vec2(-.35,.35)));vec2 s=(p-vec2(r*.20,-r*.24));c*=1.-.42*here*exp(-pow(max(0.,length(s)-r*.80)/(r*.30),2.));c+=(h(gl_FragCoord.xy)-.5)*.014;gl_FragColor=vec4(c,1.);}' })); room.renderOrder = -9; room.frustumCulled = false; scene.add(room);
 
-  let W = 1, H = 1, phone = false, top = 44, D = 4.4, vh = 1, vw = 1, front = -1, held = null, open = 0, hold = null, moved = 0, idle = 9, hover = null, aim = null, X0 = 0, Y0 = 0, scale = 1, lastT = 0; const vel = new THREE.Vector2(), T = new THREE.Quaternion(), P = new THREE.Vector3(), AX = new THREE.Vector3(), I = new THREE.Quaternion(), v3 = new THREE.Vector3(), centre = new THREE.Vector3();
+  let W = 1, H = 1, phone = false, top = 44, D = 4.4, vh = 1, vw = 1, front = -1, held = null, open = 0, hold = null, moved = 0, idle = 9, hover = null, aim = null, X0 = 0, Y0 = 0, scale = 1, inked = false; const vel = new THREE.Vector2(), T = new THREE.Quaternion(), P = new THREE.Vector3(), AX = new THREE.Vector3(), I = new THREE.Quaternion(), v3 = new THREE.Vector3(), centre = new THREE.Vector3();
   spin.copy(tops[0].home);
   const nearest = (n) => { let best = null, far = -9; for (const t of tops) { if (n != null && t.n !== n) continue; const z = P.copy(t.dir).applyQuaternion(spin).z; if (z > far) { far = z; best = t; } } return best; };
   /** Rolls the ball as if a finger had dragged it by dx, dy pixels. */
   const push = (dx, dy) => { const l = Math.hypot(dx, dy); if (l < 1e-4) return; spin.premultiply(T.setFromAxisAngle(AX.set(dy / l, dx / l, 0), Math.min(l / rad(), 1.2))).normalize(); };
   const rad = () => (H * scale) / vh * 0.94; // the ball's radius on the screen
-  const ray = new THREE.Raycaster(), hitAt = (x, y) => { ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), cam); const s = new THREE.Sphere(centre, scale), h = ray.ray.intersectSphere(s, v3); if (!h) return null; h.sub(centre).normalize(); let best = null, far = 9; for (const t of tops) { P.copy(h).applyQuaternion(T.copy(spin).multiply(t.q).invert()); const a = Math.acos(clamp(P.z, -1, 1)), k = a / (Math.hypot(P.x, P.y) || 1); if (Math.abs(P.x * k) < AW / 2 && Math.abs(P.y * k) < AH / 2 && (!best || t.r > best.r)) { best = t; far = a; } } return best; };
+  const ray = new THREE.Raycaster(), hitAt = (x, y) => { ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), cam); const s = new THREE.Sphere(centre, scale), h = ray.ray.intersectSphere(s, v3); if (!h) return null; h.sub(centre).normalize(); let best = null, far = 9, close_ = null, by = 0.5; for (const t of tops) { P.copy(h).applyQuaternion(T.copy(spin).multiply(t.q).invert()); const a = Math.acos(clamp(P.z, -1, 1)), k = a / (Math.hypot(P.x, P.y) || 1); if (a < by) { by = a; close_ = t; } if (Math.abs(P.x * k) < AW / 2 && Math.abs(P.y * k) < AH / 2 && (!best || t.r > best.r)) { best = t; far = a; } } return best ?? close_; }; // between two posters, the nearer one
   const p = (i) => PROJECTS[i - 1];
   function caption(n) {
-    if (n === front) return; const was = front; front = n; const g = GROUND[n]; G.a.value.copy(was < 0 ? raw(g) : G.grow.value > 0.6 ? G.b.value : G.a.value); G.b.value.copy(raw(g)); G.grow.value = was < 0 || still ? 9 : 0.02; ui.style.setProperty('--ink', TEXT(g)); ui.style.setProperty('--ground', g);
+    if (n === front) return; const was = front; front = n; const g = GROUND[n]; G.a.value.copy(was < 0 ? raw(g) : G.grow.value > 0.6 ? G.b.value : G.a.value); G.b.value.copy(raw(g)); G.grow.value = was < 0 || still ? 9 : 0.02; inked = false;
     const name = n ? p(n).name : 'Vidyuth Baraneetharan'; $('.cap h2').textContent = name; $('.cap h2').style.setProperty('--n', Math.max(...name.split(' ').map((w) => w.length))); $('.cap .say').textContent = n ? `${p(n).kind}, ${p(n).when}` : 'AI/ML engineer. Experience, education and contact, all on one poster.'; $('[data-pick]').textContent = n ? 'Open project' : 'Open poster'; ui.querySelectorAll('.index button').forEach((b, i) => b.setAttribute('aria-current', i === n)); cap.classList.remove('pop'); void cap.offsetWidth; cap.classList.add('pop');
   }
   function pick(t, focus) {
@@ -103,6 +103,7 @@ void main(){vec3 c=texture2D(map,vUv,-.55).rgb;if(!gl_FrontFacing)c=vec3(.93,.91
       if (aim && !hold) spin.slerp(aim.home, f(idle < 9 ? 3.2 : 4.6)); else if (held) spin.slerp(held.home, f(6));
       if (!held) caption(nearest().n);
       G.grow.value = Math.min(9, G.grow.value + dt * (1.1 + G.grow.value * 3.2));
+      if (!inked && G.grow.value > (phone ? 0.5 : 0.85)) { inked = true; ui.style.setProperty('--ink', TEXT(GROUND[front])); ui.style.setProperty('--ground', GROUND[front]); } // the words change once the new colour has reached them
       const want = held ? 1 : 0; open = still ? want : clamp(open + (want ? 1 : -1) * dt * 1.35); const e = open * open * (3 - 2 * open);
       const speed = Math.min(1, vel.length() / 1800), arrive = still ? 1 : clamp(age / 2.1), whirl = (1 - arrive) ** 3, land = 1 - whirl;
       centre.set(X0, Y0 - e * vh * 1.25 + (still ? 0 : Math.sin(t * 0.9) * 0.012 * scale), 0); const fall = scale * (1 - speed * 0.035);
@@ -111,7 +112,7 @@ void main(){vec3 c=texture2D(map,vUv,-.55).rgb;if(!gl_FrontFacing)c=vec3(.93,.91
       core.position.copy(centre); core.scale.setScalar(fall * Math.max(0.001, clamp(arrive * 1.6) ** 0.5));
       for (const x of tiles) {
         const u = x.m.material.uniforms, me = x === held || (x.out > 0.001); x.out = clamp((x.out ?? 0) + (x === held ? 1 : -1) * (still ? 99 : dt * 1.35)); if (x === held && open > x.out && back.length === 0) x.out = open;
-        const o = x.out * x.out * (3 - 2 * x.out); x.lift += ((x === hot ? 1 : 0) - x.lift) * f(11); let r = x.r + x.lift * 0.045; let q = all.clone().multiply(x.q), s = fall;
+        const o = x.out * x.out * (3 - 2 * x.out); x.lift += ((x === hot ? clamp((P.copy(x.dir).applyQuaternion(all).z - 0.55) * 4) : 0) - x.lift) * f(11); let r = x.r + x.lift * 0.045; let q = all.clone().multiply(x.q), s = fall;
         // the posters fly in from every side and paper the ball
         if (whirl > 0) { const late = clamp((age - 0.1 - hash(x.i * 3 + (x.under ? 50 : 0)) * 0.9) / 0.75), z = (1 - late) ** 3; r += z * 5; if (z > 0) q.multiply(T.setFromEuler(E.set(z * 3 * (hash(x.i) - 0.5), z * 3 * (hash(x.i + 9) - 0.5), z * 2))); x.m.visible = late > 0; } else x.m.visible = true;
         place.copy(Z).applyQuaternion(q); if (whirl > 0) place.copy(x.dir).applyQuaternion(all); place.multiplyScalar(r * fall).add(centre);
@@ -119,7 +120,7 @@ void main(){vec3 c=texture2D(map,vUv,-.55).rgb;if(!gl_FrontFacing)c=vec3(.93,.91
         x.m.position.copy(place); x.m.quaternion.copy(q); x.m.scale.setScalar(s); u.flat_.value = o; u.roll.value = Math.sin(o * Math.PI); u.curl.value = x.lift * (1 - o); x.m.renderOrder = o > 0 ? 8 : 0; x.m.material.depthTest = !(o > 0.02); x.m.material.transparent = o > 0;
         if (x.s) { const w = x.s.material.uniforms; x.s.visible = x.m.visible && whirl < 0.02; w.flat_.value = o; w.roll.value = u.roll.value; w.curl.value = 0; w.dark.value = 0.42 + x.lift * 0.2 - o * 0.05; x.s.quaternion.copy(q); if (o < 1) x.s.quaternion.premultiply(T.setFromEuler(E.set((0.016 + x.lift * 0.02) * (1 - o), (0.012 + x.lift * 0.015) * (1 - o), 0))); x.s.scale.setScalar(s); x.s.position.copy(place).sub(centre).applyQuaternion(T).multiplyScalar(1 - 0.0006 - x.lift * 0.036 * (1 - o)).add(centre); if (o > 0) x.s.position.set(mix(x.s.position.x, place.x + 0.02 * s, o), mix(x.s.position.y, place.y - 0.03 * s, o), mix(x.s.position.z, place.z - 0.001, o)); x.s.renderOrder = o > 0 ? 7 : 2; x.s.material.depthTest = !(o > 0.02); }
       }
-      back.length = 0; ui.classList.toggle('ready', still || age > 1.3); gl.render(scene, cam); void lastT;
+      back.length = 0; ui.classList.toggle('ready', still || age > 1.3); gl.render(scene, cam);
     },
     destroy() { ear.abort(); maps.forEach((m) => m.dispose()); scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); gl.dispose(); gl.forceContextLoss(); },
   };
