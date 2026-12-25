@@ -12,7 +12,7 @@ import city from '../worlds/worlds/city';
 import comic from '../worlds/worlds/comic';
 import pinball from '../worlds/worlds/pinball';
 import posters from '../worlds/worlds/posters';
-import { grains, shout, streets } from './sets';
+import { BURN, shout, sparkler, streets } from './sets';
 import { CLEAR, HEAD, STRIKES } from './strikes';
 import { copyWords } from './words';
 
@@ -144,14 +144,14 @@ const sky = document.createElement('canvas'), pen = sky.getContext('2d'), skyMap
 const seam = new THREE.DataTexture(new Float32Array(512), 512, 1, THREE.RedFormat, THREE.FloatType); seam.minFilter = seam.magFilter = THREE.NearestFilter;
 const P = { bang: { value: word.x }, a: { value: A.texture }, b: { value: B.texture }, wa: { value: blank }, wb: { value: blank }, bolt: { value: skyMap }, mask: { value: M.texture }, seam: { value: seam }, asp: { value: 1 }, T: { value: 0 }, t: { value: 0 }, seed: { value: 0 }, glowA: { value: 0 }, glowB: { value: 0 }, dark: { value: 0 }, flash: { value: 0 }, clock: { value: 0 }, grain: { value: 0 }, at: { value: new THREE.Vector2() }, shake: { value: new THREE.Vector2() }, hot: { value: new THREE.Color() }, k: { value: new THREE.Vector4() }, path: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) }, box: { value: new THREE.Vector4() } };
 const FINISH = 'uniform float grain;float tri(float x){return abs(fract(x/6.283185)-.5)*4.-1.;}vec3 finish(vec3 c){return c+(h21(gl_FragCoord.xy+fract(clock)*170.)-.5)*(grain*sqrt(max(c.g,.02))+.004);}';
-const full = (frag) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: P, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `${NOISE}${HEAD}${FINISH}${frag}
+const full = (frag) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: P, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `${NOISE}${HEAD}${FINISH}${frag.replace('BURN', BURN)}
 void main(){vec2 u=vUv+shake;vec3 c=scene(u);vec2 q=(vUv-at)*vec2(asp,1.);c+=(hot*.35+.65)*flash*.3*exp(-length(q)*3.);gl_FragColor=vec4(max(finish(c),0.),1.);
 #include <colorspace_fragment>
 }` });
 const LOOKS = { idle: full('vec3 scene(vec2 u){vec3 c=textureLod(b,u,0.).rgb;return glowB>0.?c+spill(b,u)*glowB:c;}'), ...Object.fromEntries(Object.entries(ALL).map(([k, s]) => [k, full(s.frag)])) };
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), LOOKS.idle), post = new THREE.Scene().add(screen), flat = new THREE.Camera(); screen.frustumCulled = false;
 
-const dirt = grains(P), town = streets(P);
+const fire = sparkler(P, tower), town = streets(P);
 
 /* ---- the ball ---- */
 /** Sends the ball off from `x`, `y`, bouncing off the edges, and works out when each tile of the page turns over. */
@@ -239,7 +239,7 @@ function render() {
   screen.material = LOOKS[state.how];
   if (how.streets && T >= 0 && P.k.value.y < 1) { town.move(T, size.W / V); gl.setRenderTarget(M); gl.render(town.scene, town.camera); gl.setRenderTarget(null); }
   gl.render(post, flat);
-  if (how.grains && T > 0 && T < 2.9) { gl.autoClear = false; gl.render(dirt.scene, dirt.camera); gl.autoClear = true; }
+  if (how.sparks && T > 0 && T < 2.8) { const w = world(to); fire.move(w, T); gl.autoClear = false; gl.render(fire.scene, w.camera); gl.autoClear = true; }
   if (T >= 0 && !landed) { landed = true; document.documentElement.dataset.look = to; if (how.H) thunder(); }
 }
 function resize() {
@@ -260,7 +260,7 @@ function prepare(how, to) {
   Object.assign(state, { how, from: state.to, to, t: 0, seed: Math.random() * 6 });
   for (const n of [state.from, to]) PLACES[n] ? placeOf(n) : world(n);
   showPages(); resize(); for (const n of [state.from, to]) if (PLACES[n]) live(placeOf(n), n === to ? 0 : 99);
-  const s = ALL[how], where = state.from, w = PLACES[where] ? { far: 20, eye: 0, at: { tower: MIDDLE() } } : world(where), o = w.at.tower, deep = 1 / (1 - o.p[2] / w.far), half = (tall * o.s * Math.cos(o.r[0]) * 0.5 + 1.15 * o.s * Math.sin(o.r[0])) * deep;
+  const s = ALL[how], where = how === 'toe' && PLACES[state.from] ? 'calm' : state.from, w = PLACES[where] ? { far: 20, eye: 0, at: { tower: MIDDLE() } } : world(where), o = w.at.tower, deep = 1 / (1 - o.p[2] / w.far), half = (tall * o.s * Math.cos(o.r[0]) * 0.5 + 1.15 * o.s * Math.sin(o.r[0])) * deep;
   const x = 0.5 + (o.p[0] * deep) / size.W, y = 0.5 + ((o.p[1] - w.eye * 0.6) * deep) / V, up = half / V;
   state.hit = [...o.p]; U.hit.value.set(o.p[0], o.p[1], o.p[2] + 0.6);
   P.box.value.set(x, y + up, y - up, (1.32 * o.s * deep) / V);
@@ -268,7 +268,7 @@ function prepare(how, to) {
   P.at.value.set(x, land);
   forge(x * innerWidth, (1 - land) * innerHeight);
   if (s.ball) rack(x, land, size.W / V);
-  if (s.grains) dirt.lay(size.W / V, gl.domElement.height);
+  if (s.sparks) fire.lay(world(to), [x, land], size.W, gl.domElement.height, V);
   if (s.streets) town.lay(size.W / V);
   if (s.bang) { shout(word.c, size.W / V); word.x.dispose(); word.x.needsUpdate = true; }
   if (s.globe) { const r = size.W > 6 ? 1.75 : 1.05; P.box.value.set(size.W > 6 ? 0.12 : 0.05, -r - 0.17, r, 0); state.hit = [0, 0, 0]; }
@@ -301,7 +301,7 @@ function tick(now) {
   if (!idle() && state.t >= ALL[state.how].end) done();
   render();
   // if a computer can't keep up, draw fewer dots rather than fewer frames
-  slowly = gap > 26 && gap < 400 ? slowly + 1 : Math.max(0, slowly - 0.5); if (idle() && slowly > 25 && size.slow > 0.5) { size.slow *= 0.8; slowly = 0; resize(); }
+  slowly = gap > 26 && gap < 400 ? slowly + 1 : Math.max(0, slowly - 0.5); if (idle() && slowly > 25 && size.slow > 0.75) { size.slow = Math.max(0.75, size.slow * 0.9); slowly = 0; resize(); }
   requestAnimationFrame(tick);
 }
 function kick() { if (!running && !paused) { running = true; last = performance.now(); requestAnimationFrame(tick); } }

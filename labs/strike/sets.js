@@ -1,47 +1,69 @@
-// The pieces that need more than a flat picture: the dust, the streets and the comic's big word.
+// The pieces that need more than a flat picture: the sparks, the streets and the comic's big word.
 import * as THREE from 'three';
-import { NOISE } from '../struck/looks/common';
+import { NOISE, edges } from '../struck/looks/common';
+import { outlines } from '../struck/shapes';
 import { HEAD } from './strikes';
 
-/** The old page as grains. They swirl into a galaxy round the place the bolt hit, then fly apart. */
-export function grains(P) {
-  const material = new THREE.ShaderMaterial({
-    uniforms: P, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `${NOISE}uniform sampler2D a,wa;uniform float asp,T,dark,clock;uniform vec2 at;uniform vec3 hot;uniform vec4 box;attribute vec4 dice;varying vec4 vC;
- void main(){vec2 uv0=position.xy,c0=(at-.5)*vec2(asp,1.),p0=(uv0-.5)*vec2(asp,1.);
- float when=box.x*length(p0-c0)+vn(uv0*vec2(asp,1.)*7.)*.16+dice.x*.10,go=max(0.,T-when);
- // colour of the page at this spot
- vec3 page=textureLod(a,uv0,1.).rgb;vec4 i=textureLod(wa,uv0,0.);if(i.a>.01)page=mix(page,pow(i.rgb/i.a,vec3(2.2)),i.a);
- // a two-armed spiral, tipped away from us
- float r=.035+.60*pow(dice.y,1.25)*box.y,arm=step(.5,dice.z)*3.14159,thin=(dice.w-.5)*(dice.x-.5)*4.;
- float an=arm+2.5*log(r*7.+.35)+thin*(.55+.10/r)-T*(.55/(r+.16));
- vec3 g=vec3(cos(an)*r,sin(an)*r,(dice.x-.5)*(dice.w-.5)*.35*exp(-r*7.)+(dice.z-.5)*.02);
- float s=sin(1.08),c=cos(1.08);g.yz=vec2(g.y*c-g.z*s,g.y*s+g.z*c);s=sin(-.38);c=cos(-.38);g.xy=mat2(c,s,-s,c)*g.xy;g.xy+=c0*.6;
- float f=clamp(go/(.62+dice.w*.28),0.,1.);f=f*f*(3.-2.*f);
- vec2 wild=vec2(vn(uv0*9.+go*1.5)-.5,vn(uv0*9.+40.-go*1.5)-.5+.10)*min(go,.5)*1.5;vec3 q=vec3(p0+wild,0.);
- // it curls in rather than flying straight
- float tw=(1.-f)*f*-3.4;vec2 d=q.xy-c0;d=mat2(cos(tw),sin(tw),-sin(tw),cos(tw))*d;q=mix(vec3(c0+d,(dice.x-.5)*.5*f),g,f);
- // and out again
- float b=max(0.,T-1.42),fly=1.-exp(-b*4.5);q+=normalize(q-vec3(c0*.6,-.05)+(dice.xyz-.5)*.35)*fly*(.25+dice.w*dice.w*2.4);
- float deep=1.9/(1.9-q.z*.9);gl_Position=vec4(q.xy*deep*2./vec2(asp,1.),0.,1.);if(deep<0.||deep>9.)gl_Position=vec4(9.);
- vec3 star=mix(mix(vec3(.30,.48,1.),vec3(1.,.93,.86),step(.62,dice.z*dice.x+dice.w*.45)),vec3(1.,.70,.42),exp(-r*9.));star=mix(star,vec3(1.,.32,.55),step(.965,dice.x));
- float tw2=.65+.35*sin(clock*(4.+dice.x*9.)+dice.y*60.),big=pow(dice.w,14.);
- vec3 col=mix(page*(1.-dark*.35)*1.3+hot*.012*exp(-go*6.),star*(.052+.95*big)*tw2*1.15,smoothstep(.10,.85,f));
- vC=vec4(col,step(when,T)*exp(-b*3.2)*(1.-smoothstep(1.1,1.5,b)));
- gl_PointSize=max(1.,box.z*mix(1.25,.72+big*2.4,f)*min(deep,1.5));}`,
-    fragmentShader: 'varying vec4 vC;void main(){if(vC.a<.004)discard;float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vC.rgb*vC.a*smoothstep(.5,.18,d),1.);\n#include <colorspace_fragment>\n}',
+/** How far the fire has got, in screen heights. The same sum is in `BURN`, for the shaders. */
+const burnt = (r) => 0.04 + (r / 1.9) ** 0.8;
+export const BURN = 'float burn(vec2 u){vec2 q=(u-at)*vec2(asp,1.);return 1.9*pow(max(0.,T-.04),1.25)-length(q)-(fbm(u*vec2(asp,1.)*4.+seed)-.5)*.42-(vn(u*vec2(asp,1.)*30.)-.5)*.035;}';
+const LIT = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending };
+const OUT = '\n#include <colorspace_fragment>\n';
+
+/** Sparks that write the name and the building in the dark, once the page has burnt away. */
+export function sparkler(P, tower) {
+  const PATHS = 16, U = { ...P, place: { value: Array.from({ length: 8 }, () => new THREE.Matrix4()) }, time: { value: Array.from({ length: PATHS }, () => new THREE.Vector2(9, 1)) }, high: { value: 1 } };
+  // paths: every letter in one go, front and back at once; the building in nine bands
+  const paths = outlines().map(({ outer, holes, w }, who) => {
+    const line = []; for (const ring of [outer, ...holes]) { const at = ring.map((p) => [p.x - w / 2, p.y - 0.5, 0]); at.push(at[0]); at.forEach((p, i) => line.push([p, i > 0])); }
+    return { who, line, deep: 0.13 };
   });
-  const points = new THREE.Points(new THREE.BufferGeometry(), material), scene = new THREE.Scene().add(points); points.frustumCulled = false;
+  const segs = edges(tower, 30, 0.05), low = Math.min(...segs.map((s) => s[1])), tall = Math.max(...segs.map((s) => s[1])) - low, bands = Array.from({ length: PATHS - 7 }, () => []);
+  for (const s of segs) bands[Math.min(PATHS - 8, Math.floor((((s[1] + s[4]) / 2 - low) / tall) * (PATHS - 7)))].push(s);
+  for (const band of bands) {
+    const line = []; let at = band[0]?.slice(0, 3) ?? [0, 0, 0];
+    while (band.length) {
+      let best = 0, near = 1e9, turned = false;
+      band.forEach((s, i) => { const a = Math.hypot(s[0] - at[0], s[1] - at[1], s[2] - at[2]), b = Math.hypot(s[3] - at[0], s[4] - at[1], s[5] - at[2]); if (Math.min(a, b) < near) { near = Math.min(a, b); best = i; turned = b < a; } });
+      const [s] = band.splice(best, 1), a = [...s.slice(0, 3)], b = [...s.slice(3)]; line.push([turned ? b : a, false], [turned ? a : b, true]); at = turned ? a : b;
+    }
+    paths.push({ who: 7, line, deep: 0 });
+  }
+  for (const p of paths) { p.run = [0]; p.line.forEach(([q, on], i) => { if (i) { const o = p.line[i - 1][0]; p.run.push(p.run[i - 1] + (on ? Math.hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]) : 0)); } }); p.length = p.run.at(-1) || 1; }
+  const spot = (p, s) => { const at = s * p.length; let a = 0, b = p.run.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (p.run[m] <= at) a = m; else b = m; } const k = p.run[b] > p.run[a] ? Math.min(1, (at - p.run[a]) / (p.run[b] - p.run[a])) : 0, o = p.line[a][0], q = p.line[b][0]; return [0, 1, 2].map((n) => o[n] + (q[n] - o[n]) * k); };
+  const cloud = (list, material, lines) => {
+    const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['info', 3], ['dice', 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(list.flatMap((x) => x[k])), n));
+    const o = new (lines ? THREE.LineSegments : THREE.Points)(g, material); o.frustumCulled = false; return o;
+  };
+  const dice = () => [Math.random(), Math.random(), Math.random(), Math.random()], sum = paths.reduce((n, p, i) => n + (i < 7 ? p.length : 0), 0);
+  // info: which object, which path, how far along it
+  const strokes = paths.flatMap((p, n) => Array.from({ length: n < 7 ? Math.round((17000 * p.length) / sum) : 1900 }, (_, i) => { const s = Math.random(), q = spot(p, s); q[2] += i % 2 ? p.deep : -p.deep; return { position: q, info: [p.who, n, s], dice: dice() }; }));
+  const sparks = paths.flatMap((p, n) => Array.from({ length: n < 7 ? 1000 : 420 }, () => { const s = Math.random(), q = spot(p, s), d = dice(); q[2] += p.deep; return [0, 1].map((end) => ({ position: q, info: [p.who, n + end * 0.5, s], dice: d })); }).flat());
+  const HEAD_V = `${NOISE}uniform mat4 place[8];uniform vec2 time[16];uniform float T,clock,high,asp,seed;uniform vec2 at;attribute vec3 info;attribute vec4 dice;varying vec4 vC;`, FRAG = `varying vec4 vC;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vC.rgb*vC.a*smoothstep(.5,.12,d),1.);${OUT}}`;
+  const ink = new THREE.ShaderMaterial({ ...LIT, uniforms: U, fragmentShader: FRAG, vertexShader: `${HEAD_V}void main(){vec2 w=time[int(info.y)];float age=T-(w.x+info.z*w.y);vec4 p=place[int(info.x)]*vec4(position,1.);p.xyz+=(dice.xyz-.5)*(.012+.05*exp(-max(age,0.)*9.));
+ gl_Position=projectionMatrix*viewMatrix*p;float tw=.6+.4*sin(clock*(5.+dice.x*9.)+dice.y*50.),hot_=exp(-max(age,0.)*4.5);vec3 c=mix(mix(vec3(.45,.62,1.),vec3(1.,.95,.88),dice.z),vec3(1.,.72,.34)*2.1,hot_);
+ vC=vec4(c*(.50*tw+hot_),step(0.,age)*(1.-smoothstep(1.95,2.7,T)));gl_PointSize=max(1.,high*(.0024+.0022*pow(dice.w,5.)+(info.x>6.5?.0006:.0022)*hot_));}` });
+  const spray = new THREE.ShaderMaterial({ ...LIT, uniforms: U, fragmentShader: `varying vec4 vC;void main(){gl_FragColor=vec4(vC.rgb*vC.a,1.);${OUT}}`, vertexShader: `${HEAD_V}void main(){float n=floor(info.y),end=fract(info.y)*2.;vec2 w=time[int(n)];float life=.22+dice.w*dice.w*.62,age=T-(w.x+info.z*w.y),a=age-end*.055;vec4 p=place[int(info.x)]*vec4(position,1.);
+ float an=dice.x*6.2832,up=1.4+4.6*dice.y*dice.y;vec3 v=vec3(cos(an),sin(an)*.9+.35,dice.z-.5)*up;a=max(0.,a);p.xyz+=v*(1.-exp(-a*3.2))/3.2;p.y-=2.7*a*a;gl_Position=projectionMatrix*viewMatrix*p;
+ float k=age/life;vC=vec4(mix(vec3(2.6,2.1,1.4),vec3(1.9,.62,.14),clamp(k*1.3,0.,1.))*(1.-end*.75),step(0.,age)*step(k,1.)*(1.-k*k));}` });
+  const tips = new THREE.ShaderMaterial({ ...LIT, uniforms: U, vertexShader: `${HEAD_V}void main(){vec2 w=time[int(info.y)];float on=step(w.x,T)*step(T,w.x+w.y);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);gl_PointSize=high*(info.x>6.5?.15:.21)*(.75+.4*h21(vec2(floor(clock*30.),info.y)));vC=vec4(info.x>6.5?.42:.85,h21(vec2(info.y,3.)),0.,on);}`,
+    fragmentShader: `varying vec4 vC;void main(){if(vC.a<.5)discard;vec2 q=gl_PointCoord-.5;float r=length(q),a=atan(q.y,q.x)+vC.y*6.;float ray=pow(abs(cos(a*3.5)),18.)+pow(abs(cos(a*5.+1.)),26.)*.6;vec3 c=vec3(2.6)*exp(-r*46.)+vec3(1.,.72,.38)*(exp(-r*13.)*.55+ray*exp(-r*11.)*.9);gl_FragColor=vec4(c*vC.x*smoothstep(.5,.25,r),1.);${OUT}}` });
+  const embers = new THREE.ShaderMaterial({ ...LIT, uniforms: U, fragmentShader: FRAG, vertexShader: `${HEAD_V}${BURN}void main(){vec2 u=position.xy;float gone=burn(u);
+ // roughly when the edge came past here
+ float age=gone/(2.2*pow(max(.02,T),.25))-dice.z*.05,life=.45+dice.w*1.1,k=age/life;float a=max(0.,age);vec2 p=(u-.5)*vec2(asp,1.);p+=vec2((vn(vec2(u.x*9.+a*1.4,u.y*7.))-.5)*.5*a+(dice.x-.5)*.10*a,(.10+.34*dice.y)*a+.10*a*a);
+ gl_Position=vec4(p*2./vec2(asp,1.),0.,1.);vC=vec4(mix(mix(vec3(2.,1.1,.42),vec3(1.5,.34,.06),clamp(k*2.,0.,1.)),vec3(.35,.5,1.),smoothstep(.55,1.,k)),step(0.,age)*step(k,1.)*(1.-k)*(.5+.5*sin(clock*22.+dice.x*60.)));gl_PointSize=high*(.0022+.0052*pow(dice.y*dice.w,2.));}` });
+  const drift = Array.from({ length: 2600 }, () => ({ position: [Math.random(), Math.random(), 0], info: [0, 0, 0], dice: dice() })), points = cloud(paths.map((p, n) => ({ position: [0, 0, 0], info: [p.who, n, 0], dice: [0, 0, 0, 0] })), tips);
+  const scene = new THREE.Scene().add(cloud(drift, embers), cloud(strokes, ink), cloud(sparks, spray, true), points), v = new THREE.Vector3();
   return {
-    scene, camera: new THREE.Camera(),
-    /** One grain for each few dots of the screen. */
-    lay(asp, h) {
-      const n = asp > 1 ? 96000 : 46000, cols = Math.round(Math.sqrt(n * asp)), rows = Math.round(n / cols);
-      P.box.value.set(asp > 1 ? 0.42 : 0.55, asp > 1 ? 1 : 0.62, h / rows, 0);
-      if (points.cols === cols) return; points.cols = cols;
-      const pos = new Float32Array(cols * rows * 3), dice = new Float32Array(cols * rows * 4).map(Math.random);
-      for (let i = 0; i < cols * rows; i++) pos.set([((i % cols) + Math.random()) / cols, (Math.floor(i / cols) + Math.random()) / rows, 0], i * 3);
-      points.geometry.dispose(); points.geometry = new THREE.BufferGeometry(); points.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3)); points.geometry.setAttribute('dice', new THREE.BufferAttribute(dice, 4));
+    scene,
+    /** A path starts as soon as the fire has cleared the place where it stands. `at` is where the bolt landed. */
+    lay(w, [x, y], W, H, V) {
+      U.high.value = H;
+      paths.forEach((p, n) => { const o = p.who === 7 ? w.at.tower : w.at.letters[p.who], r = Math.hypot((o.p[0] + W / 2) / V - (x * W) / V, (o.p[1] + V / 2) / V - y); U.time.value[n].set(burnt(r) + 0.10 + (p.who === 7 ? (n - 7) * 0.035 : 0), p.who === 7 ? 0.85 : 0.72); });
+    },
+    move(w, T) {
+      w.scene.updateMatrixWorld(); [...w.parts.letters, w.parts.tower].forEach((o, i) => U.place.value[i].copy(o.matrixWorld));
+      const at = points.geometry.attributes.position; paths.forEach((p, n) => { const { x, y } = U.time.value[n], q = spot(p, Math.min(1, Math.max(0, (T - x) / y))); v.set(q[0], q[1], q[2] + p.deep).applyMatrix4(U.place.value[p.who]); at.setXYZ(n, v.x, v.y, v.z); }); at.needsUpdate = true;
     },
   };
 }
@@ -49,7 +71,7 @@ export function grains(P) {
 /** The old page as the plan of a city: it is cut into blocks, the blocks grow, and the camera comes down between them. */
 export function streets(P) {
   // the result goes into an 8 bit picture, so it's squeezed on the way in (and opened again by `grown`)
-  const OUT = 'gl_FragColor=vec4(sqrt(clamp(c,0.,4.)*.25),1.);', LIFE = 'float n=clamp((T-.06-length((mid-(at-.5)*vec2(asp,-1.)))*.30)/.62,0.,1.);float q=1.-n,up=1.-q*q*q*(1.-1.6*n);float open=smoothstep(0.,.35,n);';
+  const PACK = 'gl_FragColor=vec4(sqrt(clamp(c,0.,4.)*.25),1.);', LIFE = 'float n=clamp((T-.06-length((mid-(at-.5)*vec2(asp,-1.)))*.30)/.62,0.,1.);float q=1.-n,up=1.-q*q*q*(1.-1.6*n);float open=smoothstep(0.,.35,n);';
   const AIR = 'vec3 air(vec3 c,vec3 w){float d=length(w-cameraPosition);return mix(c,vec3(.62,.03,.16)*(.07+.42*exp(-max(w.y,0.)*5.)),(1.-exp(-d*.42))*smoothstep(.35,1.2,T));}';
   const block = new THREE.ShaderMaterial({
     uniforms: P, side: THREE.DoubleSide,
@@ -63,14 +85,14 @@ export function streets(P) {
   // a few walls are signs
   float sign_=step(.72,fract(vD.y*17.+vN.x*.31)),lo=vH*.35,hi=vH*.88;vec2 b=vec2(abs(x)/(max(vS.x,vS.y)*.5),(vW.y-lo)/(hi-lo));float in_=step(b.x,.62)*step(0.,b.y)*step(b.y,1.);float art=step(.5,fract((b.x*mix(1.,-1.,step(.5,vD.z))+b.y*3.)*1.5));
   c=mix(c,mix(hot,vec3(1.,.93,.95),art)*1.15,sign_*in_);c+=hot*exp(-abs(vW.y-vH)*240.)*1.2+hot*.35*exp(-vW.y*26.);}
- c=air(c,vW);${OUT}}`,
+ c=air(c,vW);${PACK}}`,
   });
   const road = new THREE.ShaderMaterial({
     uniforms: P, vertexShader: 'varying vec2 vUv;varying vec3 vW;uniform float asp;void main(){vW=position;vUv=vec2(vW.x/asp+.5,.5-vW.z);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}',
     fragmentShader: `${NOISE}${HEAD}${AIR}varying vec3 vW;void main(){vec2 mid=vW.xz;${LIFE}vec3 A=in01(vUv)>.5?night(pageA(vUv),0.):vec3(0.);
  float x=vW.x,lane=abs(abs(x)-.026),run=vW.z*3.2+(x>0.?1.:-1.)*T*3.4,car=pow(max(0.,1.-fract(run)),9.)*step(.3,h21(vec2(floor(run),sign(x))));
  float wet=vn(vec2(x*190.,vW.z*11.)),pool=fbm(vW.xz*vec2(40.,16.));vec3 s=vec3(.006,.003,.008)+mix(hot,vec3(1.,.75,.5),step(.55,vn(vec2(x*60.,vW.z*5.+9.))))*pow(wet,3.)*pool*.55+(x>0.?vec3(1.,.10,.06):vec3(1.,.92,.8))*exp(-lane*420.)*car*3.*step(abs(x),.06);s+=(hot+.2)*.8*exp(-T*2.2)*open;
- vec3 c=air(mix(A,s,open),vW);${OUT}}`,
+ vec3 c=air(mix(A,s,open),vW);${PACK}}`,
   });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.004, 30), floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), road), look = new THREE.Vector3();
   scene.background = new THREE.Color(0.11, 0.03, 0.055); floor.frustumCulled = false; scene.add(floor); let blocks = null;

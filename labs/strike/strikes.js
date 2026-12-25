@@ -40,20 +40,24 @@ export const STRIKES = {
  float live=step(.001,k.z)*exp(-k.z*.9);c+=live*(hot*exp(-abs(room)*16.)*.9+vec3(1.6)*exp(-abs(room)*120.));
  return c+drawBolt(u,L);}`,
   },
-  /* ---- Stardust: the page blows into dust, the dust turns into a galaxy, the galaxy bursts ---- */
-  galaxy: {
-    name: 'Galaxy', look: 'dust', H: 0.5, end: 3.5, wake: 1.42, grains: true,
-    dark: (T) => 0.8, k: (T) => [T, span(T, 0.35, 1.2), Math.max(0, T - 1.42), 0],
+  /* ---- Stardust: the page burns like paper, and sparks write the outfit in the dark behind it ---- */
+  sparkler: {
+    name: 'Sparkler', look: 'dust', H: 0.5, end: 3.5, wake: -3.2, sparks: true,
+    dark: (T) => 0.7, k: (T) => [T, smooth(span(T, 1.55, 2.25)), span(T, 0.9, 1.5), 0],
     motion: (T) => ({ spin: 0, tower: 1, letters: () => 1 }),
-    frag: `vec3 scene(vec2 u){float L=boltLight(u);vec2 q=(u-at)*vec2(asp,1.);
- // the page goes grain by grain, from where it was hit outwards
- float edge=k.x-box.x*length(q)-vn(u*vec2(asp,1.)*7.)*.16-h21(floor(gl_FragCoord.xy/2.))*.10;vec3 c=vec3(0.);
- vec2 g=u*vec2(textureSize(b,0))/3.;float s=h21(floor(g));vec3 space=vec3(.004,.006,.014)+vec3(.010,.018,.05)*fbm(u*vec2(asp,1.)*2.2)*.6+step(.9985,s)*.35;
- if(edge<0.){c=night(pageA(u),L);c+=(hot*1.6+.5)*exp(edge*48.)*step(.001,k.x)*.6;}else c=space;
- vec2 o=(u-.5)*vec2(asp,1.)-(at-.5)*vec2(asp,1.)*.6;float t=.38;vec2 e=mat2(cos(t),sin(t),-sin(t),cos(t))*o;float r=length(e*vec2(1.,1.9));
- float core=k.y*exp(-k.z*7.);c+=core*(vec3(1.,.72,.45)*exp(-r*13.)*.75+vec3(1.,.9,.8)*exp(-r*46.)*1.3+hot*exp(-r*4.6)*.20);
- // the burst is a ring of light, then the new outfit gathers itself
- if(k.z>0.){float R=1.9*(1.-exp(-k.z*3.4));c+=exp(-k.z*4.)*(hot*.8+.3)*(exp(-abs(length(o)-R)*22.)*.8+exp(-abs(length(o)-R)*120.)*.9);float seen=smoothstep(.05,.32,k.z-length(o)*.30);c=mix(c,pageB(u),seen);}
+    frag: `BURN
+ vec3 scene(vec2 u){float L=boltLight(u);if(T<0.)return night(pageA(u),L)+drawBolt(u,L);
+ float e=burn(u),near=exp(-max(0.,-e)*9.)*step(.04,T);
+ vec2 g=u*vec2(textureSize(b,0))/3.;float s=h21(floor(g));vec3 c=vec3(.004,.006,.014)+vec3(.010,.018,.05)*fbm(u*vec2(asp,1.)*2.2)*.6+step(.9985,s)*.35;
+ if(e<0.){// paper: it browns, blackens and lifts just before the edge gets there
+  vec2 p=u+vec2(vn(u*31.)-.5,vn(u*27.+9.)-.5)*.012*exp(e*22.);vec3 A=pageA(p);float brown=smoothstep(-.16,-.02,e),char_=smoothstep(-.055,-.006,e);
+  c=night(A,L)+A*vec3(1.,.45,.14)*near*.55;c=mix(c,c*vec3(.62,.36,.18),brown);c=mix(c,vec3(.006,.004,.003),char_);
+  c+=vec3(1.6,.36,.05)*step(.80,vn(u*vec2(asp,1.)*150.+clock*.6))*smoothstep(-.05,-.004,e)*1.2;}
+ float line=exp(-abs(e)*420.),glow=exp(-abs(e)*46.);c+=step(.04,T)*(vec3(3.2,1.7,.7)*line+vec3(1.5,.38,.06)*glow*.75);
+ // short flames stand on the edge
+ float lick=vn(vec2(u.x*asp*26.,u.y*9.-clock*5.))*.65+vn(vec2(u.x*asp*61.,u.y*20.-clock*9.))*.35;if(e>0.)c+=vec3(1.9,.62,.12)*smoothstep(.42,.95,lick)*exp(-e*34.)*1.3;
+ // the finished outfit takes over from the sparks that drew it
+ vec3 B=pageB(u);c=mix(c,B,k.y*step(0.,e));
  return c+drawBolt(u,L);}`,
   },
   /* ---- City: the page is a street plan, and the city grows out of it ---- */
