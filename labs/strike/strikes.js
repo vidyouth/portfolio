@@ -1,4 +1,4 @@
-// Six ways for one bolt to change the outfit. Times are in seconds; `T` is the time since the bolt landed.
+// Seven ways for one bolt to change the outfit. Times are in seconds; `T` is the time since the bolt landed.
 export const clamp = (x) => Math.min(1, Math.max(0, x)), span = (x, a, b) => clamp((x - a) / (b - a)), smooth = (x) => x * x * (3 - 2 * x), out = (x, n = 4) => 1 - (1 - clamp(x)) ** n;
 const TAU = Math.PI * 2;
 
@@ -97,12 +97,12 @@ export const STRIKES = {
  float x=abs(u.x-cut(u.y))*asp;float hold=k.y*exp(-k.w*16.);c+=hold*(vec3(2.4)*exp(-x*300.)+hot*exp(-x*26.)*.75)*(.8+.35*vn(vec2(u.y*30.,clock*24.)));
  return c+drawBolt(u,L);}`,
   },
-  /* ---- the old page was glass all along ---- */
+  /* ---- the old page was glass all along, and its pieces are inked as they fly ---- */
   shatter: {
-    name: 'Shatter', look: 'glass', H: 0.5, end: 3.1, wake: 0.42, shards: true,
-    dark: (T) => 0.8 * (1 - span(T, 0.4, 0.6)), k: (T) => [span(T, 0, 0.13), T, span(T, 0.44, 1.0), span(T, 0.44, 1.5)],
+    name: 'Shatter', look: 'comic', H: 0.5, end: 3.1, wake: 0.42, shards: true,
+    dark: (T) => 0.8 * (1 - span(T, 0.4, 0.6)), k: (T) => [span(T, 0, 0.13), T, span(T, 0.44, 0.72), span(T, 0.44, 1.5)],
     motion: (T) => ({ spin: 0, tower: out(span(T, 0.45, 2.2)), letters: (i) => out(span(T, 0.45 + i * 0.05, 2.0 + i * 0.05)) }),
-    frag: `vec3 scene(vec2 u){vec2 q=(u-at)*vec2(asp,1.);float r=length(q);vec3 c=pageB(u)*mix(.12,1.,smoothstep(0.,1.,k.z*1.7-r*.5));c+=hot*(1.-k.z)*exp(-r*3.)*k.z*3.;return c;}`,
+    frag: `vec3 scene(vec2 u){vec2 q=(u-at)*vec2(asp,1.);float r=length(q);vec3 c=pageB(u)*mix(.12,1.,smoothstep(0.,1.,k.z*1.7-r*.5));c+=hot*(1.-k.z)*exp(-r*3.)*k.z*1.6;return c;}`,
     // each piece carries its bit of the old page with it
     shardVert: `attribute vec3 mid;attribute vec4 dice;attribute float rim;varying float vRim,vLit,vNear,vBack;varying vec2 vU;uniform float asp;uniform vec2 at;uniform vec4 k;
  mat3 rot(vec3 x,float n){float s=sin(n),c=cos(n);vec3 o=(1.-c)*x;return mat3(o.x*x+vec3(c,x.z*s,-x.y*s),o.y*x+vec3(-x.z*s,c,x.x*s),o.z*x+vec3(x.y*s,-x.x*s,c));}
@@ -117,9 +117,13 @@ export const STRIKES = {
     shardFrag: `varying float vRim,vLit,vNear,vBack;varying vec2 vU;void main(){float L=boltLight(vU);vec3 c=night(pageA(vU),L);
  float w=fwidth(vRim),line=1.-smoothstep(0.,1.6,vRim/w),lip=1.-smoothstep(0.,7.,vRim/w);vec2 q=(vU-at)*vec2(asp,1.);float grown=smoothstep(length(q)-.02,length(q),k.x*2.1);
  vec2 far=gl_FragCoord.xy/(vec2(textureSize(b,0)));vec3 seen=textureLod(b,vec2(1.-far.x,far.y)+vLit*.1,4.).rgb;c=mix(c,seen*.72+c*.12,step(vBack,0.));c+=seen*.10*smoothstep(.44,.6,k.y);
- c+=vLit*(vec3(.9)+hot*.5)*smoothstep(.3,.5,k.y)*.8;
- c+=grown*(line*(vec3(1.)+hot*.6)*(.28+2.6*exp(-k.y*4.)*vNear)+lip*lip*(hot*.12+.10)*(.25+vNear));
- gl_FragColor=vec4(max(finish(c+drawBolt(vU,L)*step(k.y,.5)),0.),smoothstep(0.,.9,vRim/w)*mix(1.,.72,step(vBack,0.)));
+ // printer's dots and a black line take over; the backs are solid colour
+ float inked=smoothstep(.02,.22,k.w),g=dot(c,vec3(.3,.6,.1));vec2 cell=fract(mat2(.7071,.7071,-.7071,.7071)*gl_FragCoord.xy/(float(textureSize(b,0).y)*.0125))-.5;
+ float tone=step(length(cell),sqrt(clamp(1.-pow(max(g,0.),.45)*1.05,0.,1.))*.74);vec3 flat_=mix(c/max(max(c.r,max(c.g,c.b)),.02),vec3(1.),.12);flat_=mix(vec3(.01,.30,.85),flat_,smoothstep(.004,.03,g));vec3 printed=mix(flat_,flat_*.10,tone);
+ printed=mix(printed,mix(hot,vec3(1.,.03,.02),step(length(cell),.30)),step(vBack,0.));c=mix(c,printed,inked);
+ c+=vLit*(vec3(.9)+hot*.5)*smoothstep(.3,.5,k.y)*.8*(1.-inked);
+ c+=grown*(line*(vec3(1.)+hot*.6)*(.28+2.6*exp(-k.y*4.)*vNear)+lip*lip*(hot*.12+.10)*(.25+vNear))*(1.-inked);c=mix(c,vec3(.003),inked*(1.-smoothstep(3.6,4.6,vRim/w)));
+ gl_FragColor=vec4(max(finish(c+drawBolt(vU,L)*step(k.y,.5)),0.),smoothstep(0.,.9,vRim/w)*mix(1.,.72+.28*inked,step(vBack,0.)));
  #include <colorspace_fragment>
  }`,
   },
@@ -142,6 +146,41 @@ export const STRIKES = {
   // the light rakes across the building so its shape is never lost
   c+=(1.-k.w)*k.z*m.r*beam*(.10+.10*smoothstep(box.z,box.y,u.y))*vec3(1.,.9,.8);}
  return c;}`,
+  },
+  /* ---- the bolt becomes the ball: wherever it goes, the page flips over ---- */
+  ricochet: {
+    name: 'Ricochet', look: 'pinball', H: 0.5, end: 3.4, wake: 1.36, ball: true,
+    dark: (T) => 0.72 * (1 - span(T, 1.3, 1.5)), k: (T, t, [x, y] = [0, 0]) => [T, span(T, 1.2, 1.56), x, y],
+    motion: (T) => ({ spin: smooth(span(T, 0.3, 2.0)) * TAU, tower: out(span(T, 0.3, 2.0), 3), letters: (i) => out(span(T, 0.3 + i * 0.05, 1.9 + i * 0.03)) }),
+    // box: columns, rows, size of the ball. seam: when each tile turns. path: where the ball meets a wall, and when
+    frag: `uniform vec3 path[12];
+ vec3 scene(vec2 u){float L=boltLight(u);vec2 n=box.xy,q=u*vec2(asp,1.),size=vec2(asp,1.)/n,me=floor(u*n);
+ vec3 c=vec3(0.);float high=-9.,turned=0.,lamp=0.;vec2 at_=u;bool found=false;
+ for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 id=me+vec2(float(i),float(j));if(id.x<0.||id.y<0.||id.x>=n.x||id.y>=n.y)continue;
+  float when=texelFetch(seam,ivec2(int(id.x+id.y*n.x),0),0).r,go=clamp((k.x-when)/.40,0.,1.);go=go*go*(3.-2.*go);float an=go*3.14159,S=sin(an),C=cos(an);
+  vec2 mid=(id+.5)*size,d=q-mid;float e=.20*S,den=C+d.y*S*1.7;if(abs(den)<1e-3)continue;float Y=d.y*(1.-e)/den,w=1.-e-Y*S*1.7,X=d.x*w;
+  if(w<=0.||abs(X)>size.x*.5+1e-5||abs(Y)>size.y*.5+1e-5)continue;float z=e+Y*S*1.7;if(z<=high)continue;
+  high=z;found=true;turned=step(C,0.);at_=(mid+vec2(X,turned>.5?-Y:Y))/vec2(asp,1.);lamp=exp(-max(0.,k.x-when-.16)*7.)*step(when+.16,k.x);
+  vec2 rim=size*.5-abs(vec2(X,Y));float edge=1.-smoothstep(.0,.006,min(rim.x,rim.y));c=vec3(S,edge,C);}
+ float S=c.x,edge=c.y,C=c.z;
+ if(found){vec3 page=turned>.5?pageB(clamp(at_,0.,1.)):night(pageA(clamp(at_,0.,1.)),L);float sheen=pow(max(0.,S),3.)*.35;
+  page=page*(1.-.45*S)+(hot*.4+.25)*sheen*(.4+.6*smoothstep(0.,1.,at_.y));page+=edge*(S*vec3(1.,.95,.85)*.9+lamp*(hot+.4)*.8);page+=lamp*hot*.14;c=page;}
+ else c=hot*.012;
+ // the live wire the ball leaves behind it
+ if(k.y<1.){float wire=0.,near=9.;for(int i=0;i<11;i++){vec3 s=path[i],f=path[i+1];if(s.z>k.x||f.z<k.x-.34||f.z<=s.z)continue;vec2 v=f.xy-s.xy;float len=length(v);vec2 dir=v/len,r=q-s.xy;
+   float from=clamp((k.x-.34-s.z)/(f.z-s.z),0.,1.)*len,to=clamp((k.x-s.z)/(f.z-s.z),0.,1.)*len,al=clamp(dot(r,dir),from,to),off=dot(r,vec2(-dir.y,dir.x)),old=clamp((k.x-(s.z+(f.z-s.z)*al/len))/.34,0.,1.);
+   float jag=((vn(vec2(al*22.,floor(clock*24.)*3.7))-.5)*.050+(vn(vec2(al*75.,floor(clock*24.)*5.1))-.5)*.016)*smoothstep(0.,.12,old);
+   float past_=max(0.,abs(dot(r,dir)-al));float dd=length(vec2(off-jag*step(past_,.001),past_));wire+=(1.-old)*(1.-old)*(exp(-dd*300.)*2.4+exp(-dd*34.)*.24);near=min(near,dd);}
+  c+=wire*(hot*.75+.45)*(1.-k.y);
+  // every wall it meets rings
+  for(int i=1;i<11;i++){float age=k.x-path[i].z;if(path[i].z<=0.||age<0.||age>.4||path[i+1].z<=path[i].z)continue;float r=length(q-path[i].xy);c+=(hot*.8+.35)*(exp(-abs(r-age*1.1)*60.)*.9+exp(-r*16.)*.8)*(1.-age/.4)*(1.-age/.4);}}
+ // the ball: chrome, and at the end big enough to swallow the screen
+ if(k.x>.06){float grow=k.y*k.y*k.y,R=box.z*smoothstep(.06,.14,k.x)*(1.+grow*46.);vec2 o=mix(k.zw,vec2(asp*.5,.5),smoothstep(0.,1.,k.y)),d=(q-o)/R;float r=length(d),seen=1.-step(1.,k.y),calm=smoothstep(.72,1.,k.y);
+  c*=1.-.55*exp(-max(0.,length((q-o-vec2(.012,-.02))/R)-1.)*2.6)*seen*(1.-k.y);c+=(hot*.9+.2)*exp(-max(0.,r-1.)*R*20.)*.5*seen*(1.-k.y);
+  if(r<1.){vec3 N=vec3(d,sqrt(1.-r*r)),V=reflect(vec3(0.,0.,-1.),N);vec2 s=.5+.5*V.xy/(1.+max(V.z,-.6))*vec2(.9,.9);s=abs(fract(s*.5)*2.-1.);s=mix(1.-s,u,calm);
+   vec3 env=calm>0.?pageB(s):textureLod(b,s,1.5).rgb*1.05+.02;float up=V.y;env=mix(env,vec3(.02,.018,.02),smoothstep(.10,-.05,up)*smoothstep(-.42,-.08,up)*.75*(1.-smoothstep(.2,.7,k.y)));env+=vec3(1.5)*(1.-smoothstep(.3,.8,k.y))*smoothstep(.62,.72,up)*smoothstep(.93,.84,up)*smoothstep(.75,.55,abs(V.x));env=env*mix(.82+.18*N.z,1.,calm)+.5*pow(1.-N.z,3.)*(1.-calm);
+   env+=vec3(3.)*exp(-length(d-vec2(-.34,.42))*13.)*(1.-calm);c=mix(c,env,seen*smoothstep(1.,1.-.012/max(R,.02)*.35,r));}}
+ return c+drawBolt(u,L)*step(k.x,.75);}`,
   },
 };
 /** No bolt for good weather: the light just opens again. */

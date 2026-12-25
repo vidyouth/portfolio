@@ -1,4 +1,4 @@
-/* On top of labs/struck/style.css: the bar, and the words of the two outfits that have a layout of their own (from labs/worlds). */
+/* On top of labs/struck/style.css: the bar, and the words of the four outfits that have a layout of their own (from labs/worlds). */
 @font-face{font-family:Any;font-weight:100 900;font-stretch:50% 150%;src:url(ANYBODY) format("woff2")}
 @font-face{font-family:Anton;src:url(ANTON) format("woff2")}
 main{height:100vh}.lab{justify-content:space-between}.names{flex:0 1 auto}.lab .play{font-weight:700}
@@ -24,10 +24,22 @@ main{height:100vh}.lab{justify-content:space-between}.names{flex:0 1 auto}.lab .
 .read h2{font-family:Any,sans-serif;font-weight:900;font-stretch:75%;font-size:clamp(40px,5.6vw,110px);line-height:.92}
 .read .num{font-family:Abril,serif;font-size:clamp(60px,7vw,130px);color:#ff3a1c;margin-top:26px;letter-spacing:-.02em}.read .unit{font-weight:700;margin:8px 0 26px}
 .ways{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:30px}.ways button{font:700 17px Heros,sans-serif;color:inherit;background:none;border:0;border-bottom:2px solid;padding:12px 0 6px;cursor:pointer}
+/* Comic and Pinball */
+:is([data-world=comic],[data-world=pinball]) .card{inset:0}:is([data-world=comic],[data-world=pinball]) :is(h2,.num){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-world=comic]{background:#fff9ec}[data-world=comic] .card{color:#0a0a0d}
+[data-world=comic] :is(h1,.intro){position:absolute;max-width:none;margin:0;background:#fff9ec;border:4px solid #0a0a0d;padding:12px 16px 13px}
+[data-world=comic] h1{left:2.6vw;bottom:2.6vw;font-family:Any,sans-serif;font-weight:900;font-style:italic;font-stretch:75%;font-size:clamp(25px,2.7vw,56px);background:#ffe100;transform:rotate(-1.5deg)}
+[data-world=comic] .intro{right:2.6vw;bottom:2.6vw;width:25em;--btn:#ff2f2a;--on:#fff}
+[data-world=pinball]{background:#0b0506}[data-world=pinball] .card{color:#14100e}
+[data-world=pinball] :is(h1,.intro){position:absolute;bottom:2.4vw;margin:0;background:#fff3da;border-radius:7px;padding:14px 18px 15px;box-shadow:inset 0 0 0 4px #fff3da,inset 0 0 0 5.5px #14100e,0 10px 24px #0007;max-width:none}
+[data-world=pinball] h1{left:2.4vw;font-family:Any,sans-serif;font-weight:900;font-stretch:75%;font-size:clamp(21px,1.75vw,38px);line-height:1.12;max-width:14.2em}
+[data-world=pinball] .intro{right:2.4vw;width:25em;--btn:#d8121b;--on:#fff}[data-world=pinball] .hint{font-weight:700;margin-top:.45em}
+@media(max-width:1100px),(max-aspect-ratio:19/20){.lab{overflow-x:auto;scrollbar-width:none}.names{overflow:visible;flex:none}.lab .play{order:-1}.lab button{flex:none}}
 @media(max-aspect-ratio:19/20){
- .lab{overflow-x:auto;scrollbar-width:none}.names{overflow:visible;flex:none}.lab .play{order:-1}
  .world{font-size:16px}[data-world=city] .card{display:block;padding:0 20px 20px}[data-world=city] .intro{width:auto;margin-top:10px}[data-world=city] h1{font-size:21px}
  .wall h1{display:none}.wall .intro{left:0;width:auto;padding:14px 20px 18px}.wall .flip{margin-top:12px}
  .read{left:20px;right:20px;top:auto;bottom:16px;transform:none;font-size:16px}.read h2{font-size:38px}.read .num{font-size:48px;margin-top:8px}.read .unit{margin:2px 0 10px}.ways{margin-top:8px;gap:4px 18px}.ways button{font-size:15px}
+ [data-world=comic] h1{left:14px;right:14px;bottom:212px;font-size:24px;padding:8px 12px}[data-world=comic] .intro{left:14px;right:14px;bottom:14px;width:auto}[data-world=comic] :is(h1,.intro){border-width:3px}
+ [data-world=pinball] :is(h1,.intro){left:12px;right:12px;width:auto;max-width:none;bottom:12px;padding:11px 15px 12px}[data-world=pinball] .cover h1{bottom:206px;font-size:20px}[data-world=pinball] .intro{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){.wall h1,.wall .intro{transition:none}}

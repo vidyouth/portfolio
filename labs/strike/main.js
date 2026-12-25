@@ -1,22 +1,23 @@
-// One building, one name, six outfits, and six ways for a bolt of lightning to change them.
+// One building, one name, seven outfits, and seven ways for a bolt of lightning to change them.
 import * as THREE from 'three';
 import modelsData from '../struck/data/models.bin';
 import lightUrl from '../struck/data/light.webp';
 import { readLetters, readModels, row } from '../struck/shapes';
 import { NOISE, U } from '../struck/looks/common';
 import calm from '../struck/looks/calm';
-import glass from '../struck/looks/glass';
 import dust from '../struck/looks/dust';
 import tesla from '../struck/looks/tesla';
 import orbit from '../struck/looks/orbit';
 import city from '../worlds/worlds/city';
+import comic from '../worlds/worlds/comic';
+import pinball from '../worlds/worlds/pinball';
 import posters from '../worlds/worlds/posters';
 import { CLEAR, HEAD, STRIKES } from './strikes';
 import { copyWords } from './words';
 
-// City and Posters are places of their own: they draw their whole screen themselves
-const PLACES = { city, posters }, MAKE = { calm, tesla, dust, glass, orbit }, ALL = { ...STRIKES, clear: CLEAR }, KEYS = Object.keys(STRIKES), ORDER = KEYS.map((k) => STRIKES[k].look);
-const HOT = { calm: '#ffe2b0', glass: '#ffb14a', city: '#ff4a8c', posters: '#fff0d8', dust: '#7ea6ff', tesla: '#4a66ff', orbit: '#8cc0ff' };
+// City, Posters, Comic and Pinball are places of their own: they draw their whole screen themselves
+const PLACES = { city, posters, comic, pinball }, MAKE = { calm, tesla, dust, orbit }, ALL = { ...STRIKES, clear: CLEAR }, KEYS = Object.keys(STRIKES), ORDER = KEYS.map((k) => STRIKES[k].look);
+const HOT = { calm: '#ffe2b0', comic: '#ffe100', pinball: '#ffb04a', city: '#ff4a8c', posters: '#fff0d8', dust: '#7ea6ff', tesla: '#4a66ff', orbit: '#8cc0ff' };
 const V = 6.3, LEAD = 0.3; // screen height in units; how long the bolt feels its way down
 const $ = (s) => document.querySelector(s), canvas = $('#stage'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, k) => a + (b - a) * k;
@@ -69,7 +70,7 @@ function placeOf(name) {
   const root = Object.assign(document.createElement('div'), { className: 'world' }); root.dataset.world = name; main.append(root); pages[name] = root;
   const w = PLACES[name](root), el = root.querySelector('canvas'), picture = new THREE.CanvasTexture(el);
   Object.assign(picture, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter });
-  root.querySelectorAll('.flip').forEach((b) => { delete b.dataset.go; b.dataset.do = 'next'; b.textContent = 'Strike again'; });
+  root.querySelectorAll('.flip').forEach((b) => { delete b.dataset.go; b.dataset.do = 'next'; b.textContent = name === ORDER.at(-1) ? 'Clear the sky' : 'Strike again'; });
   const it = (places[name] = { w, root, el, picture });
   w.resize(view()); live(it, 0); root.hidden = true;
   return it;
@@ -142,7 +143,7 @@ const paper = () => { const c = document.createElement('canvas'), x = new THREE.
 const wordsA = paper(), wordsB = paper(), blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
 const sky = document.createElement('canvas'), pen = sky.getContext('2d'), skyMap = new THREE.CanvasTexture(sky); skyMap.minFilter = THREE.LinearMipmapLinearFilter;
 const seam = new THREE.DataTexture(new Float32Array(512), 512, 1, THREE.RedFormat, THREE.FloatType); seam.minFilter = seam.magFilter = THREE.NearestFilter;
-const P = { a: { value: A.texture }, b: { value: B.texture }, wa: { value: blank }, wb: { value: blank }, bolt: { value: skyMap }, mask: { value: M.texture }, seam: { value: seam }, asp: { value: 1 }, T: { value: 0 }, t: { value: 0 }, seed: { value: 0 }, glowA: { value: 0 }, glowB: { value: 0 }, dark: { value: 0 }, flash: { value: 0 }, clock: { value: 0 }, grain: { value: 0 }, at: { value: new THREE.Vector2() }, shake: { value: new THREE.Vector2() }, hot: { value: new THREE.Color() }, k: { value: new THREE.Vector4() }, box: { value: new THREE.Vector4() } };
+const P = { a: { value: A.texture }, b: { value: B.texture }, wa: { value: blank }, wb: { value: blank }, bolt: { value: skyMap }, mask: { value: M.texture }, seam: { value: seam }, asp: { value: 1 }, T: { value: 0 }, t: { value: 0 }, seed: { value: 0 }, glowA: { value: 0 }, glowB: { value: 0 }, dark: { value: 0 }, flash: { value: 0 }, clock: { value: 0 }, grain: { value: 0 }, at: { value: new THREE.Vector2() }, shake: { value: new THREE.Vector2() }, hot: { value: new THREE.Color() }, k: { value: new THREE.Vector4() }, path: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) }, box: { value: new THREE.Vector4() } };
 const FINISH = 'uniform float grain;float tri(float x){return abs(fract(x/6.283185)-.5)*4.-1.;}vec3 finish(vec3 c){return c+(h21(gl_FragCoord.xy+fract(clock)*170.)-.5)*(grain*sqrt(max(c.g,.02))+.004);}';
 const full = (frag) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: P, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `${NOISE}${HEAD}${FINISH}${frag}
 void main(){vec2 u=vUv+shake;vec3 c=scene(u);vec2 q=(vUv-at)*vec2(asp,1.);c+=(hot*.35+.65)*flash*.3*exp(-length(q)*3.);gl_FragColor=vec4(max(finish(c),0.),1.);
@@ -173,6 +174,31 @@ function breakGlass(x, y, asp) {
   }
   shards.geometry.dispose(); const g = (shards.geometry = new THREE.BufferGeometry());
   for (const [k, v, n] of [['position', pos, 3], ['mid', mid, 3], ['dice', dice, 4], ['rim', rim, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
+}
+
+/* ---- the ball ---- */
+/** Sends the ball off from `x`, `y`, bouncing off the edges, and works out when each tile of the page turns over. */
+function rack(x, y, asp) {
+  const wide = asp > 1, cols = wide ? Math.round(asp * 6) : 4, rows = wide ? 6 : 9, r = wide ? 0.058 : 0.04, speed = wide ? 3.1 : 2.3, stop = 1.32, path = P.path.value, side = Math.random() < 0.5 ? -1 : 1;
+  const p = [x * asp, y], v = wide ? [0.82 * side, -0.57] : [0.5 * side, -0.87], lim = [asp, 1]; let t = 0.12, n = 0; path[n++].set(...p, t);
+  while (n < path.length) {
+    const far = v.map((d, i) => ((d > 0 ? lim[i] - r : r) - p[i]) / d), i = far[0] < far[1] ? 0 : 1, go = Math.min(far[i], (stop - t) * speed);
+    p[0] += v[0] * go; p[1] += v[1] * go; t += go / speed; path[n++].set(...p, t); v[i] *= -1;
+    if (t >= stop - 1e-4) break;
+  }
+  state.legs = n; for (let i = n; i < path.length; i++) path[i].copy(path[n - 1]);
+  P.box.value.set(cols, rows, r, 0);
+  const d = seam.image.data; d.fill(9);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const cx = ((i + 0.5) / cols) * asp, cy = (j + 0.5) / rows; let best = 9;
+    for (let m = 1; m < n; m++) { const a = path[m - 1], b = path[m], ux = b.x - a.x, uy = b.y - a.y, k = clamp(((cx - a.x) * ux + (cy - a.y) * uy) / (ux * ux + uy * uy || 1)); best = Math.min(best, mix(a.z, b.z, k) + Math.hypot(cx - a.x - ux * k, cy - a.y - uy * k) / 1.6); }
+    d[j * cols + i] = Math.min(best, 1.12);
+  }
+  seam.needsUpdate = true;
+}
+function ballAt(T) {
+  const path = P.path.value, i = Math.max(1, path.findIndex((q, n) => n && q.z >= T)), a = path[i - 1], b = path[T >= path[state.legs - 1].z ? state.legs - 1 : i], k = b.z > a.z ? clamp((T - a.z) / (b.z - a.z)) : 1;
+  return [mix(a.x, b.x, k), mix(a.y, b.y, k)];
 }
 
 /* ---- the bolt ---- */
@@ -228,9 +254,9 @@ function render() {
   const trait = (n, k) => (PLACES[n] ? 0 : world(n)[k] ?? 0);
   P.glowA.value = trait(from, 'bloom'); P.glowB.value = trait(to, 'bloom'); P.grain.value = trait(to, 'grain');
   if (!busy) { P.flash.value = 0; P.shake.value.set(0, 0); if (PLACES[to]) return live(placeOf(to), state.t - state.woke); screen.material = LOOKS.idle; draw(to, B, { age: state.t - state.woke }); gl.render(post, flat); return; }
-  const after = Math.max(0, T), move = how.motion(T), jolt = T > 0 && T < 0.5 && how.H ? Math.exp(-T * 9) * 0.011 : 0;
+  const after = Math.max(0, T), move = how.motion(T), knock = how.ball ? P.path.value.slice(1, state.legs - 1).reduce((s, q) => s + (T > q.z ? Math.exp(-(T - q.z) * 16) * 0.0035 : 0), 0) : 0, jolt = (T > 0 && T < 0.5 && how.H ? Math.exp(-T * 9) * 0.011 : 0) + knock;
   P.T.value = T; P.t.value = t; P.dark.value = how.H ? how.dark(after) * clamp(t / Math.max(0.01, how.H - 0.1)) ** 1.3 : 0;
-  P.k.value.set(...(T < 0 && how.H && state.how !== 'lights' ? [0, 0, 0, 0] : how.k(T, t))); if (state.how === 'melt' && T < 0) P.k.value.w = 1;
+  P.k.value.set(...(T < 0 && how.H && state.how !== 'lights' ? [0, 0, 0, 0] : how.k(T, t, how.ball && ballAt(T)))); if (state.how === 'melt' && T < 0) P.k.value.w = 1;
   P.shake.value.set(Math.sin(t * 91) * jolt, Math.cos(t * 77) * jolt); P.hot.value.set(HOT[to]); P.seed.value = state.seed;
   P.flash.value = how.H && T >= 0 ? Math.exp(-T * 11) * (how.unlit ? 0 : 0.9) : 0;
   if (how.live || !frozen) { draw(from, A, { move: how.live ? move : null, leaving: true }); frozen = true; }
@@ -269,6 +295,7 @@ function prepare(how, to) {
   const land = how === 'toe' ? y + up * 0.86 : how === 'melt' ? y + up * 0.7 : y;
   P.at.value.set(x, land);
   forge(x * innerWidth, (1 - land) * innerHeight, s.seam);
+  if (s.ball) rack(x, land, size.W / V);
   if (s.shards) breakGlass(x, land, size.W / V);
   landed = false; frozen = false;
 }
@@ -317,8 +344,8 @@ document.addEventListener('click', (e) => {
     chosen = b.dataset.strike; const own = STRIKES[chosen].look;
     return strike(chosen, own === state.to ? lookAfter(own) : own);
   }
-  if (b.dataset.do === 'next') { const n = ORDER.indexOf(state.to) + 1; return n < 6 ? strike(KEYS[n], ORDER[n]) : strike('clear', 'calm'); }
-  const run = ORDER.map((l, i) => [b.dataset.do === 'six' ? KEYS[i] : chosen, l]);
+  if (b.dataset.do === 'next') { const n = ORDER.indexOf(state.to) + 1; return n < ORDER.length ? strike(KEYS[n], ORDER[n]) : strike('clear', 'calm'); }
+  const run = ORDER.map((l, i) => [b.dataset.do === 'all' ? KEYS[i] : chosen, l]);
   if (state.to !== 'calm') run.unshift(['clear', 'calm']);
   queue = run; next();
 });
