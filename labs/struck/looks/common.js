@@ -43,3 +43,11 @@ export const phone = ({ W, V, rows }, spin = 0.3) => ({
   model: { p: [0, V * 0.2, 0], r: [0.62, 0.6, 0], s: 1, spin },
 });
 export const beside = (W, spin = 0.3, s = 1.9) => ({ p: [W * 0.2, 0, 0], r: [0.62, 0.6, 0], s, spin });
+/** A slow, expensive sky, drawn at a lower size. The picture behind everything and the reflections both read it. */
+export function sky(body, { uniforms = {}, functions = '', size = 0.5 } = {}) {
+  const target = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthBuffer: false }), scene = new THREE.Scene(), cam = new THREE.Camera(), quad = backdrop(body, uniforms);
+  quad.material.fragmentShader = quad.material.fragmentShader.replace('void main()', `${functions}\nvoid main()`);
+  scene.add(quad);
+  const tex = { value: target.texture, type: 'sampler2D' };
+  return { tex, scene, back: (more = '', u = {}) => backdrop(`c=texture2D(sky,uv).rgb;${more}`, { sky: tex, ...u }), render(gl) { const w = Math.round(U.res.value.x * size), h = Math.round(U.res.value.y * size); if (target.width !== w || target.height !== h) target.setSize(w, h); gl.setRenderTarget(target); gl.render(scene, cam); } };
+}

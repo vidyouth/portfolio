@@ -1,6 +1,6 @@
 // Noir: the colour is gone. One hard light swings in through the blinds and throws the name across the wall.
 import * as THREE from 'three';
-import { beside, free, phone } from './common';
+import { beside, free, phone } from '../common';
 function blinds() {
   const c = document.createElement('canvas'); c.width = c.height = 1024;
   const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 1024); x.filter = 'blur(2px)'; x.fillStyle = '#fff';

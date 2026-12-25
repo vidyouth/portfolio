@@ -1,6 +1,6 @@
 // Silk: a sheet of satin falls over the whole page and is pulled tight, until the building and the name press through.
 import * as THREE from 'three';
-import { IN, NOISE3, PASS, backdrop, beside, free, mat, phone } from './common';
+import { IN, NOISE3, PASS, backdrop, beside, free, mat, phone } from '../common';
 export default function silk() {
   const scene = new THREE.Scene(), under = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType });
   const soft = [512, 512, 256, 256, 128, 128].map((n) => new THREE.WebGLRenderTarget(n, n, { type: THREE.HalfFloatType, depthBuffer: false }));

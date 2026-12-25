@@ -1,6 +1,6 @@
 // Ember: struck white-hot, it cools to black rock with the heat still moving in the cracks.
 import * as THREE from 'three';
-import { GLOW, IN, NOISE3, PASS, backdrop, beside, free, mat, phone } from './common';
+import { GLOW, IN, NOISE3, PASS, backdrop, beside, free, mat, phone } from '../common';
 export default function ember() {
   const scene = new THREE.Scene();
   scene.add(backdrop('vec2 p=uv*vec2(asp,1.);float f=fbm(p*1.8+vec2(time*.02,-time*.05)+fbm(p*2.+time*.03));c=vec3(.012,.006,.007)+vec3(.30,.035,.008)*pow(f,2.2)*smoothstep(1.1,-.1,uv.y);'));

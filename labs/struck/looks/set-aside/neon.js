@@ -1,6 +1,6 @@
 // Neon: the current runs through every edge. Tubes stutter on, one piece at a time, over a black floor.
 import * as THREE from 'three';
-import { GLOW, IN, PASS, beside, edges, free, mat, phone } from './common';
+import { GLOW, IN, PASS, beside, edges, free, mat, phone } from '../common';
 const FLOOR_Y = -1.95;
 export default function neon() {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#050207');

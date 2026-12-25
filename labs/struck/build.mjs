@@ -7,16 +7,15 @@ const here = import.meta.dirname, npm = join(here, '../../node_modules'), out = 
 const FONTS = {
   H400: join(here, 'data/heros-regular.woff2'), H700: join(here, 'data/heros-bold.woff2'),
   UNBOUNDED: `${npm}/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2`,
+  ABRIL: `${npm}/@fontsource/abril-fatface/files/abril-fatface-latin-400-normal.woff2`,
+  MICHROMA: `${npm}/@fontsource/michroma/files/michroma-latin-400-normal.woff2`,
+  CINZEL: `${npm}/@fontsource/cinzel/files/cinzel-latin-400-normal.woff2`,
+  DMSERIF: `${npm}/@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2`,
+  KUMBH: `${npm}/@fontsource-variable/kumbh-sans/files/kumbh-sans-latin-wght-normal.woff2`,
   SYNE: `${npm}/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2`,
   ITALIANA: `${npm}/@fontsource/italiana/files/italiana-latin-400-normal.woff2`,
-  LEAGUE: `${npm}/@fontsource/league-gothic/files/league-gothic-latin-400-normal.woff2`,
   KRONA: `${npm}/@fontsource/krona-one/files/krona-one-latin-400-normal.woff2`,
-  OUTFIT: `${npm}/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2`,
-  CORMORANT: `${npm}/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-italic.woff2`,
-  ANTONIO: `${npm}/@fontsource-variable/antonio/files/antonio-latin-wght-normal.woff2`,
-  SYNCOPATE: `${npm}/@fontsource/syncopate/files/syncopate-latin-400-normal.woff2`,
   MARCELLUS: `${npm}/@fontsource/marcellus/files/marcellus-latin-400-normal.woff2`,
-  ANTONFACE: `${npm}/@fontsource/anton/files/anton-latin-400-normal.woff2`,
   BODONI: `${npm}/@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-wght-italic.woff2`,
 };
 const r = await build({ entryPoints: [join(here, 'main.js')], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false, loader: { '.bin': 'binary', '.webp': 'dataurl' } });

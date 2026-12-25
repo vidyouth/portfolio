@@ -49,21 +49,27 @@ export function readModels(buffer) {
 }
 
 const LETTERS = [...'VIDYUTH'];
-export function readLetters({ depth = 0.26, bevel = 0.035, segments = 3 } = {}) {
-  return LETTERS.map((ch, i) => {
-    const path = new THREE.ShapePath();
-    for (const [op, ...a] of letters[ch].p) {
-      if (op === 'moveTo') path.moveTo(...a);
-      else if (op === 'lineTo') path.lineTo(...a);
-      else if (op === 'curveTo') path.bezierCurveTo(...a);
-      else if (op === 'qCurveTo') path.quadraticCurveTo(...a);
+/** The flat outline of each letter. */
+export const outlines = (font = letters) => LETTERS.map((ch) => {
+  const path = new THREE.ShapePath();
+  for (const [op, ...a] of font[ch].p) {
+    if (op === 'moveTo') path.moveTo(...a);
+    else if (op === 'lineTo') path.lineTo(...a);
+    else if (op === 'curveTo') path.bezierCurveTo(...a);
+    else if (op === 'qCurveTo') {
+      // a run of bends: halfway between two of them the curve touches the outline
+      for (let i = 0; i < a.length - 2; i += 2) { const end = i === a.length - 4; path.quadraticCurveTo(a[i], a[i + 1], end ? a[i + 2] : (a[i] + a[i + 2]) / 2, end ? a[i + 3] : (a[i + 1] + a[i + 3]) / 2); }
     }
-    // the ring inside the D is a hole
-    const subs = path.subPaths.map((s) => s.getPoints(14)), big = subs.sort((a, b) => Math.abs(THREE.ShapeUtils.area(b)) - Math.abs(THREE.ShapeUtils.area(a)));
-    const shape = new THREE.Shape(big[0]);
-    shape.holes = big.slice(1).map((s) => new THREE.Path(s));
+  }
+  // the ring inside the D is a hole
+  const [outer, ...holes] = path.subPaths.map((s) => s.getPoints(14)).sort((a, b) => Math.abs(THREE.ShapeUtils.area(b)) - Math.abs(THREE.ShapeUtils.area(a)));
+  return { outer, holes, w: font[ch].w };
+});
+export function readLetters({ depth = 0.26, bevel = 0.035, segments = 3, font } = {}) {
+  return outlines(font).map(({ outer, holes, w }, i) => {
+    const shape = new THREE.Shape(outer);
+    shape.holes = holes.map((s) => new THREE.Path(s));
     let g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: segments, curveSegments: 10 });
-    const w = letters[ch].w;
     g.translate(-w / 2, -0.5, -depth / 2);
     if (g.index) g = g.toNonIndexed();
     const fill = (v) => new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(v), 1);

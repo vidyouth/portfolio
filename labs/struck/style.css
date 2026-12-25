@@ -3,18 +3,17 @@
 @font-face{font-family:Unbounded;font-weight:200 900;src:url(UNBOUNDED) format("woff2")}
 @font-face{font-family:Syne;font-weight:400 800;src:url(SYNE) format("woff2")}
 @font-face{font-family:Italiana;font-weight:400;src:url(ITALIANA) format("woff2")}
-@font-face{font-family:League;src:url(LEAGUE) format("woff2")}
 @font-face{font-family:Krona;src:url(KRONA) format("woff2")}
-@font-face{font-family:Outfit;font-weight:100 900;src:url(OUTFIT) format("woff2")}
-@font-face{font-family:Cormorant;font-weight:400;src:url(CORMORANT) format("woff2")}
-@font-face{font-family:Antonio;font-weight:100 700;src:url(ANTONIO) format("woff2")}
-@font-face{font-family:Syncopate;font-weight:400;src:url(SYNCOPATE) format("woff2")}
 @font-face{font-family:Marcellus;font-weight:400;src:url(MARCELLUS) format("woff2")}
-@font-face{font-family:Anton;font-weight:400;src:url(ANTONFACE) format("woff2")}
 @font-face{font-family:Bodoni;font-weight:400 900;src:url(BODONI) format("woff2")}
+@font-face{font-family:Abril;src:url(ABRIL) format("woff2")}
+@font-face{font-family:Michroma;src:url(MICHROMA) format("woff2")}
+@font-face{font-family:Cinzel;src:url(CINZEL) format("woff2")}
+@font-face{font-family:DM;src:url(DMSERIF) format("woff2")}
+@font-face{font-family:Kumbh;font-weight:100 900;src:url(KUMBH) format("woff2")}
 *{box-sizing:border-box;margin:0}
 html{background:#f1eee7;color-scheme:light}
-html:is([data-look=show],[data-look=dust],[data-look=storm],[data-look=tesla],[data-look=neon],[data-look=noir],[data-look=infinity],[data-look=eclipse],[data-look=ember]){background:#050406}html[data-look=glass]{background:#fdeadb}html[data-look=mercury]{background:#cfcfd8}html[data-look=silk]{background:#04093a}
+html:not([data-look=calm],[data-look=glass],[data-look=mercury]){background:#030306}html[data-look=glass]{background:#fdeadb}html[data-look=mercury]{background:#cfcfd8}
 body{font:400 17px/1.5 Heros,Helvetica,Arial,sans-serif;overflow-x:hidden}
 #stage,#bolt{position:fixed;inset:0;width:100%;height:100%;display:block}
 #bolt{display:none;pointer-events:none;z-index:4}
@@ -67,48 +66,46 @@ h1 b,h1 span{display:block}
 .page[data-look=dust] :is(h1,h2,.num){font-family:Italiana,sans-serif;font-weight:400;letter-spacing:-.02em;}
 .page[data-look=dust] h1{font-size:clamp(24px,3.7vw,84px);line-height:1.04}
 .page[data-look=dust] h2{font-size:17vw;line-height:.95}
-.page[data-look=neon]{--ink:#ffe9e0;--on:#19030a}
-.page[data-look=neon] :is(h1,h2,.num){font-family:Outfit,sans-serif;font-weight:300;letter-spacing:-.04em;}
-.page[data-look=neon] h1{font-size:clamp(24px,3.2vw,84px);line-height:1.04}
-.page[data-look=neon] h2{font-size:15vw;line-height:.95}
-.page[data-look=silk]{--ink:#fff;--on:#0a1a8c}
-.page[data-look=silk] :is(h1,h2,.num){font-family:Cormorant,sans-serif;font-weight:400;letter-spacing:-.035em;font-style:italic;}
-.page[data-look=silk] h1{font-size:clamp(24px,4.4vw,84px);line-height:1.04}
-.page[data-look=silk] h2{font-size:19vw;line-height:.95}
-.page[data-look=noir]{--ink:#f4eee2;--on:#0b0b0b}
-.page[data-look=noir] :is(h1,h2,.num){font-family:Antonio,sans-serif;font-weight:700;letter-spacing:-.02em;}
-.page[data-look=noir] h1{font-size:clamp(24px,4.4vw,84px);line-height:1.04}
-.page[data-look=noir] h2{font-size:19vw;line-height:.95}
-.page[data-look=infinity]{--ink:#ffe8d4;--on:#1a0608}
-.page[data-look=infinity] :is(h1,h2,.num){font-family:Syncopate,sans-serif;font-weight:400;letter-spacing:-.07em;}
-.page[data-look=infinity] :is(h1,h2){text-transform:uppercase}
 .page[data-look=eclipse] h1{max-width:7.5em}
-.page[data-look=infinity] h1{font-size:clamp(24px,1.9vw,84px);line-height:1.04}
-.page[data-look=infinity] h2{font-size:9.5vw;line-height:.95}
 .page[data-look=eclipse]{--ink:#ffe9d8;--on:#160502}
 .page[data-look=eclipse] :is(h1,h2,.num){font-family:Marcellus,sans-serif;font-weight:400;letter-spacing:-.025em;}
 .page[data-look=eclipse] h1{font-size:clamp(24px,3.4vw,84px);line-height:1.04}
 .page[data-look=eclipse] h2{font-size:15vw;line-height:.95}
-.page[data-look=ember]{--ink:#ffe5d3;--on:#1a0502}
-.page[data-look=ember] :is(h1,h2,.num){font-family:Anton,sans-serif;font-weight:400;letter-spacing:-.005em;}
-.page[data-look=ember] h1{font-size:clamp(24px,4vw,84px);line-height:1.04}
-.page[data-look=ember] h2{font-size:19vw;line-height:.95}
 
-.page[data-look=storm]{--ink:#eef4ff;--on:#0a1018}
-.page[data-look=storm] :is(h1,h2,.num){font-family:League,sans-serif;letter-spacing:-.01em}
-.page[data-look=storm] h1{font-size:clamp(22px,4.4vw,92px);line-height:1}
-.page[data-look=storm] h2{font-size:23vw;line-height:.95}
 .page[data-look=tesla]{--ink:#eaf0ff;--on:#04061c}
 .page[data-look=tesla] :is(h1,h2,.num){font-family:Krona,sans-serif;letter-spacing:-.06em}
 .page[data-look=tesla] h1{font-size:clamp(22px,2.2vw,92px);line-height:1}
 .page[data-look=tesla] h2{font-size:9.5vw;line-height:.95}
-/* title cards: white words on black strips, so the blinds can pass behind them */
-.page[data-look=noir] :is(h1 b,h1 span,h2,header b,nav span,.num,.facts p,.intro p){width:fit-content;background:#060606;padding:.08em .3em}
-.page[data-look=noir] :is(h1,h2,.facts,.intro p,header b){margin-left:-.3em}.page[data-look=noir] nav{gap:14px}
+.page[data-look=storm]{--ink:#eef4ff;--on:#0a1018}
+.page[data-look=storm] :is(h1,h2,.num){font-family:Abril,sans-serif;font-weight:400;letter-spacing:-.02em}
+.page[data-look=storm] h1{font-size:clamp(22px,3.7vw,92px);line-height:1.06}
+.page[data-look=storm] h2{font-size:17vw;line-height:.95}
+.page[data-look=hole]{--ink:#fff3e2;--on:#140d06}
+.page[data-look=hole] :is(h1,h2,.num){font-family:Michroma,sans-serif;font-weight:400;letter-spacing:-.05em}
+.page[data-look=hole] h1{font-size:clamp(22px,1.9vw,92px);line-height:1.06}
+.page[data-look=hole] h2{font-size:9.5vw;line-height:.95}
+.page[data-look=orbit]{--ink:#eef5ff;--on:#06112a}
+.page[data-look=orbit] :is(h1,h2,.num){font-family:Kumbh,sans-serif;font-weight:300;letter-spacing:-.05em}
+.page[data-look=orbit] h1{font-size:clamp(22px,3vw,92px);line-height:1.06}
+.page[data-look=orbit] h2{font-size:15vw;line-height:.95}
+.page[data-look=aurora]{--ink:#e9fff6;--on:#02140e}
+.page[data-look=aurora] :is(h1,h2,.num){font-family:Cinzel,sans-serif;font-weight:400;letter-spacing:-.03em}
+.page[data-look=aurora] h1{font-size:clamp(22px,2.9vw,92px);line-height:1.06}
+.page[data-look=aurora] h2{font-size:12vw;line-height:.95}
+.page[data-look=prism]{--ink:#fff;--on:#000}
+.page[data-look=prism] :is(h1,h2,.num){font-family:Kumbh,sans-serif;font-weight:600;letter-spacing:-.055em}
+.page[data-look=prism] h1{font-size:clamp(22px,2.9vw,92px);line-height:1.06}
+.page[data-look=prism] h2{font-size:15vw;line-height:.95}
+.page[data-look=diamond]{--ink:#f4f6ff;--on:#0a0a0e}
+.page[data-look=diamond] :is(h1,h2,.num){font-family:DM,sans-serif;font-weight:400;letter-spacing:-.02em}
+.page[data-look=diamond] h1{font-size:clamp(22px,3.6vw,92px);line-height:1.06}
+.page[data-look=diamond] h2{font-size:17vw;line-height:.95}
 @media(max-aspect-ratio:19/20){
  body{font-size:16px}nav{display:none}.lab{padding:0;gap:0}.lab button{padding:0 11px}#sound{display:none}
  .page{--x:20px}section{padding-top:98px}
  .page[data-look] h1{position:static;font-size:29px;max-width:none}
- .page[data-look=infinity] h1{font-size:21px}.page[data-look=tesla] h1{font-size:22px}.page[data-look=storm] h1{font-size:40px}.page[data-look=glass] h1{font-size:25px} .page[data-look] .cover .intro{position:static;width:auto;font-size:16px;margin-top:12px}
- .page[data-look] h2{font-size:20vw}.page[data-look=infinity] h2{font-size:13vw}.page[data-look=glass] h2, .page[data-look] .work .facts{right:20px;bottom:24px}
+ .page:is([data-look=glass],[data-look=aurora]) h1{font-size:25px}.page[data-look=tesla] h1{font-size:22px}.page[data-look=hole] h1{font-size:19px}
+ .page[data-look] .cover .intro{position:static;width:auto;font-size:16px;margin-top:12px}
+ .page[data-look] h2{font-size:20vw}.page:is([data-look=glass],[data-look=tesla],[data-look=hole]) h2{font-size:13vw}.page[data-look=aurora] h2{font-size:17vw}
+ .page[data-look] .num{font-size:64px}.page[data-look] .work .facts{right:20px;bottom:24px}
 }

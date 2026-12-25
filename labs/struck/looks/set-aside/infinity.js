@@ -1,6 +1,6 @@
 // Infinity: the walls turn to mirrors. The building and the lamps around it repeat until you can't see the end.
 import * as THREE from 'three';
-import { GLOW, IN, beside, free, mat, phone } from './common';
+import { GLOW, IN, beside, free, mat, phone } from '../common';
 const STEP = [6.4, 6.2, 5.6];
 export default function infinity() {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#030106');

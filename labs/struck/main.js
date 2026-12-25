@@ -11,14 +11,14 @@ import mercury from './looks/mercury';
 import dust from './looks/dust';
 import storm from './looks/storm';
 import tesla from './looks/tesla';
-import neon from './looks/neon';
-import silk from './looks/silk';
-import noir from './looks/noir';
-import infinity from './looks/infinity';
+import hole from './looks/hole';
+import orbit from './looks/orbit';
+import aurora from './looks/aurora';
+import prism from './looks/prism';
+import diamond from './looks/diamond';
 import eclipse from './looks/eclipse';
-import ember from './looks/ember';
 
-const MAKE = { calm, show, glass, storm, tesla, mercury, dust, neon, silk, noir, infinity, eclipse, ember }, LOOKS = Object.keys(MAKE).slice(1);
+const MAKE = { calm, eclipse, tesla, show, glass, mercury, dust, storm, hole, orbit, aurora, prism, diamond }, LOOKS = Object.keys(MAKE).slice(1);
 const V = 6.3, HIT = 0.42, OPEN = 0.95, MOVE = 1.9; // screen height in units; when it lands; how long it spreads; how long things move
 const $ = (s) => document.querySelector(s), canvas = $('#stage'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x) => Math.min(1, Math.max(0, x)), ease = (x) => 1 - (1 - clamp(x)) ** 4, mix = (a, b, k) => a + (b - a) * k;
@@ -63,7 +63,8 @@ const P = post.material.uniforms, postScene = new THREE.Scene().add(post), postC
 const [buffer, light] = await Promise.all([modelsData.slice().buffer, new THREE.TextureLoader().loadAsync(lightUrl)]);
 const { tower, tall, model } = readModels(buffer), thick = readLetters(), thin = readLetters({ depth: 0.02, bevel: 0 });
 const size = { W: 1, V, wide: true, dpr: 1, slow: 1 }, worlds = {};
-const rows = {
+/** Ways to set the name, measured with a look's own letters. */
+const rowsOf = (thick) => ({
   one: (w, h = Infinity, tight = 0.93) => row(thick, w, h, tight),
   /** VID over YUTH: [x, y, scale] for each letter. */
   two(h) {
@@ -71,7 +72,7 @@ const rows = {
     const width = (l) => l.reduce((n, g) => n + g.w, 0) * gap * s, left = size.wide ? size.W * 0.465 : 0;
     return [...row(a, 99, s, gap).map(([x]) => [x - (left && left - width(a) / 2), s * 0.53, s]), ...row(b, 99, s, gap).map(([x]) => [x - (left && left - width(b) / 2), -s * 0.53, s])];
   },
-};
+});
 const calmPoses = ({ W, wide }) => ({
   letters: row(thin, W * 0.92, Infinity, 1).map(([x, s]) => ({ p: [x, -V / 2 + V * 0.018 + s / 2, 0], r: [0, 0, 0], s })),
   tower: { p: wide ? [W * 0.146, V * 0.035, 0] : [0, -V * 0.13, 0], r: [0.5, 0.785, 0], s: wide ? 0.82 : 0.6, spin: 0 },
@@ -93,6 +94,7 @@ function world(name) {
     w.scene.add(under);
   }
   w.plan = w.poses ?? calmPoses;
+  w.rows = rowsOf(name === 'calm' ? thick : letters);
   frame(w);
   return (worlds[name] = w);
 }
@@ -101,7 +103,7 @@ function frame(w) {
   w.camera.aspect = W / V;
   w.camera.far = far + 30; w.camera.updateProjectionMatrix();
   w.far = far;
-  w.poses_ = w.plan({ W, V, wide, tall, rows });
+  w.poses_ = w.plan({ W, V, wide, tall, rows: w.rows });
 }
 
 /* ---- where everything stands ---- */
@@ -197,7 +199,7 @@ function words(r) {
 }
 
 /* ---- each frame ---- */
-const HOT = { calm: '#ffe2b0', glass: '#ffb14a', show: '#9db8ff', mercury: '#d8c4ff', dust: '#7ea6ff', storm: '#a9c8ff', tesla: '#4a66ff', neon: '#ff1f4a', silk: '#3d62ff', noir: '#fff1da', infinity: '#ff8a2a', eclipse: '#ff8a3a', ember: '#ff5a14' };
+const HOT = { calm: '#ffe2b0', glass: '#ffb14a', show: '#9db8ff', mercury: '#d8c4ff', dust: '#7ea6ff', storm: '#a9c8ff', tesla: '#4a66ff', eclipse: '#ff8a3a', hole: '#ffe6c4', orbit: '#6fb4ff', aurora: '#4dffb0', prism: '#ffffff', diamond: '#e6ecff' };
 let landed = true;
 function render() {
   const { t, from, to } = state, busy = t < HIT + MOVE + 0.6 && from !== to, age = busy ? t - HIT : t - HIT + 0.001;
