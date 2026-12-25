@@ -84,3 +84,9 @@ Not taken: removing the small building beside each project, and cropping the pos
 A fresh critic went over 13.0. Taken: warm light, the thread, and the defects listed in the changelog.
 
 Not taken: paper grain (it makes small text less clear), removing the skills building on phones (choosing a skill moves its floors), and removing the colour squares (the owner asked for a dark and a red version).
+
+## Before 15.0
+
+Another thread of this project looked at 14.0. Taken: more variety between the project screens, less of the stacked building, a bigger cover, clearer skills, and the missing picture on project pages without 3D.
+
+Not taken: moving the posters above the project screens. The cover already lists every project by name, and the posters close the tour.

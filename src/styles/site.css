@@ -546,7 +546,7 @@ body.project #stage.drag {
 }
 /* set out along a line */
 .n-floorplan-rlvr i {
-  transform: translateX(calc((var(--n) - var(--i)) * (var(--t) - 1) * 0.12em));
+  transform: translateX(calc((var(--n) - var(--i)) * (var(--t) - 1) * 0.02em));
 }
 /* pages turning around one corner */
 .n-quill i {
@@ -599,8 +599,9 @@ body.project #stage.drag {
 }
 @media (min-width: 1200px) {
   #open #tower {
-    right: 20.5%;
-    left: 55%;
+    right: 19%;
+    left: 48%;
+    bottom: calc(var(--name) * 0.52);
   }
   .cover .btn {
     display: none;
@@ -829,13 +830,32 @@ body.project #stage.drag {
 }
 .step .slot {
   position: absolute;
-  right: 16vw;
-  bottom: 7%;
-  height: 77%;
+  right: 7vw;
+  bottom: 5%;
+  height: 84%;
   aspect-ratio: 1.3;
 }
 .step.m .slot {
-  height: 74%;
+  height: 80%;
+}
+/* two other ways to stand: the page turned around, and a model too large for the screen */
+@media (min-width: 1001px) {
+  .step.turn h2 {
+    text-align: right;
+  }
+  .step.turn .slot {
+    right: auto;
+    left: 5vw;
+  }
+  .step.turn .what {
+    left: auto;
+    right: var(--pad);
+  }
+  .step.huge .slot {
+    right: -9vw;
+    bottom: -26%;
+    height: 118%;
+  }
 }
 
 .what {
@@ -1046,7 +1066,9 @@ body.project #stage.drag {
   font: 400 1em / 1.2 var(--helvetica);
   letter-spacing: -0.035em;
 }
+/* a line under a skill means that you can choose it */
 #groups button {
+  box-shadow: inset 0 -1px var(--fg);
   transition:
     box-shadow 0.25s,
     color 0.25s;
@@ -1061,9 +1083,6 @@ body.project #stage.drag {
   padding-inline: 8px;
 }
 #groups.on [aria-pressed='false']:not(:hover) {
-  color: var(--quiet);
-}
-#groups span {
   color: var(--quiet);
 }
 .shelf {
@@ -1097,12 +1116,6 @@ body.project #stage.drag {
   transition:
     color 0.3s,
     background-color 0.3s;
-}
-#row {
-  transition: opacity 0.3s;
-}
-#row.gone {
-  opacity: 0;
 }
 #row a {
   background: none;
@@ -1161,14 +1174,10 @@ body.project #stage.drag {
 }
 .room img {
   position: absolute;
-  inset: 0;
-  height: 100%;
-  object-fit: cover;
-}
-#pile {
-  position: absolute;
-  aspect-ratio: auto;
-  inset: 20% 16% 8%;
+  inset: 12% 8%;
+  width: 84%;
+  height: 76%;
+  object-fit: contain;
 }
 .talk {
   position: relative;
@@ -1269,6 +1278,14 @@ body.project #stage.drag {
   grid-area: 1 / 1;
   padding-top: calc(var(--bar) + 2.4vh);
   padding-bottom: 5vh;
+}
+/* a still picture, only where the model can't be drawn */
+#hero .slot {
+  position: absolute;
+  right: 5vw;
+  bottom: 8%;
+  width: 42vw;
+  pointer-events: none;
 }
 #hero .back {
   position: relative;
@@ -2310,9 +2327,6 @@ body.project #stage.drag {
     order: 2;
     min-height: 88vh;
   }
-  #pile {
-    inset: 40% 10% 6%;
-  }
   .talk {
     padding-block: 8vh;
   }
@@ -2358,6 +2372,12 @@ body.project #stage.drag {
   #next .slot {
     right: 4vw;
     height: 48%;
+  }
+  #hero .slot {
+    right: 6vw;
+    bottom: auto;
+    top: 32vh;
+    width: 88vw;
   }
 }
 @media (max-width: 400px) {

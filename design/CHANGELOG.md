@@ -1,5 +1,12 @@
 # Changelog
 
+## 15.0
+- The eight project screens use three layouts on wide windows: the usual one, one turned around, and one where the model is larger than the screen and runs off its edge.
+- The building on the cover is about a third larger and stands on the name.
+- Removed: the small building beside each project, and the one in Contact, where the drawn mountains now stand alone. The building appears twice instead of all the way through.
+- Skills no longer look switched off. All of them are the same colour, and a line under a skill means you can choose it.
+- Without a graphics card, a project page opened with an empty half. It now shows a still picture of its model.
+
 ## 14.0
 - The models are lit by a warm window instead of white light, and their shadows are soft and brown.
 - One red line runs from the posters to the contact form. It follows the margin and the rule under each heading, and is drawn as far as you have read. With reduced motion it is complete from the start.

@@ -205,15 +205,11 @@ function measure() {
       box = el.getBoundingClientRect(),
       s = { kind: 'tour', el: $('.slot', el), in: 0.01, out: 0.01 };
     if (!stacked) Object.assign(s, { a: box.top + y - H, b: box.bottom + y });
-    else if (W > 1000) Object.assign(s, { a: top - H, b: top + tour.height });
     else Object.assign(s, { a: i ? top + (i - 0.8) * step : top - H * 0.9, b: i < N - 1 ? top + (i + 0.8) * step : top + tour.height });
     stops[i].push(s);
   });
   const skills = $('#skills').getBoundingClientRect();
   P.forEach((p, i) => stops[i].push({ kind: 'used', a: skills.top + y - H, b: skills.bottom + y - H * 0.8, in: 0.01, out: 0.6 }));
-  const pile = at($('#pile')),
-    mid = pile.y - H / 2;
-  P.forEach((p, i) => stops[i].push({ kind: 'pile', a: mid - H * 0.05, b: mid + H * 0.5, in: 0.6, out: 0.3, ...pile }));
   const max = document.documentElement.scrollHeight - innerHeight;
   for (const s of stops) for (const t of s) t.a = Math.max(0, Math.min(t.a, max - 2));
   M = { H, W, stops };
@@ -248,7 +244,8 @@ function label(list, slot, u, h) {
       V.copy(o.g.position).project(gl.camera);
       return { x: ((V.x + 1) / 2) * gl.W + (o.k * 1.2) / u, y: ((1 - V.y) / 2) * h - box.top };
     }),
-    low = slot.getBoundingClientRect().bottom - box.top - 20,
+    mast = $('.mast').getBoundingClientRect(),
+    low = (list.id === 'plan' ? mast.top + mast.height * 0.04 : slot.getBoundingClientRect().bottom) - box.top - 20, // clear of the big name
     top = ends[0].y - 24,
     step = (Math.min(ends[N - 1].y + 24, low) - top) / (N - 1); // the names keep even steps, the lines reach for the floors
   ends.forEach((e, i) => {
@@ -284,7 +281,7 @@ function pose(o, s, y, t, u, r) {
     const b = $('#used').getBoundingClientRect();
     floor(o, { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height }, 0, t, u, r, 0.04, 0.12 * Math.sin(t * 0.2));
     if (using.has(P[o.i].slug)) r.p.x += r.s * 0.85;
-  } else if (s.kind === 'pile') floor(o, s, y, t, u, r, 0, 0.12 * Math.sin(t * 0.2));
+  }
   else {
     // it lies flat while its floor is closed, and stands up as the floor opens around it
     const o1 = stacked ? opened[o.i] : 1,
@@ -295,24 +292,9 @@ function pose(o, s, y, t, u, r) {
     r.s = ((b.height * u) / 1.95) * ease((o1 - 0.3) / 0.35); // one model at a time
     r.out = 0.05 + ease(o1 * 1.1 - 0.1) * 0.95;
     middle(o, r);
-    if (stacked && W > 1000) {
-      // beside the open project stands the rest of the building, and each floor leaves it in turn
-      const top = $('.fields').getBoundingClientRect().top;
-      floor(o, { x: W - Math.max(96, W * 0.075), y: top + H * 0.54, w: W * 0.115, h: H * 0.74 }, 0, t, u, HOME, 0, 0.12 * Math.sin(t * 0.2));
-      r.s = (b.height * u) / 1.95;
-      mix(HOME, r, ease((o1 - 0.25) / 0.6), r);
-    }
   }
   return r;
 }
-const HOME = mk();
-const mix = (a, b, t, r) => {
-  r.p.lerpVectors(a.p, b.p, t);
-  r.q.slerpQuaternions(a.q, b.q, t);
-  r.s = a.s + (b.s - a.s) * t;
-  r.out = a.out + (b.out - a.out) * t;
-  return r;
-};
 function away(r, s, t, dir, i) {
   // t: 0 in place, 1 gone
   if (s.kind === 'tour') return Object.assign(r, { s: 0 });
@@ -471,8 +453,7 @@ function draw(dt, now) {
     o.lift += (T.out - o.lift) * f(isOpen ? 1.8 : 5);
     o.mesh.scale.z = 4 * Math.max(0.01, o.lift);
   }
-  settled = !!M && !open && scrollY > M.stops[0].at(-2).a && scrollY < M.stops[0].at(-2).b + 20;
-  $('#row').classList.toggle('gone', !!M && !open && scrollY > M.stops[0].at(-2).b + 20);
+  settled = !!M && !open && scrollY > M.stops[0].at(-1).a;
   shade(u, h);
   if (!open && !home.hidden) {
     if (scrollY < h) label($('#plan'), $('#tower'), u, h);
@@ -720,7 +701,7 @@ try {
   document.body.classList.add('flat');
   canvas.hidden = true;
   $$('.slot[data-slug]').forEach((el) => (el.innerHTML = still(el.dataset.slug)));
-  for (const el of [$('#tower'), $('#used'), $('#pile')]) el.innerHTML = still('tower');
+  for (const el of [$('#tower'), $('#used'), $('.room')]) el.innerHTML = still('tower');
 }
 stack();
 show();

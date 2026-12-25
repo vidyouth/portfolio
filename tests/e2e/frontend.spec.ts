@@ -211,6 +211,9 @@ test('3D scene draws on the homepage and a project page', async ({ page }) => {
   await expect(page.locator('body')).not.toHaveClass(/flat/);
   await page.locator('#next p a').last().click();
   await expect(page.locator('#open h1')).toBeVisible();
+  // the names beside the skills find their floors
+  await page.locator('#used').scrollIntoViewIfNeeded();
+  await expect(page.locator('#row li').first()).toHaveAttribute('style', /--a:/);
   expect(found).toEqual([]);
 });
 
@@ -222,11 +225,14 @@ test('without a graphics card the page falls back to still pictures', async ({ p
   await page.goto('/');
   await expect(page.locator('body')).toHaveClass(/flat/);
   await expect(page.locator('#stage')).toBeHidden();
-  // one picture per project, and the stacked building twice
+  // one picture per project, and the stacked building
   await expect(page.locator('#tour .slot > img')).toHaveCount(SLUGS.length);
-  await expect(page.locator('#tower > img, #pile > img')).toHaveCount(2);
+  await expect(page.locator('#tower > img')).toHaveCount(1);
   // the lettering is drawn as lines only when the browser can
   await expect(page.locator('.mast')).not.toHaveClass(/lined/);
+  // a project page shows its object too
+  await page.goto('/projects/logpulse/');
+  await expect(page.locator('#hero .slot > img')).toBeVisible();
   expect(found).toEqual([]);
 });
 

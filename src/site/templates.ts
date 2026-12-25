@@ -24,6 +24,9 @@ const slot = (slug: string, kind: string) => `<span class="slot" data-kind="${ki
 /** Display sizes follow the length of the title, so long names stay inside the page. */
 const size = (title: string) => (title.length < 9 ? 'xl' : title.length < 14 ? 'l' : 'm');
 
+/** Projects that stand differently from the rest in the tour, so that eight screens don't repeat one layout. */
+const STAND: Record<string, string> = { rectifyclip: ' turn', logpulse: ' huge', intentbridge: ' turn', 'floorplan-rlvr': ' huge', hackforge: ' huge' };
+
 /** About how wide a title is, in ems, so that it can fill a panel. */
 const fit = (title: string) => (title.length * 0.47).toFixed(2);
 
@@ -77,7 +80,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
 </section>
 <section id="tour" aria-label="The projects, one floor each" style="--count:${count}"><div class="fields" aria-hidden="true">${projects.map((p) => `<i style="${pageColours(p)}"></i>`).join('')}</div><ol>${projects
     .map((p) => {
-      return `<li class="step ${size(short(p))}" data-slug="${p.slug}" style="${pageColours(p)};--fit:${fit(short(p))}">
+      return `<li class="step ${size(short(p))}${STAND[p.slug] ?? ''}" data-slug="${p.slug}" style="${pageColours(p)};--fit:${fit(short(p))}">
   <h2><a href="${projectPath(p)}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</a></h2>
   <div class="inside">${slot(p.slug, 'tour')}<div class="what"><p class="meta">${esc(p.category)}, ${esc(p.when)}</p><p class="tag">${dash(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div></div></li>`;
     })
@@ -112,7 +115,7 @@ ${me.experience
     )
     .join('')}</div></section>
 <section id="end">
-  <div class="room"><span class="slot" id="pile"></span></div>
+  <div class="room"></div>
   <div class="talk pad"><h2>Get in touch</h2>
   <form method="post" action="/api/contact" data-sitekey="${esc(me.turnstileSiteKey)}">
     <label>Name<input name="name" required minlength="2" maxlength="100" autocomplete="name" aria-describedby="e-name"></label><p class="err" id="e-name"></p>
@@ -137,7 +140,7 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
   const repos = p.links.repositories;
   const a = art(p.slug);
   return `<header id="hero" data-slug="${p.slug}"><div class="back pad"><h1 class="${size(short(p))}" style="${longest(short(p))}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</h1></div>
-  <div class="front pad"><div id="intro">${short(p) === p.title ? '' : `<p class="sub">${esc(p.title.slice(short(p).length + 3))}</p>`}<p class="tag">${dash(p.tagline)}</p>
+  ${slot(p.slug, 'hero')}<div class="front pad"><div id="intro">${short(p) === p.title ? '' : `<p class="sub">${esc(p.title.slice(short(p).length + 3))}</p>`}<p class="tag">${dash(p.tagline)}</p>
   <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${repos.map((u) => `<a class="btn line" href="${esc(u)}" ${external}>${repos.length > 1 ? esc(u.replace(/\/+$/, '').split('/').pop() ?? 'GitHub') : 'GitHub'}</a>`).join('')}</div></div></div></header>
   <section class="band pad facts-band"><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div><div><dt>Result</dt><dd>${esc(p.headline)}</dd></div></dl></section>
   <section class="band pad story"><div><h2>The problem</h2>${p.problem.map((x, n) => (n ? `<p>${dash(x)}</p>` : opening(x))).join('')}
