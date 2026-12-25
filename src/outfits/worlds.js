@@ -4,6 +4,8 @@ import city from './street';
 import posters from './wall';
 import comic from './comic';
 import pinball from './pinball';
+import { least, sharpness } from '../site/pace.js';
+import { clamp } from './kit';
 
 const MAKE = { city, posters, comic, pinball };
 
@@ -11,9 +13,7 @@ const MAKE = { city, posters, comic, pinball };
 export function worlds(about, before) {
   const made = {};
   let on = null,
-    age = 99,
-    ease = 1, // less sharp on a slow device
-    slow = 0;
+    age = 99;
   function make(id) {
     if (made[id]) return made[id];
     const w = (made[id] = MAKE[id](about));
@@ -29,7 +29,11 @@ export function worlds(about, before) {
     return w;
   }
   function size(w) {
-    const v = { W: innerWidth, H: w.canvas.clientHeight || innerHeight, dpr: Math.min(devicePixelRatio, 1.5) * ease };
+    const v = {
+      W: document.documentElement.clientWidth,
+      H: w.canvas.clientHeight || innerHeight,
+      dpr: sharpness(least(), clamp(devicePixelRatio * 1.25, 1.25, 1.75)),
+    };
     v.phone = v.W / v.H < 0.95;
     v.top = about.bar.offsetHeight; // the running head lies over the canvas
     const key = Object.values(v).join();
@@ -37,47 +41,55 @@ export function worlds(about, before) {
     w.key = key;
     w.resize(v);
   }
+  /** Puts away the worlds that are neither on nor `id`. */
+  function away(id) {
+    for (const k of Object.keys(made))
+      if (k !== id && made[k] !== on) {
+        made[k].canvas.remove();
+        made[k].destroy();
+        delete made[k];
+      }
+  }
   return {
     get on() {
       return on;
     },
-    /** Builds a world and draws it once out of sight, so that a strike does not wait for it. */
+    /** Builds a world and draws it once out of sight, so that a change does not wait for it. */
     async prepare(id) {
       if (made[id]) return;
+      away(id);
       const w = make(id);
       await w.ready;
       if (made[id] !== w || w === on) return;
       size(w);
       w.frame({ p: 0, t: 0, dt: 0.016, age: 99, mouse: { x: 0, y: 0 } });
     },
-    /** Shows a world, or none. The ones that are neither on nor `next` are put away. */
-    wear(id, next, struck) {
-      for (const k of Object.keys(made))
-        if (k !== id && k !== next) {
-          made[k].canvas.remove();
-          made[k].destroy();
-          delete made[k];
-        }
+    /** Shows a world, or none, and puts the others away. */
+    wear(id, struck) {
       if (on && on !== made[id]) {
         on.canvas.hidden = true;
         on.live = false;
       }
       on = MAKE[id] ? make(id) : null;
+      away(id);
       if (on) on.live = true;
       age = struck ? 0 : 99;
       if (on) document.documentElement.dataset.world = id;
       else delete document.documentElement.dataset.world;
+    },
+    /** Seconds since it was put on. */
+    set age(s) {
+      age = s;
+    },
+    /** Settles when the lettering of the world that is on has been drawn. */
+    get ready() {
+      return on?.ready;
     },
     /** `p` is how far down the projects you are, or null when nothing of it can be seen. */
     draw({ p, dt, now, mouse }) {
       if (!on) return;
       on.canvas.hidden = p === null;
       if (p === null) return;
-      slow = dt > 0.045 ? slow + 1 : 0;
-      if (slow > 8 && ease > 0.45) {
-        ease *= 0.75;
-        slow = 0;
-      }
       size(on);
       age += dt;
       on.frame({ p, dt, t: about.calm ? 3 : now, age, mouse });

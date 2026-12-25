@@ -8,13 +8,15 @@ import { mountField } from './field.js';
 import { mountLines } from './lines.js';
 import { mountThread } from './thread.js';
 import { mountTerrain } from './terrain.js';
-import { canDraw, mountPlay, mountSky } from '../storm/play';
-import { OUTFITS } from '../outfits/list';
+import { mountPlay } from '../storm/play';
+import { CLEAR_SKY, OUTFITS } from '../outfits/list';
 import { starry } from '../outfits/stars';
-import { mountPlanet } from '../outfits/planet';
+import { globe, mountPlanet } from '../outfits/planet';
 import { wardrobe } from '../outfits/wardrobe';
 import { worlds } from '../outfits/worlds';
+import { change } from '../change/stage';
 import { COLOURS } from './models.js';
+import { beat, hush, least, sharpness } from './pace.js';
 import { art } from './art';
 import { BRIEF, PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
@@ -86,48 +88,114 @@ const keep = (key, value) => {
     return null;
   }
 };
-/** What the next strike brings: every strike a new outfit, and after the last one a clear sky. */
-function upcoming() {
-  const now = OUTFITS.indexOf(outfit());
-  if (now >= 0) return OUTFITS[now + 1]?.id ?? '';
-  return OUTFITS[(OUTFITS.indexOf(outfit(keep('worn'))) + 1) % OUTFITS.length].id;
-}
 function pressed() {
-  $$('[data-theme-is]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeIs === (root.dataset.theme ?? '')));
-  const on = outfit();
-  $$('[data-next]').forEach((b) => {
-    b.setAttribute('aria-pressed', !!on);
-    b.title = on ? `${on.name}. Press for the next outfit` : 'Strike it';
+  const on = root.dataset.theme ?? '';
+  $$('[data-theme-is]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === 'clear' ? !outfit() : b.dataset.themeIs === on));
+  $$('[data-look-name]').forEach((el) => (el.textContent = outfit()?.name ?? CLEAR_SKY));
+}
+/** Dresses the page. `struck` when it comes with an entrance of its own. */
+function wear(theme, struck) {
+  const on = outfit(theme);
+  if (theme) root.dataset.theme = theme;
+  else delete root.dataset.theme;
+  if (on) root.dataset.struck = on.live ? 'live' : 'calm';
+  else delete root.dataset.struck;
+  pressed();
+  if (gl) tone(struck);
+  behind(struck);
+  effects?.();
+  effects = enter(page.hidden ? home : page, false);
+  keep('theme', theme);
+}
+/** To the top of the homepage, at once. */
+function goHome() {
+  if (home.hidden) {
+    kept = 0;
+    history.pushState(PREVIEW ? { path: '/' } : null, '', PREVIEW ? '' : '/');
+    show();
+  }
+  scrollTo({ top: 0, behavior: 'instant' });
+  ys = 0;
+}
+let changing = null; // the change of outfit that is playing
+/** Puts on a look from anywhere on the site. A new outfit makes its entrance on the cover; new colours stay where you are. */
+function changeTo(theme) {
+  if (changing || (theme === (root.dataset.theme ?? '') && !outfit())) return;
+  const enters = !!outfit(theme) || !!outfit();
+  if (theme === (root.dataset.theme ?? '')) return goHome();
+  if (!enters || !gl || calm) {
+    root.classList.add('repaint');
+    const run = move(() => {
+      wear(theme, false);
+      if (enters) goHome();
+    });
+    (run?.finished ?? Promise.resolve()).finally(() => root.classList.remove('repaint'));
+    return;
+  }
+  root.classList.add('changing');
+  changing = change(theme, {
+    redraw,
+    outline: () => closet.outline(),
+    globe: () => globe(innerWidth / innerHeight > 0.95),
+    pose: tower,
+    set(age, motion) {
+      whirl = motion?.spin ?? 0;
+      closet.motion = motion;
+      if (age === null) return;
+      closet.age = places.age = age;
+      if (planet) planet.age = age;
+    },
+    async swap() {
+      goHome();
+      wear(theme, true);
+      measure();
+      const css = getComputedStyle(root);
+      const faces = ['--big', '--number'].map((k) => css.getPropertyValue(k).trim()).filter(Boolean);
+      const heavy = css.getPropertyValue('--heavy').trim() || '400';
+      await Promise.race([Promise.all([places.ready, ...faces.map((f) => document.fonts.load(`${heavy} 1em ${f}`))]), new Promise((done) => setTimeout(done, 900))]);
+    },
   });
-  root.classList.toggle('final', on === OUTFITS.at(-1));
+  changing.done.then(() => {
+    changing = null;
+    root.classList.remove('changing');
+  });
+}
+/* the list of looks, which opens from the running head on every page */
+const looks = $('#looks'),
+  wearing = $('#wearing');
+function offer(open, focus) {
+  looks.hidden = !open;
+  wearing.setAttribute('aria-expanded', open);
+  if (focus) (open ? $('[aria-pressed="true"]', looks) : wearing).focus({ preventScroll: true });
 }
 document.addEventListener('click', (ev) => {
-  if (ev.target.closest('[data-next]')) return repaint(upcoming());
-  const b = ev.target.closest('[data-theme-is]'),
-    theme = b?.dataset.themeIs;
-  if (!b || theme === (root.dataset.theme ?? '')) return;
-  repaint(theme);
+  if (ev.target.closest('#wearing')) return offer(looks.hidden, looks.hidden);
+  if (ev.target.closest('[data-open-looks]')) return offer(true, true);
+  const b = ev.target.closest('[data-theme-is]');
+  if (b) {
+    if (!b.closest('.colours')) offer(false, true);
+    if (b.dataset.look !== 'clear' || outfit()) changeTo(b.dataset.themeIs);
+  } else if (!looks.hidden && !ev.target.closest('#looks')) offer(false);
 });
-function repaint(theme) {
-  const on = outfit(theme),
-    struck = !!on || !!outfit();
-  root.classList.add('repaint');
-  root.classList.toggle('struck', struck);
-  const run = move(() => {
-    if (theme) root.dataset.theme = theme;
-    else delete root.dataset.theme;
-    if (on) root.dataset.struck = on.live ? 'live' : 'calm';
-    else delete root.dataset.struck;
-    pressed();
-    if (gl) tone(struck);
-    behind(struck);
-    effects?.();
-    effects = enter(page.hidden ? home : page, false);
-  });
-  (run?.finished ?? Promise.resolve()).finally(() => root.classList.remove('repaint', 'struck'));
-  keep('theme', theme);
-  if (on) keep('worn', theme);
-}
+addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && !looks.hidden) {
+    offer(false, true);
+    ev.stopImmediatePropagation(); // Escape also leaves a project
+  }
+});
+// while it plays the page stands still, and a click or Escape goes straight to the end
+for (const type of ['wheel', 'touchmove']) addEventListener(type, (ev) => changing && ev.preventDefault(), { passive: false });
+addEventListener(
+  'keydown',
+  (ev) => {
+    if (!changing || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ev.key === 'Escape') changing.skip();
+    if (ev.key !== 'Tab') ev.preventDefault();
+    ev.stopPropagation();
+  },
+  true,
+);
+addEventListener('pointerdown', (ev) => changing && ev.target.id === 'change' && changing.skip(), true);
 pressed();
 
 /* ---------- 3D ---------- */
@@ -211,10 +279,9 @@ async function build() {
   const projects = P.map((p) => ({ slug: p.slug, name: BRIEF[p.slug] ?? short(p), figure: art(p.slug).figure[0], kind: p.category, when: p.when }));
   places = worlds({ projects, meshes: bodies.map((o) => o.mesh), word, calm, area: $('#open'), bar: $('#bar'), choose }, berth);
 }
-/** A poster on the wall was picked: `n` counts the projects from 1. The others strike. */
+/** A poster on the wall was picked: `n` counts the projects from 1. The others are only posters. */
 function choose(n) {
   if (n) steps[n - 1].scrollIntoView({ behavior: 'instant' });
-  else strike();
 }
 let places = null; // the outfits that take the place of the cover and the project pages
 /** How far down the projects you are: 0 on the cover, 1 while the first one stands still, 1.5 halfway to the second. */
@@ -255,17 +322,25 @@ function behind(struck) {
   const wanted = outfit()?.sky === 'planet';
   if (!wanted) planet = planet?.stop() ?? null;
   else if (gl) planet ??= mountPlanet({ calm, struck });
-  planet?.draw(performance.now() / 1000, depth());
+  planet?.draw(performance.now() / 1000, depth(), offCover());
 }
-/** How far you are from the cover, in screens. */
-const depth = () => (home.hidden ? 1 : scrollY / innerHeight);
+/** 0 on the cover, 1 a screen further down and on the pages of the projects. */
+const offCover = () => (home.hidden ? 1 : clamp(scrollY / innerHeight, 0, 1));
+/** 0 on the cover, near 0 behind a project's model, and 1 where there is text to read. */
+function depth() {
+  const H = innerHeight;
+  if (!page.hidden) return ahead ? 0.12 : 0.12 + 0.88 * clamp(scrollY / H, 0, 1);
+  const { top, bottom } = $('#tour').getBoundingClientRect(),
+    pictures = clamp((Math.min(bottom, H) - Math.max(top, 0)) / H, 0, 1);
+  return clamp(scrollY / H, 0, 1) * (1 - 0.88 * pictures);
+}
 
 let closet = null; // the outfits for the 3D scene
 /** Gives the 3D scene the colours of the page, or its outfit. */
 function tone(struck) {
-  const o = M?.stops[0][0]; // the building on the cover, where the strike lands
+  const o = M?.stops[0][0]; // the building on the cover
   const on = outfit();
-  places.wear(on?.world && on.id, upcoming(), struck && !calm);
+  places.wear(on?.world && on.id, struck && !calm);
   if (on?.world) visitWorld(0.016, performance.now() / 1000);
   closet.wear(on?.world ? null : on?.id, struck && !calm && new THREE.Vector3(o ? ((o.x - M.W / 2) * VIEW) / M.H : 0, 0, 0.6));
   if (closet.on) return;
@@ -389,7 +464,7 @@ function fit(a) {
     for (const [k, v] of Object.entries(css)) if (canvas.style[k] !== `${v}px`) canvas.style[k] = `${v}px`;
   }
 }
-let jolt = 0; // a strike makes the floors jump apart
+let whirl = 0; // how far the building has turned in a change of outfit
 let look = 0, // the building on the cover turns with the pointer
   nod = 0, // and tips with it: from above when the pointer is high, from the side when it is low
   turned = 0, // how far you have turned it
@@ -402,7 +477,7 @@ function floor(o, s, y, t, u, r, apart, turn) {
   const z = Math.min((s.w * u) / 2.8, (s.h * u) / ((gl.tall + air * 1.3 * (N - 1)) * Math.cos(pitch) + 2.8 * Math.sin(pitch))),
     up = (o.foot - gl.tall / 2 + ((N - 1) / 2 - o.i) * apart) * z;
   r.p.set((s.x - M.W / 2) * u, (M.H / 2 - (s.y - y)) * u + up * Math.cos(pitch), up * Math.sin(pitch));
-  r.q.setFromEuler(E.set(pitch, 0.785 + turn + o.turn + apart * 0.6 * Math.sin(o.i * 2.1), 0)).multiply(FLAT);
+  r.q.setFromEuler(E.set(pitch, 0.785 + turn + o.turn + whirl + apart * 0.6 * Math.sin(o.i * 2.1), 0)).multiply(FLAT);
   r.s = z;
   r.out = FLOOR;
 }
@@ -417,7 +492,7 @@ function pose(o, s, y, t, u, r) {
     flat(W / 2, H / 2);
     r.s = 0; // it stands in the street, or on a poster
   } else if (s.kind === 'open') {
-    floor(o, s, y + dock.y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7 + jolt * 0.5 + (closet.on?.apart ?? 0), 0.16 * Math.sin(t * 0.22));
+    floor(o, s, y + dock.y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7 + (closet.on?.apart ?? 0), 0.16 * Math.sin(t * 0.22));
     if (pick === o.i) r.p.x += r.s * 0.7;
     const back = closet.on?.back;
     if (back) {
@@ -507,45 +582,56 @@ let ys = 0,
   age = 9,
   last = 0,
   running = false,
-  sharp = clamp(devicePixelRatio * 1.25, 1.5, 2), // canvas pixels per page pixel
-  slow = 0;
+  sharp = 0; // canvas pixels per page pixel
+/** False while nothing of the 3D scene can be seen. */
+const onStage = () => (page.hidden || scrollY <= innerHeight || !!ahead) && (open || !M || bodies.some((o) => o.k >= 0.01) || near(scrollY));
 function frame(now) {
   if (!running) return;
   requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, 0.05),
+    t = now / 1000;
   if (!document.hidden) {
-    const dt = Math.min((now - last) / 1000, 0.05);
+    beat(now - last);
+    changing?.before(dt);
     hand.x += (clamp(aim.x * 2, -1, 1) - hand.x) * (1 - Math.exp(-dt * 5));
     hand.y += (clamp(aim.y * 2, -1, 1) - hand.y) * (1 - Math.exp(-dt * 5));
-    visitWorld(dt, now / 1000);
-    planet?.draw(now / 1000, depth());
+    visitWorld(dt, t);
+    planet?.draw(t, depth(), offCover(), !!changing);
+    lines?.draw(dt, t);
+    ahead = open ? upNext() : null;
+    document.body.classList.toggle('ahead', !!ahead);
+    if (onStage()) draw(dt, t);
+    changing?.after();
   }
-  if (!document.hidden) lines?.draw(Math.min((now - last) / 1000, 0.05), now / 1000);
-  ahead = open ? upNext() : null;
-  document.body.classList.toggle('ahead', !!ahead);
-  if (document.hidden || (!page.hidden && scrollY > innerHeight && !ahead) || (!open && M && bodies.every((o) => o.k < 0.01) && !near(scrollY))) {
-    last = now;
-    return;
-  }
-  // Devices without a capable GPU: trade sharpness for speed after a run of slow frames.
-  // Longer gaps are the browser pausing a covered window, not a slow device.
-  slow = now - last > 45 && now - last < 500 ? slow + 1 : 0;
-  if (slow > 5 && sharp > 0.5) {
-    sharp = Math.max(0.5, sharp * 0.6);
-    slow = 0;
-    gl.W = 0; // resize on the next draw
-  }
-  draw(Math.min((now - last) / 1000, 0.05), now / 1000);
   last = now;
+}
+/** Draws everything that moves once more, so that its picture can be copied. */
+function redraw() {
+  const t = performance.now() / 1000;
+  visitWorld(0, t);
+  planet?.draw(t, depth(), offCover(), true);
+  lines?.draw(0, t);
+  if (onStage()) draw(0, t);
+}
+/** Where the building stands on the cover: its middle, and how far it reaches up and to the side, all in screens. */
+function tower() {
+  const W = document.documentElement.clientWidth,
+    H = innerHeight;
+  if (places.on) return { x: 0.54, y: 0.54, up: 0.24, half: 0.17 };
+  const r = $('#tower').getBoundingClientRect(),
+    k = Math.min(r.width / 2.8, r.height / (gl.tall * Math.cos(0.5) + 2.8 * Math.sin(0.5)));
+  return { x: (r.left + r.width / 2) / W, y: 1 - (r.top + r.height / 2) / H, up: (k * (gl.tall * Math.cos(0.5) * 0.5 + 1.15 * Math.sin(0.5))) / H, half: (1.32 * k) / H };
 }
 function draw(dt, now) {
   const { renderer, scene, camera, sun, wall } = gl,
     w = canvas.clientWidth,
     h = canvas.clientHeight;
   age += dt;
-  if (w !== gl.W || h !== gl.H) {
+  const dots = sharpness(least(), clamp(devicePixelRatio * 1.25, 1.5, 2));
+  if (w !== gl.W || h !== gl.H || dots !== sharp) {
     gl.W = w;
     gl.H = h;
-    renderer.setPixelRatio(closet.on ? Math.min(sharp, closet.sharp()) : sharp);
+    renderer.setPixelRatio((sharp = dots));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -568,7 +654,6 @@ function draw(dt, now) {
   ys = calm || Math.abs(y - ys) > h * 1.6 ? y : ys + (y - ys) * f(6);
   moor();
   const settle = age > 1.1 ? 1 : f(5 + 30 * (age / 1.1) ** 3);
-  jolt *= 1 - f(2.6);
   // beside the skills it only leans, so that it stays calm while you choose one
   const much = calm ? 0 : settled ? 0.12 : 1;
   look += (aim.x * 5 * much - look) * f(5);
@@ -861,24 +946,11 @@ function enter(root, first) {
   const mast = $('.mast', root),
     room = $('.room', root);
   if (mast) {
-    const draws = canDraw(),
-      struck = !!outfit();
+    const struck = !!outfit();
     stop.push(mountPlay(root, calm));
     const field = !struck && gl && mountField(mast.parentElement, mast, { calm, gap: LINE, full: 0.86, open: 0.42, fine: 0.12 });
     if (field && first && !calm) field.pulse(1);
-    sky = draws && mountSky($('#sky', root), {
-      calm,
-      target: () => {
-        const b = $('#tower').getBoundingClientRect(),
-          s = $('#sky').getBoundingClientRect();
-        return [b.left - s.left + b.width * (0.42 + Math.random() * 0.2), b.top - s.top + b.height * 0.16];
-      },
-      landed: () => {
-        jolt = calm ? 0 : 1;
-        field?.pulse?.(1);
-      },
-    });
-    stop.push(sky?.stop, typeof field === 'function' ? field : field?.stop, gl && mountTerrain(room, { calm }), mountThread(root, { calm }));
+    stop.push(typeof field === 'function' ? field : field?.stop, gl && mountTerrain(room, { calm }), mountThread(root, { calm }));
   }
   if (gl) {
     const spreads = $$(places.on || outfit()?.world ? '#hero, .number, #next .big' : '.step, #hero, .number, #next .big', root).map((el) => ({
@@ -887,7 +959,7 @@ function enter(root, first) {
       id: P.findIndex((p) => p.slug === el.dataset.slug),
       words: $$('.name, .what, #intro, nav, small, .number p', el),
     }));
-    lines = mountLines(berth, spreads, { calm, live: !calm && !!outfit()?.live });
+    lines = mountLines(spreads, { calm, live: !calm && !!outfit()?.live });
     stop.push(() => {
       lines?.stop();
       lines = null;
@@ -897,24 +969,6 @@ function enter(root, first) {
   return () => stop.forEach((f) => f && f());
 }
 const LINE = (box) => clamp(box.width / 180, 4, 11); // pixels between two lines of the cover
-let sky = null;
-/** Clicking the cover strikes it, and every strike changes the outfit. */
-let down = 0;
-$('#open').addEventListener('pointerdown', (ev) => (down = ev.clientX));
-$('#open').addEventListener('click', (ev) => {
-  const call = ev.target.closest('[data-strike], [data-clear]');
-  if (call) return strike(null, call.matches('[data-clear]') ? '' : undefined);
-  if (places?.on?.hands) return; // there you pick a poster, or flip the ball
-  if (ev.detail && Math.abs(ev.clientX - down) > 6) return; // you were turning the building
-  if (ev.target.closest('a, button')) return;
-  const b = $('#sky').getBoundingClientRect();
-  strike([ev.clientX - b.left, ev.clientY - b.top]);
-});
-function strike(at, to = upcoming()) {
-  if (!sky) return;
-  sky.fire(...(at ?? []));
-  setTimeout(() => repaint(to), calm ? 0 : 260);
-}
 let effects = null; // stops the effects of the page that is showing
 let leave = null; // stops the effects and the open diagram when you leave their page
 function render(p, ready) {
@@ -965,15 +1019,18 @@ if (gl) {
   last = performance.now();
   requestAnimationFrame(frame);
 }
-/* Make the next outfit ready a piece at a time while nothing happens, so that a strike never waits for it. */
-if (gl) {
-  const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 200));
-  const sew = () => {
-    if (scrollY > innerHeight || document.hidden) return setTimeout(sew, 1500);
-    const id = upcoming() || OUTFITS[0].id;
-    if (outfit(id).world) places.prepare(id).finally(() => setTimeout(sew, 2500));
-    else if (closet.sew(id)) setTimeout(sew, 2500); // look again: a strike may have changed what comes next
-    else idle(sew);
-  };
-  setTimeout(sew, 1800);
-}
+/* An outfit is made ready while you look at its name, so that the change doesn't wait for it. */
+let eyed = 0;
+for (const type of ['pointerover', 'focusin'])
+  document.addEventListener(type, (ev) => {
+    const id = ev.target.closest?.('[data-theme-is]')?.dataset.themeIs,
+      on = outfit(id);
+    clearTimeout(eyed);
+    if (!gl || !id || !on || changing || id === root.dataset.theme) return;
+    eyed = setTimeout(function make() {
+      if (changing) return;
+      hush();
+      if (on.world) places.prepare(id);
+      else if (!closet.sew(id)) eyed = setTimeout(make, 16);
+    }, 120);
+  });

@@ -1,5 +1,5 @@
 /**
- * What the site can wear after a strike, in the order the strikes bring them. Then the sky clears.
+ * What the site can wear, in the order the picker shows them.
  * `live` gives the project pictures their lightning; without it they keep the calm drawings.
  * How to add one: design/MODES.md.
  */
@@ -12,6 +12,8 @@ export interface Outfit {
   /** A scene of its own takes the place of the cover and the project pages: src/outfits/worlds.js. */
   world?: boolean;
 }
+/** What the site is called without one. */
+export const CLEAR_SKY = 'Clear Sky';
 export const OUTFITS: Outfit[] = [
   { id: 'tesla', name: 'Tesla', live: true },
   { id: 'stardust', name: 'Stardust', live: false, sky: 'stars' },

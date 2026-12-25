@@ -46,10 +46,15 @@ void main(){
     age = 99,
     away = 9; // seconds since the pointer last moved
   const to = new THREE.Vector3(99, 99, 0);
-  addEventListener('pointermove', (ev) => {
-    away = 0;
-    to.set(ev.clientX, ev.clientY, 1);
-  }, { passive: true });
+  addEventListener(
+    'pointermove',
+    (ev) => {
+      away = 0;
+      to.set(ev.clientX, ev.clientY, ev.pointerType === 'mouse' ? 2 : 1);
+    },
+    { passive: true },
+  );
+  document.documentElement.addEventListener('pointerleave', () => (to.z = 0));
 
   /** Sews an outfit a piece at a time, so that it can be made ready while nothing happens. Returns true when it is finished. */
   function sew(id, all = false) {
@@ -96,10 +101,35 @@ void main(){
       gl.camera.position.z = lens(gl.camera.fov, V);
       gl.camera.near = on ? 1 : 6;
       gl.camera.updateProjectionMatrix();
-      gl.W = 0; // the picture has another sharpness
     },
-    sharp: () => Math.min(1.6, Math.max(1, devicePixelRatio)),
     /** `cover` is how far the cover is from its place, in units, or null when it is off the screen. */
+    set age(s) {
+      age = s;
+    },
+    /** How a change moves the building and the letters: { born, stagger(i) } let them grow out of the middle. */
+    motion: null,
+    /** Draws what is worn flat, the building red and the letters green, and returns the canvas. */
+    outline() {
+      if (!on) return gl.renderer.domElement;
+      const { renderer } = gl,
+        all = on.scene.children.map((o) => [o, o.visible]),
+        only = (list) => all.forEach(([o, was]) => (o.visible = was && list.includes(o)));
+      on.scene.overrideMaterial = FLAT;
+      renderer.clear();
+      renderer.autoClear = false;
+      for (const [list, colour] of [
+        [on.parts.map((p) => p.g), '#f00'],
+        [on.letters, '#0f0'],
+      ]) {
+        only(list);
+        FLAT.color.set(colour);
+        renderer.render(on.scene, gl.camera);
+      }
+      renderer.autoClear = true;
+      on.scene.overrideMaterial = null;
+      all.forEach(([o, was]) => (o.visible = was));
+      return renderer.domElement;
+    },
     render({ dt, now, still, cover, building, dock, w, h }) {
       const { renderer } = gl,
         size = renderer.getDrawingBufferSize(U.res.value),
@@ -115,7 +145,7 @@ void main(){
       const roam = (w > h * 0.95 && on.roam) || [0, 0.38, 0.28];
       if (still) m.set(99, 99, 0);
       else if (away > 4 && cover !== null) m.lerp(V3.set((roam[0] + Math.sin(now * 0.45) * roam[1]) * W, cover + Math.cos(now * 0.62) * V * roam[2], 0.4), m.x > 50 ? 1 : 0.03);
-      else if (to.z && away < 4) m.lerp(V3.set((to.x - dock.x - w / 2) * u, (h / 2 - to.y + dock.y) * u, 1), m.x > 50 ? 1 : 0.2);
+      else if (to.z && (away < 4 || to.z > 1)) m.lerp(V3.set((to.x - dock.x - w / 2) * u, (h / 2 - to.y + dock.y) * u, 1), m.x > 50 ? 1 : 0.2);
       else m.set(99, 99, 0);
       on.parts.forEach((p, i) => {
         const o = bodies[i];
@@ -124,6 +154,11 @@ void main(){
         p.g.quaternion.copy(o.g.quaternion);
         p.g.scale.copy(o.g.scale);
         p.g.scale.z *= Math.max(0.01, o.lift);
+        const { born } = this.motion ?? {};
+        if (born !== undefined) {
+          p.g.position.lerp(V3.set(0, cover ?? 0, 0), 1 - born);
+          p.g.scale.multiplyScalar(0.02 + 0.98 * born);
+        }
         p.g.updateMatrixWorld();
       });
       if (cover !== null) {
@@ -140,6 +175,11 @@ void main(){
         l.position.set(p[0], p[1] + cover, p[2]);
         l.rotation.set(...r);
         l.scale.setScalar(s);
+        const grown = this.motion?.stagger?.(i) ?? 1;
+        if (grown < 1) {
+          l.position.lerp(V3.set(0, cover, 0), 1 - grown);
+          l.scale.multiplyScalar(0.02 + 0.98 * grown);
+        }
       });
       on.update({ dt, still, W, point: m, letters: cover === null ? [] : on.letters, stands: on.parts.filter(({ g }) => g.visible && g.scale.x > 0.3 && Math.abs(g.position.y) < V * 0.7), mode: building ? 'building' : 'model' });
       post.material.uniforms.asp.value = w / h;
@@ -152,4 +192,5 @@ void main(){
     },
   };
 }
-const V3 = new THREE.Vector3();
+const V3 = new THREE.Vector3(),
+  FLAT = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });

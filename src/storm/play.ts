@@ -1,5 +1,4 @@
-/** Starts the playable pictures and the lightning on the cover. */
-import { drawBolt, strike, type Bolt } from './bolt';
+/** Starts the playable pictures. */
 import { Clouds } from './clouds';
 import { C, Stage, dress, palette } from './stage';
 import type { Scene } from './stage';
@@ -18,7 +17,7 @@ const SCENES: Record<string, (s: Setup) => Scene> = { referrai: tree, rectifycli
 const fresh = new WeakMap<HTMLElement, string>();
 
 /** Some browsers block drawing. The words and the still pictures are enough then. */
-export const canDraw = () => !!document.createElement('canvas').getContext('2d');
+const canDraw = () => !!document.createElement('canvas').getContext('2d');
 
 /** Mounts every scene inside `page`; returns a function that stops them, so that they can start again in other colours. */
 export function mountPlay(page: HTMLElement, calm: boolean): () => void {
@@ -59,32 +58,4 @@ export function mountPlay(page: HTMLElement, calm: boolean): () => void {
     stages.forEach((s) => s.stop());
     Clouds.clear();
   };
-}
-
-/**
- * Lightning over the cover. `target` says where the next strike lands, `landed` is called when it does.
- */
-export function mountSky(canvas: HTMLCanvasElement, { calm, target, landed }: { calm: boolean; target: () => [number, number]; landed: (x: number, y: number) => void }) {
-  const stage = new Stage(canvas);
-  let bolt: Bolt | null = null;
-  let age = 9;
-  let hit = true;
-  let to: [number, number] = [0, 0];
-  const fire = (x?: number, y?: number) => {
-    to = x === undefined || y === undefined ? target() : [x, y];
-    bolt = strike([to[0] + (Math.random() - 0.35) * stage.w * 0.16, -14], to, { rough: 0.15, forks: 7 });
-    age = 0;
-    hit = false;
-    stage.wake();
-  };
-  stage.run({
-    draw(ctx, w, h, _t, dt) {
-      ctx.clearRect(0, 0, w, h);
-      age += dt;
-      if (bolt && !hit && (calm || age > 0.1)) { hit = true; landed(...to); }
-      if (bolt && age < 0.7) drawBolt(ctx, bolt, { width: Math.max(7, Math.min(15, w * 0.0095)) * Math.min(1, (0.7 - age) / 0.3), fill: C.yel, edge: getComputedStyle(canvas).getPropertyValue('--bg').trim() || C.ink, edgeWidth: 3, grow: calm ? 1 : Math.min(1, age / 0.1) });
-      return age < 0.8;
-    },
-  });
-  return { fire, stop: () => stage.stop() };
 }

@@ -660,12 +660,50 @@
   height: 100%;
   pointer-events: none;
 }
+/* a world draws the page itself, so the canvas of the models rests until the building or a project page needs it */
+[data-world] body:not(.project, .ahead) #stage:not(.docked) {
+  visibility: hidden;
+}
 [data-theme='orbit'] body canvas.lines {
   opacity: 0.14;
 }
+/* the figures and long titles of each typeface, against those of Clear Sky */
+[data-struck] .number {
+  --broad: 1.07;
+}
+[data-theme='tesla'] .number {
+  --broad: 1.22;
+}
+[data-theme='stardust'] .number {
+  --broad: 1.28;
+}
+[data-theme='posters'] .number {
+  --broad: 1.17;
+}
+:is([data-theme='comic'], [data-theme='orbit']) .number {
+  --broad: 1.11;
+}
+@media (max-width: 760px) {
+  :is([data-theme='tesla'], [data-theme='stardust'], [data-theme='orbit']) .step.m {
+    --large: 9.4vw;
+  }
+  [data-theme='tesla'] .step.m {
+    --large: 8.4vw;
+  }
+  :is([data-theme='tesla'], [data-theme='stardust'], [data-theme='orbit']) #next .big.m .name {
+    font-size: 8.4vw;
+  }
+}
+/* words that stand over the dawn keep a little night around them */
+[data-theme='orbit'] body :is(.cover, .step .what, #intro, .say p) {
+  text-shadow: 0 0 5px #050914cc, 0 0 14px #050914, 0 0 30px #050914;
+}
+[data-theme='orbit'] body :is(.btn, .call) {
+  text-shadow: none;
+}
 @media (min-width: 761px) {
   [data-theme='orbit'] #open #tower {
-    inset: calc(var(--bar) + 3vh) 49% 35vh 32%;
+    inset: calc(var(--bar) + 7vh) 49% 38vh 32%;
   }
 }
 

@@ -45,7 +45,7 @@ export function mountField(host, el, { calm = false, gap = 7, fine = 0.13, full 
   const canvas = document.createElement('canvas');
   canvas.className = 'field';
   canvas.setAttribute('aria-hidden', 'true');
-  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
+  const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true, alpha: true, premultipliedAlpha: true, antialias: false });
   if (!gl) return null;
   const program = gl.createProgram();
   for (const [kind, code] of [

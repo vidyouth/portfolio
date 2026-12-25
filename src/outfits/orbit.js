@@ -15,10 +15,13 @@ void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(vN);if(dot(n,v)<0.)n
  vec3 base=vT>1.5&&vT<2.5?vec3(.05,.052,.06):vT<.5&&letter<.5?vec3(.62,.20,.07):vec3(.78,.78,.76);
  // thin joints between the plates
  float seam=smoothstep(.0,.012,abs(fract(vP.x*3.+.02)-.5))*smoothstep(.0,.012,abs(fract(vP.y*3.+.13)-.5));
- vec3 c=base*(vec3(.02,.027,.05)+vec3(.05,.13,.36)*pow(max(0.,-n.y*.85+.18),1.4)*.8+vec3(1.,.88,.74)*max(0.,dot(n,L))*1.55*up)*mix(.72,1.,seam);
- c+=base*vec3(.30,.40,.62)*max(0.,dot(n,normalize(vec3(.5,.7,.9))))*.42;
+ vec3 c=base*(vec3(.008,.012,.024)+vec3(.05,.13,.36)*pow(max(0.,-n.y*.85+.18),1.4)*.8+vec3(1.,.88,.74)*max(0.,dot(n,L))*1.55*up)*mix(.72,1.,seam);
  c+=vec3(1.,.80,.60)*pow(f,3.)*max(0.,dot(-v,L)*.5+.5)*1.25*up+vec3(.10,.32,1.)*pow(f,2.5)*max(0.,-n.y+.25)*.75;c+=vec3(1.,.95,.9)*pow(max(0.,dot(reflect(-v,n),L)),60.)*1.7*up;
- vec2 m=vW.xy-mouse.xy;c+=base*vec3(.5,.65,1.)*exp(-dot(m,m)*1.1)*.18;gl_FragColor=vec4(c,1.);}`,
+ // your hand is a small lamp in front of it: faces that look at it light up, and plates glint as it passes
+ vec3 H=vec3(mouse.xy,vW.z+1.3)-vW;float far=dot(H,H);H=normalize(H);float hand=1.8*exp(-far*.30);
+ c+=base*vec3(.55,.72,1.)*(.12+max(0.,dot(n,H)))*hand*.75+vec3(.85,.93,1.)*pow(max(0.,dot(n,normalize(H+v))),46.)*hand*1.1;
+ // no brighter than the picture can hold, or the edges would come out ragged
+ gl_FragColor=vec4(min(c,vec3(1.6)),1.);}`,
       { sun, letter: { value: letter } },
       { side: THREE.DoubleSide },
     );
@@ -45,8 +48,8 @@ void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(vN);if(dot(n,v)<0.)n
     },
     update({ letters, W }) {
       const t = U.time.value,
-        [x, y] = sunAt(U.age.value);
-      sun.value.set(x * 6.3, y * 6.3 + 0.5, -3.2);
+        [x, y] = sunAt(U.age.value, W > 6);
+      sun.value.set(x * 6.3, y * 6.3 + 0.4, -3.2);
       if (W > 6)
         letters.forEach((l, i) => {
           const [a, b, c] = still[i].r;

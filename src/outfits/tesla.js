@@ -91,8 +91,15 @@ export default function tesla() {
           .map((p) => [Math.hypot(p[0] - m[0], p[1] - m[1]), p])
           .sort((a, b) => a[0] - b[0])
           .slice(0, 3)
-          .filter(([d]) => d < (letters.length ? 4 : 2.2))
-          .flatMap(([, p], i) => fork(p, m, { arms: 3, width: 1.05 - i * 0.25, rough: 0.26, steps: 6 }));
+          .filter(([d]) => d < 40) // wherever your hand is on the screen
+          .flatMap(([d, p], i) =>
+            fork(p, m, {
+              arms: 3,
+              width: 1.05 - i * 0.25,
+              rough: 0.12 + 0.14 * Math.min(1, 2.2 / d),
+              steps: d > 3 ? 7 : 6,
+            }),
+          );
       }
       arcs.show([...reach, ...jumps.filter((j) => j.p).map((j) => ({ p: j.p, w: 0.62, glow: 0.9 * Math.min(1, (j.life - j.t) * 6) }))]);
       jumps.forEach((j, i) => {

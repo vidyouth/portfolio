@@ -790,7 +790,7 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
       tilt = i ? (phone ? 0.92 : 0.8) : phone ? 1.02 : 0.98,
       far = wide / 2 / (Math.tan((15 * Math.PI) / 180) * asp),
       yaw = (i ? (phone ? side(i) * 0.05 : -0.24) : 0) + mouse.x * 0.07,
-      to = new THREE.Vector3(0, 0, -i * GAP + (i ? (phone ? (tablet ? 1.6 : short ? 2.3 : 3.3) : 0.5) : phone ? (tablet ? -5.4 : short ? -3.6 : -4.5) : -6.3));
+      to = new THREE.Vector3(0, 0, -i * GAP + (i ? (phone ? (tablet ? 1.6 : short ? 2.3 : 3.3) : -0.7) : phone ? (tablet ? -5.4 : short ? -3.6 : -4.5) : -6.3));
     return {
       look: to,
       pos: new THREE.Vector3(to.x + Math.sin(yaw) * Math.cos(tilt) * far, Math.sin(tilt + mouse.y * 0.03) * far, to.z + Math.cos(yaw) * Math.cos(tilt) * far),
@@ -806,7 +806,6 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
     grip = 9;
   return {
     canvas: gl.domElement,
-    hands: true, // a click on the cover is for the flippers, and doesn't strike
     fonts: [type(50)],
     refresh() {
       digits.redraw();

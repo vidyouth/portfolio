@@ -56,7 +56,7 @@
   --gap: clamp(16px, 2vw, 32px);
   --ease: cubic-bezier(0.2, 0.75, 0.15, 1);
 }
-/* The dark and red colours. The squares in the running head choose between them. */
+/* The dark and red colours. The list of looks in the running head chooses between them. */
 [data-theme='dark'] {
   color-scheme: dark;
   --bg: #161513;
@@ -320,8 +320,94 @@ img {
     transform: scale(1.25);
   }
 }
-#bar .colours {
+/* what the site wears, on every page */
+#picker {
+  position: relative;
+  display: flex;
   margin-left: clamp(18px, 2.4vw, 36px);
+}
+#wearing {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 44px;
+  font-weight: 700;
+}
+#wearing i,
+#looks i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px currentColor;
+}
+#wearing i {
+  background: conic-gradient(#f1eee7 0 12.5%, #4a66ff 0 25%, #a9c2ff 0 37.5%, #ff2a4d 0 50%, #ff3a1c 0 62.5%, #ffe100 0 75%, #0c2b66 0 87.5%, #e0a12f 0);
+  transition: rotate 0.5s var(--ease);
+}
+#wearing:hover i,
+#wearing[aria-expanded='true'] i {
+  rotate: 90deg;
+}
+#looks {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 270px;
+  max-height: calc(100vh - var(--bar));
+  overflow: auto;
+  padding: 8px 0;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--fg);
+  font-size: 18px;
+}
+#looks ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#looks li {
+  display: flex;
+}
+#looks [data-look] {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 14px;
+  text-align: left;
+}
+#looks [data-look]:is(:hover, [aria-pressed='true']) {
+  background: var(--fg);
+  color: var(--bg);
+}
+#looks .colours {
+  margin: 0 8px;
+}
+[data-look='clear'] i { background: linear-gradient(#f1eee7 55%, #b94b32 55%); }
+[data-look='tesla'] i { background: linear-gradient(135deg, #7d95ff 50%, #04061c 50%); }
+[data-look='stardust'] i { background: radial-gradient(#ffc98a 15%, #a9c2ff 25%, #0c1224 60%); }
+[data-look='city'] i { background: linear-gradient(90deg, #0b070e 33%, #ff2a4d 33% 66%, #2a6bff 66%); }
+[data-look='posters'] i { background: conic-gradient(#ff3a1c 25%, #f5eddb 0 50%, #2140ff 0 75%, #121110 0); }
+[data-look='comic'] i { background: linear-gradient(135deg, #ffe100 50%, #ff2f2a 50%); }
+[data-look='orbit'] i { background: radial-gradient(circle at 50% 130%, #1c4fa8 60%, #9fd0ff 64%, #050914 72%); }
+[data-look='pinball'] i { background: radial-gradient(circle at 35% 30%, #fff, #9a9a9a 40%, #3a0a0e 72%); }
+#foot [data-open-looks] {
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* plays over everything: src/change/stage.js */
+#change {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  cursor: pointer;
+  transition: opacity 0.14s linear;
 }
 #bar nav {
   margin-left: auto;
@@ -356,9 +442,6 @@ img {
 #stage {
   view-transition-name: stage;
 }
-canvas.lines {
-  view-transition-name: lines;
-}
 #bar {
   view-transition-name: bar;
 }
@@ -378,7 +461,6 @@ canvas.lines {
 }
 /* the models fly there themselves, so there is no old picture of them to fade */
 ::view-transition-old(stage),
-::view-transition-old(lines),
 ::view-transition-old(bar) {
   display: none;
 }
@@ -390,8 +472,7 @@ canvas.lines {
 .repaint::view-transition-old(root) {
   animation: none;
 }
-.repaint::view-transition-new(root),
-.repaint::view-transition-new(lines) {
+.repaint::view-transition-new(root) {
   animation: sheet 0.8s var(--ease) both;
 }
 @keyframes sheet {
@@ -402,12 +483,16 @@ canvas.lines {
 
 /* ---------- the 3D canvas ---------- */
 canvas.lines {
-  position: fixed;
-  z-index: 1;
+  position: absolute;
   inset: 0;
   width: 100%;
-  height: 100vh;
+  height: 100%;
   pointer-events: none;
+}
+.step > canvas.lines {
+  position: sticky;
+  inset: 0 auto auto;
+  height: var(--tall);
 }
 #stage {
   position: fixed;
@@ -1521,7 +1606,7 @@ body:not(.flat) :is(#tower, #used).drag {
 .number b {
   position: relative;
   z-index: 3;
-  font-size: min(calc(93vw / var(--n)), 68vh);
+  font-size: min(calc(93vw / var(--n) / var(--broad, 1)), 68vh); /* --broad: how much wider an outfit's figures are */
   line-height: 0.8;
   letter-spacing: -0.065em;
   margin-left: -0.05em;
@@ -2339,7 +2424,13 @@ body:not(.flat) :is(#tower, #used).drag {
   }
 }
 @media (max-width: 760px) {
-  #bar .colours {
+  #picker {
+    margin-left: 14px;
+  }
+  #wearing {
+    justify-content: center;
+  }
+  #wearing [data-look-name] {
     display: none;
   }
   .map .line,

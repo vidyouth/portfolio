@@ -13,7 +13,7 @@ import '../styles/storm.css';
 import '../styles/outfits.css';
 import Base from './Base.astro';
 import { loadSite } from '../lib/site';
-import { coloursHtml, homeHtml, pageColours, projectHtml } from '../site/templates';
+import { homeHtml, pageColours, pickerHtml, projectHtml } from '../site/templates';
 
 interface Props {
   title: string;
@@ -38,7 +38,7 @@ const data = JSON.stringify({ projects, profile }).replaceAll('<', '\\u003c');
       <a href="/#work" data-go="work">Experience</a>
       <a href="/#end" data-go="end">Contact</a>
     </nav>
-    <Fragment set:html={coloursHtml} />
+    <Fragment set:html={pickerHtml} />
   </header>
   <div id="count" class="off"><span></span><button type="button">Skip to all projects</button></div>
   <canvas id="stage" aria-hidden="true"></canvas>

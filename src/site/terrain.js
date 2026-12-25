@@ -53,7 +53,7 @@ export function mountTerrain(host, { calm = false } = {}) {
   const canvas = document.createElement('canvas');
   canvas.className = 'terrain';
   canvas.setAttribute('aria-hidden', 'true');
-  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
+  const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true, antialias: true, alpha: false });
   if (!gl) return null;
   const program = gl.createProgram();
   for (const [kind, code] of [

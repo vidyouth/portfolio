@@ -3,6 +3,7 @@
  * every page, and the browser uses it to move between pages without a reload.
  */
 import { about } from '../data/about';
+import { CLEAR_SKY, OUTFITS } from '../outfits/list';
 import type { Profile, SiteProject } from '../lib/site';
 import { playHtml } from '../storm/projects';
 import { art, name, poster } from './art';
@@ -59,14 +60,17 @@ export const BRIEF: Record<string, string> = { ...NICK, 'vuln-triage': 'Vuln Tri
 /** What the skills section says until you choose one. */
 export const PROOF = 'Choose a skill to see the projects that use it.';
 
-/** Small squares: three change the colours of the site, the last one strikes it. */
-export const coloursHtml = `<div class="colours" role="group" aria-label="Colours">${[
+const COLOURS = [
   ['', 'Paper'],
   ['dark', 'Dark'],
   ['red', 'Red'],
-]
-  .map(([id, label]) => `<button type="button" data-theme-is="${id}" aria-pressed="${!id}" title="${label}"><span class="unseen">${label}</span></button>`)
-  .join('')}<button type="button" data-next aria-pressed="false" title="Strike it"><span class="unseen">Next outfit</span></button></div>`;
+];
+/** Always in the running head: what the site wears now, and everything else it can wear. */
+export const pickerHtml = `<div id="picker"><button type="button" id="wearing" aria-expanded="false" aria-controls="looks" title="Change the look"><i></i><span class="unseen">Change the look, now </span><span data-look-name>${CLEAR_SKY}</span></button>
+<div id="looks" role="group" aria-label="Looks" hidden><ul><li><button type="button" data-theme-is="" data-look="clear" aria-pressed="true"><i></i>${CLEAR_SKY}</button>
+<span class="colours" role="group" aria-label="Colours of ${CLEAR_SKY}">${COLOURS.map(([id, label]) => `<button type="button" data-theme-is="${id}" aria-pressed="${!id}" title="${label}"><span class="unseen">${label}</span></button>`).join('')}</span></li>${OUTFITS.map(
+  (o) => `<li><button type="button" data-theme-is="${o.id}" data-look="${o.id}" aria-pressed="false"><i></i>${o.name}</button></li>`,
+).join('')}</ul></div></div>`;
 
 const external = 'target="_blank" rel="noopener"';
 
@@ -81,13 +85,12 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
     <p class="tip posters">Drag the wall. Pick a poster to read it.</p>
     <p class="tip pinball">Click or tap left and right to flip. <b class="score" aria-hidden="true"></b></p>
     <p class="cv"><b>Resume</b>${me.resumes.map((r) => `<a href="${esc(r.href)}" ${external}>${esc(r.label)}</a>`).join('')}</p>
-    <div class="calls"><button class="call" type="button" data-strike><b class="day">Strike it</b><b class="night">Strike again</b></button><button class="call clear" type="button" data-clear><b>Clear the sky</b></button></div>
+    <div class="calls"><button class="call" type="button" data-open-looks><b>Change the look</b></button></div>
     <div class="row"><button class="btn" data-go="tour">See the projects</button><button class="btn line" data-go="resume">Resume</button></div>
   </div>
   <span class="slot" id="tower"></span>
   <ul id="plan" class="plan" aria-label="Projects in this building">${projects.map((p, i) => `<li style="--i:${i}"><a href="${projectPath(p)}">${esc(short(p))}</a><i></i></li>`).join('')}</ul>
   <p class="mast" aria-hidden="true">${esc(first)}</p>
-  <canvas id="sky" aria-hidden="true"></canvas>
 </section>
 <section id="about">
   <figure data-reveal>${picture('stair', 'Looking down into a concrete spiral stair, half in hard sunlight', 1200, 1500, '(max-width: 760px) 100vw, 42vw')}</figure>
@@ -141,7 +144,7 @@ ${me.experience
     <button class="btn">Send message</button><p id="sent" role="status"></p>
   </form>
   <h3 id="resume">Resume</h3><div class="row">${me.resumes.map((r) => `<a class="btn line" ${external} href="${esc(r.href)}">${esc(r.label)}</a>`).join('')}</div></div></section>
-<footer id="foot" class="pad"><span>${esc(person.name)}, ${esc(person.location)}</span>${coloursHtml}<span><a href="${esc(person.links.github)}" ${external}>GitHub</a> <a href="${esc(person.links.linkedin)}" ${external}>LinkedIn</a></span></footer>`;
+<footer id="foot" class="pad"><span>${esc(person.name)}, ${esc(person.location)}</span><button type="button" data-open-looks>Change the look</button><span><a href="${esc(person.links.github)}" ${external}>GitHub</a> <a href="${esc(person.links.linkedin)}" ${external}>LinkedIn</a></span></footer>`;
 }
 
 const REFERRAI_RESULTS = `<div id="bank"></div>
