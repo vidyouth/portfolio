@@ -42,7 +42,7 @@ export const ART: Record<string, Art> = {
             times(3, (j) => line(248, y, 372, y - 30 + j * 30, I, 3) + circle(372, y - 30 + j * 30, 9, I)) +
             circle(248, y, 32, k === 1 ? P : I),
         )
-        .join('')}${circle(96, 215, 74, I)}${circle(96, 215, 26, T)}${type('Referr', 22, 418, 88, P)}${type('AI', 22, 484, 88, I)}`;
+        .join('')}${circle(96, 215, 74, I)}${circle(96, 215, 26, T)}${type('Referr', 22, 402, 88, P)}${type('AI', 22, 470, 88, I)}`;
     },
   },
   // a facade photographed from the street, and the upright rectangle it should be

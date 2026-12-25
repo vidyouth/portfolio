@@ -1,5 +1,11 @@
 # Changelog
 
+## 13.0
+- Project pages: the problem and what the project does are one section. The poster fills the height of the screen beside it and stays while the words scroll. Pages are about 650px shorter.
+- Results follow the big number in the same colour. Bars are five fine lines that swell as far as the value, like the name on the cover, and the values are large.
+- The tilted building in RectifyCLIP's results has windows, as on its poster.
+- The ReferrAI poster has more room under its title.
+
 ## 12.0
 - Fixed after sharing: the "Open project" button on Explainable Vulnerability Triage was unreadable in dark and red. A test now checks every project button in every colour.
 - Project titles stand straight on one line. Each still does what its project does, but only while it arrives or when you point at it.

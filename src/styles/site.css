@@ -1326,55 +1326,45 @@ body.project #stage.drag {
 .band h2 {
   font-size: min(6.6vw, 14vh);
 }
-.story,
-.does {
+/* the words run past the poster, which stays in view and fills the height of the screen */
+.story {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0 8vw;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 6vw;
+  padding-block: 0;
 }
-.band.story h2,
-.band.does h2 {
+.story > div {
+  padding-block: clamp(56px, 11vh, 120px);
+}
+.story .sheet {
+  position: sticky;
+  top: var(--bar);
+  align-self: start;
+  width: min(42vw, (100vh - var(--bar)) * 0.8);
+  margin-right: calc(var(--pad) * -1);
+}
+.band.story h2 {
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.5;
 }
-.story h2 {
-  grid-column: 1 / 4;
-  padding-top: 0.6em;
+.band.story p + h2 {
+  margin-top: 9vh;
 }
 .story .opening {
-  grid-column: 4 / -1;
-  font-size: min(5.1vw, 11vh);
-  line-height: 1;
-  letter-spacing: -0.045em;
-  max-width: 17em;
-  margin-bottom: 7vh;
+  font-size: min(4.1vw, 9vh);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  margin: 0.35em 0 0.9em;
   text-wrap: balance;
 }
-.story p,
-.does p {
+.story p {
   font-size: clamp(18px, 1.5vw, 22px);
   line-height: 1.45;
   max-width: 34em;
 }
 .story p:not(.opening) {
-  grid-column: 7 / -1;
-  margin-top: 0.9em;
-}
-.does {
-  align-items: start;
-  padding-top: 0;
-}
-/* the whole poster fits on the screen */
-.does .sheet {
-  width: min(50vw, (100vh - var(--bar)) * 0.8);
-  margin-left: calc(var(--pad) * -1);
-}
-.does > div {
-  align-self: center;
-}
-.does p {
   margin-top: 0.9em;
 }
 /* one number, as large as the page allows */
@@ -1803,7 +1793,34 @@ body.project #stage.drag {
   max-width: 14em;
 }
 #results h2 {
-  font-size: min(5.4vw, 11vh);
+  font-size: min(5vw, 10vh);
+}
+/* the results stay in the project's colour, straight after its number */
+.outcome {
+  --bg: var(--field);
+  --fg: var(--on);
+  --quiet: var(--on);
+  --warm: var(--on);
+  --accent: var(--on);
+  --on-accent: var(--field);
+  --sheet: var(--field);
+  --rule: color-mix(in srgb, var(--on) 45%, transparent);
+  --track: color-mix(in srgb, var(--on) 14%, transparent);
+  color: var(--on);
+  border-top: 1px solid var(--on);
+}
+.outcome .sw i {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--on);
+}
+.outcome .sw i::after {
+  background: var(--on);
+}
+.outcome .sw :checked + i {
+  background: var(--on);
+}
+.outcome .sw :checked + i::after {
+  background: var(--field);
 }
 #bank {
   display: grid;
@@ -1872,8 +1889,8 @@ body.project #stage.drag {
   font-variant-numeric: tabular-nums;
 }
 .bar {
-  height: 16px;
-  background: var(--track);
+  height: 45px;
+  background: repeating-linear-gradient(transparent 0 4px, var(--rule) 4px 5px, transparent 5px 9px);
   margin: 12px 0 18px;
   overflow: hidden;
 }
@@ -1881,11 +1898,11 @@ body.project #stage.drag {
   display: block;
   height: 100%;
   width: 100%;
-  background: var(--fg);
+  background: repeating-linear-gradient(transparent 0 1px, var(--fg) 1px 8px, transparent 8px 9px);
   transition: width 0.35s;
 }
 .bad .bar i {
-  background: repeating-linear-gradient(45deg, var(--accent) 0 8px, #8e3421 8px 16px);
+  background: repeating-linear-gradient(45deg, var(--fg) 0 6px, transparent 6px 12px);
 }
 .bad > p b {
   color: var(--warm);
@@ -1950,34 +1967,39 @@ body.project #stage.drag {
   gap: 6vw;
   align-items: center;
 }
+/* a bar is drawn like the name on the cover: fine lines that swell as far as the number goes */
 .bars > div + div {
-  margin-top: 20px;
+  margin-top: clamp(18px, 3.4vh, 34px);
 }
 .bars p {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 16px;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
+  font-size: clamp(17px, 1.3vw, 20px);
 }
 .bars b {
-  font: 700 28px/1 var(--helvetica);
-  letter-spacing: -0.04em;
+  font: 400 clamp(34px, 3.6vw, 60px) / 0.9 var(--helvetica);
+  letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
 }
+.bars .hot b {
+  font-weight: 700;
+}
 .bars > div > div {
-  height: 22px;
-  background: var(--track);
+  height: 45px;
+  background: repeating-linear-gradient(transparent 0 4px, var(--rule) 4px 5px, transparent 5px 9px);
   overflow: hidden;
 }
 .bars i {
   display: block;
   height: 100%;
-  background: #77756b;
-  transition: width 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  background: repeating-linear-gradient(transparent 0 3px, var(--fg) 3px 6px, transparent 6px 9px);
+  transition: width 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .bars .hot i {
-  background: var(--accent);
+  background: repeating-linear-gradient(transparent 0 1px, var(--fg) 1px 8px, transparent 8px 9px);
 }
 .note {
   margin-top: 24px;
@@ -1992,16 +2014,19 @@ body.project #stage.drag {
 .photo > div {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 9%;
+  gap: 5% 9%;
   padding: 12%;
   aspect-ratio: 3/4;
-  background: var(--accent);
+  grid-template-rows: repeat(5, 1fr);
+  background: #20201e;
   transition: transform 0.7s;
   transform-origin: 50% 100%;
 }
 .photo i {
-  background: var(--fg);
-  border-bottom: 4px solid var(--sheet);
+  background: #f1eee7;
+}
+.photo i:is(:nth-child(4), :nth-child(9), :nth-child(14)) {
+  background: var(--terracotta);
 }
 .split {
   display: grid;
@@ -2232,7 +2257,7 @@ body.project #stage.drag {
   #bank,
   .res.pic,
   .split,
-  .story > div,
+  .story,
   #end {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2290,20 +2315,15 @@ body.project #stage.drag {
   .facts-band dl > div {
     padding: 16px 0;
   }
-  .does > div {
-    position: static;
-  }
-  .story > *,
-  .does > * {
-    grid-column: 1 / -1 !important;
-  }
   .story .opening {
     font-size: 8.6vw;
     margin: 10px 0 4vh;
   }
-  .does .sheet {
+  .story .sheet {
+    position: static;
+    order: -1;
     width: 100vw;
-    margin: 0 calc(var(--pad) * -1) 6vh;
+    margin: 0 calc(var(--pad) * -1);
   }
   .number {
     min-height: 74vh;

@@ -34,3 +34,6 @@
 
 ## Version 12
 - **Titles rest straight.** Movement explains a title, but a still page has to look set with care. This replaces the composed names of versions 5 to 11.
+
+## Version 13
+- **Bars are drawn, not filled.** The main measurement is told apart by weight instead of a second colour, so the chart works on all five fields and in dark and red. The numbers themselves are unchanged.
