@@ -7,9 +7,10 @@ import stage from './worlds/stage';
 import comic from './worlds/comic';
 import pinball from './worlds/pinball';
 import city from './worlds/city';
+import ball from './worlds/ball';
 import posters from './worlds/posters';
 import dial from './worlds/dial';
-const MAKE = { stage, comic, pinball, mirage, city, rooms, elastic, posters, dial }, NAMES = [...document.querySelectorAll('.names [data-go]')].map((b) => b.dataset.go), HOT = { calm: '#ffe2b0', mirage: '#ff8a3a', stage: '#ffb04a', comic: '#ffe600', pinball: '#ff3a5a', city: '#ff3d9a', rooms: '#ffb52e', elastic: '#ff5a2a', posters: '#ffffff', dial: '#ff2b16' };
+const MAKE = { ball, stage, comic, pinball, mirage, city, rooms, elastic, posters, dial }, NAMES = [...document.querySelectorAll('.names [data-go]')].map((b) => b.dataset.go), HOT = { ball: '#ffc21a', calm: '#ffe2b0', mirage: '#ff8a3a', stage: '#ffb04a', comic: '#ffe600', pinball: '#ff3a5a', city: '#ff3d9a', rooms: '#ffb52e', elastic: '#ff5a2a', posters: '#ffffff', dial: '#ff2b16' };
 const HIT = 0.42, SPREAD = 0.95, STEP = 1.5; // when it lands; how long it spreads; screens of scrolling per project
 const $ = (s) => document.querySelector(s), hall = $('main'), bar = $('.lab'), run = $('#run');
 const view = { W: 1, H: 1, dpr: 1, phone: false, top: 44 };
@@ -21,7 +22,7 @@ function open(name) {
   if (name === 'calm') { const root = $('.calm'); return { name, root, steps: 0 }; }
   const root = make(`<div class="world" data-world="${name}"></div>`); hall.append(root);
   const w = MAKE[name](root); w.resize(view);
-  return { name, root, steps: name === 'posters' ? 0 : 8, ...w };
+  return { name, root, steps: name === 'posters' || name === 'ball' ? 0 : 8, ...w };
 }
 /** Scrolling, with a pause at every project: it only moves on once you have pushed past it. */
 const progress = () => { const s = clamp(scrollY / (innerHeight * STEP), 0, now.steps || 0), k = Math.floor(s), f = s - k; return Math.min(now.steps || 0, k + smooth((f - 0.18) / 0.64)); };

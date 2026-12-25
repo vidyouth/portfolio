@@ -1,5 +1,6 @@
-export const SETS = { six: { mirage: 'Mirage', city: 'City', rooms: 'Rooms', elastic: 'Elastic', posters: 'Posters', dial: 'Dial' }, three: { stage: 'Broadway', comic: 'Comic', pinball: 'Pinball' } };
+export const SETS = { six: { mirage: 'Mirage', city: 'City', rooms: 'Rooms', elastic: 'Elastic', posters: 'Posters', dial: 'Dial' }, three: { stage: 'Broadway', comic: 'Comic', pinball: 'Pinball' }, ball: { ball: 'Posters' } };
 const ABOUT = {
+  ball: ['a ball of posters', 'showing the portfolio of Vidyuth Baraneetharan as a ball papered with posters, which turns in every direction and opens a project from each poster'],
   six: ['six new directions', 'showing six completely different layouts for what the portfolio of Vidyuth Baraneetharan becomes after a lightning strike: a desert of giant monuments crossed in one day, a night street of giant billboards, one-colour rooms with painted words, stretching type, an endless wall of posters, and a spinning dial'],
   three: ['three more ideas', 'showing three ideas for what the portfolio of Vidyuth Baraneetharan becomes after a lightning strike: a Broadway theatre with a turning stage, an action comic whose panels slam into place, and a pinball table you can play'],
 };
