@@ -1,13 +1,13 @@
 /* On top of labs/struck/style.css: the bar, and the words of the four outfits that have a layout of their own (from labs/worlds). */
 @font-face{font-family:Any;font-weight:100 900;font-stretch:50% 150%;src:url(ANYBODY) format("woff2")}
 @font-face{font-family:Anton;src:url(ANTON) format("woff2")}
-main{height:100vh}.lab{justify-content:space-between}.names{flex:0 1 auto}.lab .play{font-weight:700}
+main{height:100vh}.lab{justify-content:space-between}.names{flex:0 1 auto}.back{align-items:center;margin-left:auto}.back span{color:#fff;opacity:.7;font-size:14px;padding:0 6px 0 12px;white-space:nowrap}
 .striking :is(.page,.world){opacity:0}
 #slow::after{content:": off"}#slow[aria-pressed=true]::after{content:": on"}
 .world{position:absolute;inset:0;height:100vh;overflow:hidden;font-size:17px;line-height:1.45}.world[hidden],.world [hidden]{display:none}
 .world>canvas,.cards{position:absolute;inset:0;width:100%;height:100%;display:block}
-.world h1 span{display:block}.world .flip{color:var(--on);background:var(--btn)}
-.cards{pointer-events:none}.card{position:absolute;opacity:0;visibility:hidden}.card.on{opacity:1;visibility:visible}.card.on .flip{pointer-events:auto}
+.world h1 span{display:block}
+.cards{pointer-events:none}.card{position:absolute;opacity:0;visibility:hidden}.card.on{opacity:1;visibility:visible}
 .world .num{line-height:1}.world .when{margin:0 0 3px}
 [data-world=city]{color:#fff;background:#060309}[data-world=city] .card{inset:auto 0 0;padding:0 3vw 3vw;display:flex;justify-content:space-between;align-items:end;gap:40px;isolation:isolate}
 [data-world=city] .card::before{content:"";position:absolute;inset:-110px 0 0;z-index:-1;background:linear-gradient(#0000,#000b 55%)}
@@ -34,7 +34,7 @@ main{height:100vh}.lab{justify-content:space-between}.names{flex:0 1 auto}.lab .
 [data-world=pinball] :is(h1,.intro){position:absolute;bottom:2.4vw;margin:0;background:#fff3da;border-radius:7px;padding:14px 18px 15px;box-shadow:inset 0 0 0 4px #fff3da,inset 0 0 0 5.5px #14100e,0 10px 24px #0007;max-width:none}
 [data-world=pinball] h1{left:2.4vw;font-family:Any,sans-serif;font-weight:900;font-stretch:75%;font-size:clamp(21px,1.75vw,38px);line-height:1.12;max-width:14.2em}
 [data-world=pinball] .intro{right:2.4vw;width:25em;--btn:#d8121b;--on:#fff}[data-world=pinball] .hint{font-weight:700;margin-top:.45em}
-@media(max-width:1100px),(max-aspect-ratio:19/20){.lab{overflow-x:auto;scrollbar-width:none}.names{overflow:visible;flex:none}.lab .play{order:-1}.lab button{flex:none}}
+@media(max-width:1100px),(max-aspect-ratio:19/20){.lab{overflow-x:auto;scrollbar-width:none}.names{overflow:visible;flex:none}.lab button{flex:none}}
 @media(max-aspect-ratio:19/20){
  .world{font-size:16px}[data-world=city] .card{display:block;padding:0 20px 20px}[data-world=city] .intro{width:auto;margin-top:10px}[data-world=city] h1{font-size:21px}
  .wall h1{display:none}.wall .intro{left:0;width:auto;padding:14px 20px 18px}.wall .flip{margin-top:12px}

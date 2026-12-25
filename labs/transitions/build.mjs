@@ -1,4 +1,4 @@
-// node labs/strike/build.mjs <effects.html> [pickers.html]: two pages, each with everything inside it.
+// node labs/transitions/build.mjs <page.html>: one page with everything inside it.
 import { build } from 'esbuild';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -25,8 +25,5 @@ const r = await build({ entryPoints: [join(here, 'main.js')], bundle: true, mini
 const css = Object.entries(FONTS).reduce((s, [k, f]) => s.replace(`url(${k})`, `url(data:font/woff2;base64,${readFileSync(f).toString('base64')})`), readFileSync(join(struck, 'style.css'), 'utf8') + readFileSync(join(here, 'style.css'), 'utf8'));
 mkdirSync(dirname(out), { recursive: true });
 const js = r.outputFiles[0].text;
-writeFileSync(out, page({ js, css }));
-if (process.argv[3]) {
-  const pics = OUTFITS.map(([id]) => `--pic-${id}:url(data:image/webp;base64,${readFileSync(join(here, `previews/${id}.webp`)).toString('base64')})`).join(';');
-  writeFileSync(process.argv[3], page({ js, css: `${css}${readFileSync(join(here, 'picker.css'), 'utf8')}#picker{${pics}}`, pickers: true }));
-}
+const pics = OUTFITS.map(([id]) => `--pic-${id}:url(data:image/webp;base64,${readFileSync(join(here, `previews/${id}.webp`)).toString('base64')})`).join(';');
+writeFileSync(out, page({ js, css: `${css}${readFileSync(join(here, 'picker.css'), 'utf8')}#picker{${pics}}` }));

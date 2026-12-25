@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { NOISE, edges } from '../struck/looks/common';
 import { outlines } from '../struck/shapes';
-import { HEAD } from './strikes';
+import { HEAD } from './transitions';
 
 /** How far the fire has got, in screen heights. The same sum is in `BURN`, for the shaders. */
 const burnt = (r) => 0.04 + (r / 1.9) ** 0.8;
@@ -56,7 +56,7 @@ export function sparkler(P, tower) {
   const scene = new THREE.Scene().add(cloud(drift, embers), cloud(strokes, ink), cloud(sparks, spray, true), points), v = new THREE.Vector3();
   return {
     scene,
-    /** A path starts as soon as the fire has cleared the place where it stands. `at` is where the bolt landed. */
+    /** A path starts as soon as the fire has cleared the place where it stands. `at` is where the fire was lit. */
     lay(w, [x, y], W, H, V) {
       U.high.value = H;
       paths.forEach((p, n) => { const o = p.who === 7 ? w.at.tower : w.at.letters[p.who], r = Math.hypot((o.p[0] + W / 2) / V - (x * W) / V, (o.p[1] + V / 2) / V - y); U.time.value[n].set(burnt(r) + 0.10 + (p.who === 7 ? (n - 7) * 0.035 : 0), p.who === 7 ? 0.85 : 0.72); });
@@ -71,7 +71,7 @@ export function sparkler(P, tower) {
 /** The old page as the plan of a city: it is cut into blocks, the blocks grow, and the camera comes down between them. */
 export function streets(P) {
   // the result goes into an 8 bit picture, so it's squeezed on the way in (and opened again by `grown`)
-  const PACK = 'gl_FragColor=vec4(sqrt(clamp(c,0.,4.)*.25),1.);', LIFE = 'float n=clamp((T-.06-length((mid-(at-.5)*vec2(asp,-1.)))*.30)/.62,0.,1.);float q=1.-n,up=1.-q*q*q*(1.-1.6*n);float open=smoothstep(0.,.35,n);';
+  const PACK = 'gl_FragColor=vec4(sqrt(clamp(c,0.,4.)*.25),1.);', LIFE = 'float n=clamp((T-.06-length((mid-(at-.5)*vec2(asp,-1.)))*.24)/.62,0.,1.);float q=1.-n,up=1.-q*q*q*(1.-1.6*n);float open=smoothstep(0.,.35,n);';
   const AIR = 'vec3 air(vec3 c,vec3 w){float d=length(w-cameraPosition);return mix(c,vec3(.62,.03,.16)*(.07+.42*exp(-max(w.y,0.)*5.)),(1.-exp(-d*.42))*smoothstep(.35,1.2,T));}';
   const block = new THREE.ShaderMaterial({
     uniforms: P, side: THREE.DoubleSide,
@@ -79,7 +79,7 @@ export function streets(P) {
  void main(){${LIFE}vec2 foot=size*mix(1.,.80,open),m=mid;m.x+=sign(mid.x)*.055*open;vH=(.13+dice.x*dice.x*.62)*max(0.,up);vec3 w=vec3(m.x+position.x*foot.x,(position.y+.5)*vH,m.y+position.z*foot.y);
  vL=position.xz;vS=foot;vD=dice;vN=normal;vW=w;vOn=open;vUv=vec2((mid.x+position.x*size.x)/asp+.5,.5-(mid.y+position.z*size.y));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
     fragmentShader: `${NOISE}${HEAD}${AIR}varying vec3 vW,vN,vD;varying vec2 vL,vS;varying float vH,vOn;
- void main(){vec3 c;if(vN.y>.5){vec2 e=(.5-abs(vL))*vS;float rim=exp(-min(e.x,e.y)*420.);c=in01(vUv)>.5?night(pageA(vUv),boltLight(vUv)*step(T,.7)):vec3(.012,.008,.016);c+=(hot*.9+.2)*rim*vOn*(.35+1.3*exp(-T*1.6));}
+ void main(){vec3 c;if(vN.y>.5){vec2 e=(.5-abs(vL))*vS;float rim=exp(-min(e.x,e.y)*420.);c=in01(vUv)>.5?night(pageA(vUv)):vec3(.012,.008,.016);c+=(hot*.9+.2)*rim*vOn*(.35+1.3*exp(-T*1.6));}
  else if(vN.y<-.5)discard;else{float x=(abs(vN.x)>.5?vL.y*vS.y:vL.x*vS.x);vec2 g=vec2(x/.0125,vW.y/.0165),i=floor(g),f=fract(g);float r=h21(i+floor(vD.yz*91.)+vN.xz*7.);
   float win=step(.16,f.x)*step(f.x,.84)*step(.24,f.y)*step(f.y,.80),on=step(.66,r)*step(vW.y,vH-.012);c=vec3(.016,.010,.020)+win*(vec3(.02,.016,.028)+on*mix(vec3(1.,.70,.42),mix(hot,vec3(1.,.9,.95),step(.9,r)),step(.8,r))*(.35+fract(r*31.)));
   // a few walls are signs
@@ -89,7 +89,7 @@ export function streets(P) {
   });
   const road = new THREE.ShaderMaterial({
     uniforms: P, vertexShader: 'varying vec2 vUv;varying vec3 vW;uniform float asp;void main(){vW=position;vUv=vec2(vW.x/asp+.5,.5-vW.z);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}',
-    fragmentShader: `${NOISE}${HEAD}${AIR}varying vec3 vW;void main(){vec2 mid=vW.xz;${LIFE}vec3 A=in01(vUv)>.5?night(pageA(vUv),0.):vec3(0.);
+    fragmentShader: `${NOISE}${HEAD}${AIR}varying vec3 vW;void main(){vec2 mid=vW.xz;${LIFE}vec3 A=in01(vUv)>.5?night(pageA(vUv)):vec3(0.);
  float x=vW.x,lane=abs(abs(x)-.026),run=vW.z*3.2+(x>0.?1.:-1.)*T*3.4,car=pow(max(0.,1.-fract(run)),9.)*step(.3,h21(vec2(floor(run),sign(x))));
  float wet=vn(vec2(x*190.,vW.z*11.)),pool=fbm(vW.xz*vec2(40.,16.));vec3 s=vec3(.006,.003,.008)+mix(hot,vec3(1.,.75,.5),step(.55,vn(vec2(x*60.,vW.z*5.+9.))))*pow(wet,3.)*pool*.55+(x>0.?vec3(1.,.10,.06):vec3(1.,.92,.8))*exp(-lane*420.)*car*3.*step(abs(x),.06);s+=(hot+.2)*.8*exp(-T*2.2)*open;
  vec3 c=air(mix(A,s,open),vW);${PACK}}`,
@@ -131,40 +131,27 @@ export function shout(canvas, asp) {
   const g = c.createLinearGradient(0, -px * 0.36, 0, px * 0.34); g.addColorStop(0, '#fff'); g.addColorStop(0.42, '#fff'); g.addColorStop(0.43, '#ffe100'); g.addColorStop(1, '#ffb400'); each((s) => { c.fillStyle = g; c.fillText(s, 0, 0); });
 }
 
-/** The old page as a sheet of paper that gets screwed up into a ball and thrown out of the picture. */
-export function crumple(P) {
-  const U = { ...P, crease: { value: 0 }, wrap: { value: 0 }, ball: { value: 0.17 }, turn: { value: new THREE.Matrix3() }, move: { value: new THREE.Vector3() }, lift: { value: 0 } };
-  const m = new THREE.ShaderMaterial({
-    uniforms: U, side: THREE.DoubleSide,
-    // straight folds in many directions, big ones first: between them the paper stays flat
-    vertexShader: `${NOISE}varying vec2 vUv;varying vec3 vP;varying float vFold;uniform float asp,crease,wrap,ball,seed,lift;uniform mat3 turn;uniform vec3 move;
- float folds(vec2 p){float s=0.,a=1.;for(int i=0;i<8;i++){float n=float(i),an=h11(n*3.1+floor(seed*7.))*3.1416,f=1.5+n*.95;float x=dot(p,vec2(cos(an),sin(an)))*f+h11(n+seed)*9.;s+=a*(abs(fract(x)-.5)*2.-.5);a*=.81;}return s;}
- void main(){vUv=uv;vec2 p=(uv-.5)*vec2(asp,1.);float h=folds(p+vec2(vn(p*3.),vn(p*3.+5.))*.03);vFold=h;
- // a crumpled sheet covers less ground
- float r=length(p),far=length(vec2(asp,1.))*.5,edge=r/far;vec2 dir=p/max(r,1e-4);
- vec3 flat_=vec3(p*(1.-.34*crease)-dir*edge*edge*.10*crease,h*.085*crease*(.5+edge)-edge*edge*.32*crease+lift*edge*edge);
- float th=edge*2.95;float R=ball*(1.+h*.17);vec3 round_=vec3(dir*sin(th),cos(th))*R;
- float w=smoothstep(0.,1.,clamp(wrap*1.5-(1.-edge)*.5,0.,1.));vec3 q=mix(flat_,round_,w);q=turn*q+move;vP=(modelViewMatrix*vec4(q,1.)).xyz;gl_Position=projectionMatrix*vec4(vP,1.);}`,
-    fragmentShader: `${NOISE}${HEAD}varying vec3 vP;varying float vFold;uniform float crease,wrap;
- void main(){vec3 N=normalize(cross(dFdx(vP),dFdy(vP)));if(N.z<0.)N=-N;vec3 L=normalize(vec3(-.45,.62,.65));float d=max(0.,dot(N,L)),flat_=max(0.,L.z);
- vec3 page=gl_FrontFacing?pageA(vUv):vec3(.86,.83,.77);float some=smoothstep(0.,.25,crease);
- float shade=mix(1.,.30+.70*d/flat_*.92,some);shade*=mix(1.,.72+.28*smoothstep(-1.6,.6,vFold),some);
- vec3 c=page*shade+some*(vec3(.055)*pow(d,3.)+vec3(.12)*pow(max(0.,dot(reflect(vec3(0.,0.,-1.),N),L)),14.));
- gl_FragColor=vec4(sqrt(clamp(c,0.,1.)),1.);}`,
-  });
-  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 240, 150), m), scene = new THREE.Scene().add(sheet), camera = new THREE.PerspectiveCamera(30, 1, 0.05, 20), spin = new THREE.Matrix4(), e = new THREE.Euler(); sheet.frustumCulled = false; camera.position.z = 0.5 / Math.tan(Math.PI / 12);
-  const span = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a))), ease = (x) => x * x * (3 - 2 * x);
+/** The old page as a sheet that lies down on the building and becomes one of its floors. */
+export function lying(P) {
+  const U = { ...P, crop: { value: new THREE.Vector2(1, 1) }, fade: { value: 1 } }, floors = [];
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: U, transparent: true, side: THREE.DoubleSide, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `${NOISE}${HEAD}uniform vec2 crop;uniform float fade;void main(){gl_FragColor=vec4(pageA((vUv-.5)*crop+.5),fade);}` }));
+  mesh.castShadow = true; mesh.frustumCulled = false; mesh.visible = false;
+  const p = new THREE.Vector3(), q = new THREE.Quaternion(), flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), none = new THREE.Quaternion(), mix = (a, b, k) => a + (b - a) * k;
   return {
-    scene, camera,
-    move(T, asp) {
-      camera.aspect = asp; camera.updateProjectionMatrix();
-      // three squeezes, then a short swing back, then away
-      const squeeze = [0.05, 0.28, 0.5].reduce((n, at) => n + ease(span(T, at, at + 0.17)), 0) / 3, back = ease(span(T, 0.86, 1.02)), go = span(T, 1.0, 1.5), size = asp > 1 ? 0.17 : 0.125;
-      U.lift.value = 0.10 * ease(span(T, 0, 0.12)); U.crease.value = Math.min(1, squeeze * 1.35); U.wrap.value = ease(span(squeeze, 0.34, 1)); U.ball.value = size * (1.12 - 0.12 * ease(span(T, 0.7, 0.8)));
-      U.move.value.set(-0.10 * back + go * (asp * 0.5 + 0.75), -0.05 * back + go * 1.15 - go * go * 0.45, 0.10 * squeeze + 0.12 * back + go * 0.55);
-      spin.makeRotationFromEuler(e.set(0.35 * squeeze - 0.5 * back - go * 5.2, -0.25 * squeeze + go * 3.4, -0.5 * squeeze + 0.35 * back - go * 2.2)); U.turn.value.setFromMatrix4(spin);
-      P.box.value.w = 0.25 * squeeze + 0.35 * back + go * 1.6;
-      return T < 1.5;
+    mesh,
+    /** Measures every floor: its lowest point, how high its slab is, and how far it reaches. */
+    fit(g) {
+      const { position: at, normal, floor } = g.attributes;
+      for (let i = 0; i < at.count; i++) { const f = (floors[Math.round(floor.getX(i))] ??= { low: 9, box: [9, -9, 9, -9], level: {} }), x = at.getX(i), y = at.getY(i), z = at.getZ(i); f.low = Math.min(f.low, y); f.box = [Math.min(f.box[0], x), Math.max(f.box[1], x), Math.min(f.box[2], z), Math.max(f.box[3], z)]; if (normal.getY(i) > 0.9) { const l = y.toFixed(2), v = (f.level[l] ??= [9, -9, 9, -9]); f.level[l] = [Math.min(v[0], x), Math.max(v[1], x), Math.min(v[2], z), Math.max(v[3], z)]; } }
+      for (const f of floors) { const wide = ([a, b, c, d]) => (b - a) * (d - c), [y, box] = Object.entries(f.level).sort((a, b) => wide(b[1]) - wide(a[1]) || a[0] - b[0])[0]; f.top = +y; f.box = box; }
+    },
+    base: (i) => floors[i].low,
+    /** `k` runs from the whole screen (0) to the floor (1); then the rooms grow through it. */
+    lay(tower, i, k, grow, W, H, far) {
+      const f = floors[i], [a, b, c, d] = f.box, s = tower.scale.x, near = 1.5, start = (far - near) / far, wide = Math.pow(W * start, 1 - k) * Math.pow((b - a) * s, k), high = Math.pow(H * start, 1 - k) * Math.pow((d - c) * s, k);
+      tower.updateMatrixWorld(); p.set((a + b) / 2, mix(f.low, f.top, grow) + 0.006, (c + d) / 2).applyMatrix4(tower.matrixWorld);
+      mesh.position.set(p.x * k, p.y * k, mix(near, p.z, k)); q.copy(tower.quaternion).multiply(flat); mesh.quaternion.slerpQuaternions(none, q, k); mesh.scale.set(wide, high, 1);
+      const asp = wide / high, page = W / H; U.crop.value.set(Math.min(1, asp / page), Math.min(1, page / asp)); U.fade.value = 1 - Math.min(1, grow * 1.6);
     },
   };
 }

@@ -1,4 +1,4 @@
-// One building, one name, seven outfits, and seven ways for a bolt of lightning to change them.
+// One building, one name, eight looks, and the transitions between them.
 import * as THREE from 'three';
 import modelsData from '../struck/data/models.bin';
 import lightUrl from '../struck/data/light.webp';
@@ -12,15 +12,15 @@ import city from '../worlds/worlds/city';
 import comic from '../worlds/worlds/comic';
 import pinball from '../worlds/worlds/pinball';
 import posters from '../worlds/worlds/posters';
-import { BURN, crumple, shout, sparkler, streets } from './sets';
-import { CLEAR, HEAD, STRIKES } from './strikes';
-import { picker } from './picker';
+import { BURN, lying, shout, sparkler, streets } from './sets';
+import { BACK, HEAD, smooth, TRANSITIONS } from './transitions';
+import { OUTFITS, picker } from './picker';
 import { copyWords } from './words';
 
 // City, Posters, Comic and Pinball are places of their own: they draw their whole screen themselves
-const PLACES = { city, posters, comic, pinball }, MAKE = { calm, tesla, dust, orbit }, ALL = { ...STRIKES, clear: CLEAR }, KEYS = Object.keys(STRIKES), ORDER = KEYS.map((k) => STRIKES[k].look);
+const PLACES = { city, posters, comic, pinball }, MAKE = { calm, tesla, dust, orbit }, ALL = { ...TRANSITIONS, ...BACK }, KEYS = Object.keys(TRANSITIONS), ORDER = KEYS.map((k) => TRANSITIONS[k].look);
 const HOT = { calm: '#ffe2b0', comic: '#ffe100', pinball: '#ffb04a', city: '#ff4a8c', posters: '#fff0d8', dust: '#7ea6ff', tesla: '#4a66ff', orbit: '#8cc0ff' };
-const V = 6.3, LEAD = 0.3; // screen height in units; how long the bolt feels its way down
+const V = 6.3; // screen height in units
 const $ = (s) => document.querySelector(s), canvas = $('#stage'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, k) => a + (b - a) * k;
 
@@ -73,24 +73,24 @@ function placeOf(name) {
   const root = Object.assign(document.createElement('div'), { className: 'world' }); root.dataset.world = name; main.append(root); pages[name] = root;
   const w = PLACES[name](root), el = root.querySelector('canvas'), picture = new THREE.CanvasTexture(el);
   Object.assign(picture, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter });
-  root.querySelectorAll('.flip').forEach((b) => { delete b.dataset.go; b.dataset.do = 'next'; b.textContent = name === ORDER.at(-1) ? 'Clear the sky' : 'Strike again'; });
+  root.querySelectorAll('.flip').forEach((b) => b.remove());
   const it = (places[name] = { w, root, el, picture });
   w.resize(view()); live(it, 0); root.hidden = true;
   return it;
 }
 const live = ({ w }, age) => w.frame({ p: 0, t: state.clock, dt: state.dt, age, mouse: { x: clamp(U.mouse.value.x / size.W + 0.5) * 2 - 1, y: 1 - clamp(U.mouse.value.y / V + 0.5) * 2 } });
-/** The place's own picture, copied so that a strike can work on it. */
+/** The place's own picture, copied so that a transition can work on it. */
 function drawPlace(name, into, age) {
   const it = placeOf(name); live(it, age);
   if (it.picture.w !== it.el.width || it.picture.h !== it.el.height) { it.picture.dispose(); Object.assign(it.picture, { w: it.el.width, h: it.el.height }); }
   it.picture.needsUpdate = true; if (shotMat.map !== it.picture) { shotMat.map = it.picture; shotMat.needsUpdate = true; }
   gl.setRenderTarget(into); gl.render(shot, flat); gl.setRenderTarget(null);
 }
-/** Where the bolt lands when there's no building: a little above the middle. */
+/** Where it starts when there's no building: a little above the middle. */
 const MIDDLE = () => ({ p: [size.wide ? size.W * 0.04 : 0, V * 0.04, 0], r: [0.4, 0.785, 0], s: 0.8 });
 
-/* ---- where things stand, and how a strike moves them ---- */
-const state = { from: 'calm', to: 'calm', how: 'clear', t: 99, woke: 0, clock: 0, dt: 0, seed: 1, hit: [0, 0, 0] };
+/* ---- where things stand, and how a transition moves them ---- */
+const state = { from: 'calm', to: 'calm', how: 'plan', t: 99, woke: 0, clock: 0, dt: 0, seed: 1, hit: [0, 0, 0] };
 function rest(w, kind, i) {
   const o = kind === 'letters' ? w.at.letters[i] : w.at.tower, t = still ? 0 : state.clock, p = [...o.p], r = [...o.r];
   r[1] += (o.spin ?? 0) * t; r[0] += (o.roll ?? 0) * t;
@@ -115,13 +115,13 @@ function place(w, before, m, leaving) {
   };
   set('tower'); w.parts.letters.forEach((_, i) => set('letters', i));
 }
-/* The model in Clear Sky is put together floor by floor, the lowest one first, while the morning sun climbs. */
-const drop = { value: 99 }, NOON = new THREE.Vector3(-4.6, 6.4, 11), DAWN = new THREE.Vector3(-15, 1.6, 6);
+/* The Original look's model comes apart into its eight floors, and one of them can be flat like a plan. */
+const parts = { open: { value: 0 }, slot: { value: 0 }, grow: { value: 1 }, base: { value: 0 } };
 function stack(w) {
-  const falls = (m) => { m.onBeforeCompile = (s) => { s.uniforms.drop = drop; s.vertexShader = `attribute float floor;uniform float drop;\n${s.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
- {float n=drop-(7.-floor)*.095,q=clamp(n/.42,0.,1.),b=clamp((n-.42)/.20,0.,1.);transformed.y+=(1.-q*q)*9.+b*(1.-b)*.34;}`); }; return m; };
-  const t = w.parts.tower; falls(t.material); t.customDepthMaterial = falls(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })); t.frustumCulled = false;
-  w.sun = w.scene.children.find((o) => o.isDirectionalLight);
+  const t = w.parts.tower, falls = (m) => { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, parts); s.vertexShader = `attribute float floor;uniform float open,slot,grow,base;\n${s.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
+ {float n=slot-floor;transformed.y=abs(n)<.5?mix(base,transformed.y,grow):transformed.y+n*open*4.6;if(abs(n)<.5&&grow<.002)transformed*=0.;}`); }; return m; };
+  falls(t.material); t.customDepthMaterial = falls(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })); t.frustumCulled = false;
+  page.fit(t.geometry); w.scene.add(page.mesh); w.page = page;
 }
 function draw(name, into, { before, move, leaving, age = 99 } = {}) {
   if (PLACES[name]) return drawPlace(name, into, age);
@@ -131,7 +131,10 @@ function draw(name, into, { before, move, leaving, age = 99 } = {}) {
   w.camera.position.set(name === 'calm' || still ? 0 : mx * 0.22, w.eye, w.far); w.camera.lookAt(0, w.eye * 0.35, 0); w.camera.updateMatrixWorld();
   U.age.value = age;
   w.update?.({ dim: 0, s: 0, age, clock: state.clock, W: size.W, parts: w.parts, still: still || paused, point: U.mouse.value, mouse: { x: clamp(U.mouse.value.x / 8 + 0.5) * 8 - 4, y: clamp(U.mouse.value.y / 8 + 0.5) * 8 - 4 } });
-  if (w.sun) { drop.value = move?.day === undefined ? 99 : state.t - 0.95; w.sun.position.lerpVectors(DAWN, NOON, move?.day ?? 1); }
+  if (w.page) {
+    const on = move?.page !== undefined; page.mesh.visible = on && move.grow < 1; parts.open.value = on ? move.open : 0; parts.grow.value = on ? Math.max(0.001, move.grow) : 1;
+    if (on) { parts.slot.value = Math.max(0, OUTFITS.findIndex((o) => o[0] === state.from)); parts.base.value = page.base(parts.slot.value); page.lay(w.parts.tower, parts.slot.value, move.page, move.grow, size.W, V, w.far); }
+  }
   w.before?.(gl, w.camera);
   gl.setRenderTarget(into); gl.render(w.scene, w.camera); gl.setRenderTarget(null);
 }
@@ -149,25 +152,24 @@ function drawMask(name) {
 }
 
 /* ---- the final picture ---- */
-const paper = () => { const c = document.createElement('canvas'), x = new THREE.CanvasTexture(c); x.premultiplyAlpha = true; x.generateMipmaps = false; x.minFilter = THREE.LinearFilter; return { c, x }; };
+const paper = () => { const c = document.createElement('canvas'), x = new THREE.CanvasTexture(c); x.premultiplyAlpha = true; x.minFilter = THREE.LinearMipmapLinearFilter; return { c, x }; };
 const wordsA = paper(), wordsB = paper(), word = paper(), blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
-const sky = document.createElement('canvas'), pen = sky.getContext('2d'), skyMap = new THREE.CanvasTexture(sky); skyMap.minFilter = THREE.LinearMipmapLinearFilter;
 const seam = new THREE.DataTexture(new Float32Array(512), 512, 1, THREE.RedFormat, THREE.FloatType); seam.minFilter = seam.magFilter = THREE.NearestFilter;
-const P = { bang: { value: word.x }, a: { value: A.texture }, b: { value: B.texture }, wa: { value: blank }, wb: { value: blank }, bolt: { value: skyMap }, mask: { value: M.texture }, seam: { value: seam }, asp: { value: 1 }, T: { value: 0 }, t: { value: 0 }, seed: { value: 0 }, glowA: { value: 0 }, glowB: { value: 0 }, dark: { value: 0 }, flash: { value: 0 }, clock: { value: 0 }, grain: { value: 0 }, at: { value: new THREE.Vector2() }, shake: { value: new THREE.Vector2() }, hot: { value: new THREE.Color() }, k: { value: new THREE.Vector4() }, path: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) }, box: { value: new THREE.Vector4() } };
+const P = { bang: { value: word.x }, a: { value: A.texture }, b: { value: B.texture }, wa: { value: blank }, wb: { value: blank }, mask: { value: M.texture }, seam: { value: seam }, asp: { value: 1 }, T: { value: 0 }, t: { value: 0 }, seed: { value: 0 }, glowA: { value: 0 }, glowB: { value: 0 }, dark: { value: 0 }, clock: { value: 0 }, grain: { value: 0 }, at: { value: new THREE.Vector2() }, shake: { value: new THREE.Vector2() }, hot: { value: new THREE.Color() }, k: { value: new THREE.Vector4() }, path: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) }, box: { value: new THREE.Vector4() } };
 const FINISH = 'uniform float grain;float tri(float x){return abs(fract(x/6.283185)-.5)*4.-1.;}vec3 finish(vec3 c){return c+(h21(gl_FragCoord.xy+fract(clock)*170.)-.5)*(grain*sqrt(max(c.g,.02))+.004);}';
 const full = (frag) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: P, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `${NOISE}${HEAD}${FINISH}${frag.replace('BURN', BURN)}
-void main(){vec2 u=vUv+shake;vec3 c=scene(u);vec2 q=(vUv-at)*vec2(asp,1.);c+=(hot*.35+.65)*flash*.3*exp(-length(q)*3.);gl_FragColor=vec4(max(finish(c),0.),1.);
+void main(){vec2 u=vUv+shake;vec3 c=scene(u);gl_FragColor=vec4(max(finish(c),0.),1.);
 #include <colorspace_fragment>
 }` });
 const LOOKS = { idle: full('vec3 scene(vec2 u){vec3 c=textureLod(b,u,0.).rgb;return glowB>0.?c+spill(b,u)*glowB:c;}'), ...Object.fromEntries(Object.entries(ALL).map(([k, s]) => [k, full(s.frag)])) };
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), LOOKS.idle), post = new THREE.Scene().add(screen), flat = new THREE.Camera(); screen.frustumCulled = false;
 
-const fire = sparkler(P, tower), town = streets(P), sheetOf = crumple(P);
+const fire = sparkler(P, tower), town = streets(P), page = lying(P);
 
 /* ---- the ball ---- */
 /** Sends the ball off from `x`, `y`, bouncing off the edges, and works out when each tile of the page turns over. */
 function rack(x, y, asp) {
-  const wide = asp > 1, cols = wide ? Math.round(asp * 6) : 4, rows = wide ? 6 : 9, r = wide ? 0.058 : 0.04, speed = wide ? 3.1 : 2.3, stop = 1.32, path = P.path.value, side = Math.random() < 0.5 ? -1 : 1;
+  const wide = asp > 1, cols = wide ? Math.round(asp * 6) : 4, rows = wide ? 6 : 9, r = wide ? 0.058 : 0.04, speed = wide ? 3.1 : 2.3, stop = 1.32, path = P.path.value, side = x > 0.6 ? -1 : x < 0.4 || Math.random() < 0.5 ? 1 : -1;
   const p = [x * asp, y], v = wide ? [0.82 * side, -0.57] : [0.5 * side, -0.87], lim = [asp, 1]; let t = 0.12, n = 0; path[n++].set(...p, t);
   while (n < path.length) {
     const far = v.map((d, i) => ((d > 0 ? lim[i] - r : r) - p[i]) / d), i = far[0] < far[1] ? 0 : 1, go = Math.min(far[i], (stop - t) * speed);
@@ -189,47 +191,6 @@ function ballAt(T) {
   return [mix(a.x, b.x, k), mix(a.y, b.y, k)];
 }
 
-/* ---- the bolt ---- */
-let bolt = [];
-function split(a, b, rough, into) {
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 7) return into.push(b);
-  const m = [(a[0] + b[0]) / 2 + (Math.random() - 0.5) * len * rough, (a[1] + b[1]) / 2 + (Math.random() - 0.5) * len * rough * 0.4];
-  split(a, m, rough, into); split(m, b, rough, into);
-}
-/** `x`, `y` in pixels. */
-function forge(x, y) {
-  const W = innerWidth, H = innerHeight, start = [x + (Math.random() - 0.5) * W * 0.3, -20], main = [start];
-  split(start, [x, y], 0.4, main);
-  bolt = [{ w: 1, l: main, at: 0 }];
-  const grow = (from, w, len, side, at, deep) => {
-    const end = [from[0] + side * len * (0.5 + Math.random() * 0.6), from[1] + len * (0.45 + Math.random() * 0.6)], l = [from]; split(from, end, 0.36, l); bolt.push({ w, l, at });
-    if (deep) for (let i = 0; i < 2; i++) { const n = Math.floor((0.25 + Math.random() * 0.6) * l.length); grow(l[n], w * 0.5, len * 0.45, Math.random() < 0.7 ? side : -side, at + 0.15, deep - 1); }
-  };
-  for (let i = 0; i < 7; i++) { const n = 0.06 + ((i + Math.random()) / 7) * 0.84; grow(main[Math.floor(n * main.length)], 0.22 + Math.random() * 0.2, (90 + Math.random() * 230) * Math.min(1, W / 900 + 0.25), i % 2 ? 1 : -1, n * 0.75, 2); }
-}
-/** First faint feelers find the way down. When they touch, the whole channel lights at once and the side branches die first. */
-function drawBolt(T) {
-  const on = T > -LEAD && T < 0.75 && state.how !== 'clear';
-  if (!on) { if (sky.lit) { pen.clearRect(0, 0, innerWidth, innerHeight); skyMap.needsUpdate = true; sky.lit = false; } return; }
-  pen.clearRect(0, 0, innerWidth, innerHeight); sky.lit = true; skyMap.needsUpdate = true;
-  const u = Math.max(1, innerHeight / 700), reach = clamp((T + LEAD) / LEAD) ** 1.5, line = (l, n, w, a) => { if (n < 2 || a < 0.01) return; pen.globalAlpha = Math.min(1, a); pen.lineWidth = Math.max(0.5, w); pen.beginPath(); for (let i = 0; i < n; i++) pen.lineTo(l[i][0], l[i][1]); pen.stroke(); };
-  pen.strokeStyle = '#fff'; pen.lineJoin = 'round'; pen.lineCap = 'round';
-  // one bright stroke and one weaker echo down the same path
-  const main = T < 0 ? 0 : Math.max(Math.exp(-T * 7), T > 0.17 ? 0.5 * Math.exp(-(T - 0.17) * 8) : 0);
-  for (const { w, l, at } of bolt) {
-    if (T < 0) { const g = clamp((reach - at) / (at ? 0.3 : 1)), n = Math.floor(l.length * g); line(l, n, u * 0.9, 0.4 * (at ? 0.7 : 1)); if (g > 0 && g < 1) { const tip = l.slice(Math.max(0, n - 7), n); line(tip, tip.length, u * 2, 0.8); }; }
-    else { const life = at ? Math.exp(-T * 13) : main; line(l, l.length, u * (w === 1 ? 6.5 * (0.35 + 0.65 * life) : 5 * w * life), (life - 0.06) * 1.6); }
-  }
-  pen.globalAlpha = 1;
-}
-let audio = null;
-function thunder(low = 1) {
-  if (!audio) return;
-  const n = audio.sampleRate * 2.6, b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0);
-  let l = 0; for (let i = 0; i < n; i++) { const t = i / audio.sampleRate; l = l * 0.985 + (Math.random() * 2 - 1) * 0.06; d[i] = (Math.random() * 2 - 1) * Math.exp(-t * 26) * 0.5 * low + l * 2.2 * Math.exp(-t * 1.8); }
-  const s = audio.createBufferSource(), g = audio.createGain(); s.buffer = b; g.gain.value = 0.45; s.connect(g).connect(audio.destination); s.start();
-}
-
 /* ---- each frame ---- */
 function showPages() { const busy = state.from !== state.to; document.body.classList.toggle('striking', busy); for (const [n, el] of Object.entries(pages)) { el.hidden = n !== state.to && !(busy && n === state.from); el.inert = n !== state.to; } }
 let landed = true, frozen = false;
@@ -238,21 +199,18 @@ function render() {
   P.asp.value = size.W / V; P.clock.value = U.time.value = state.clock;
   const trait = (n, k) => (PLACES[n] ? 0 : world(n)[k] ?? 0);
   P.glowA.value = trait(from, 'bloom'); P.glowB.value = trait(to, 'bloom'); P.grain.value = trait(to, 'grain');
-  if (!busy) { P.flash.value = 0; P.shake.value.set(0, 0); if (PLACES[to]) return live(placeOf(to), state.t - state.woke); screen.material = LOOKS.idle; draw(to, B, { age: state.t - state.woke }); gl.render(post, flat); return; }
-  const after = Math.max(0, T), move = how.motion(T), knock = (how.ball ? P.path.value.slice(1, state.legs - 1).map((q) => q.z) : how.knocks ?? []).reduce((s, at) => s + (T > at ? Math.exp(-(T - at) * 16) * 0.0035 : 0), 0), jolt = (T > 0 && T < 0.5 && how.H ? Math.exp(-T * 9) * 0.011 : 0) + knock;
-  P.T.value = T; P.t.value = t; P.dark.value = how.H ? how.dark(after) * clamp(t / Math.max(0.01, how.H - 0.1)) ** 1.3 : 0;
+  if (!busy) { P.shake.value.set(0, 0); if (PLACES[to]) return live(placeOf(to), state.t - state.woke); screen.material = LOOKS.idle; draw(to, B, { age: state.t - state.woke }); gl.render(post, flat); return; }
+  const after = Math.max(0, T), move = how.motion(T), knock = (how.ball ? P.path.value.slice(1, state.legs - 1).map((q) => q.z) : how.knocks ?? []).reduce((s, at) => s + (T > at ? Math.exp(-(T - at) * 16) * 0.0035 : 0), 0), jolt = knock;
+  P.T.value = T; P.t.value = t; P.dark.value = how.H ? how.dark(after) * smooth(clamp(t / how.H)) : 0;
   P.k.value.set(...(T < 0 && how.H ? [0, 0, 0, 0] : how.k(T, t, how.ball && ballAt(T))));
   P.shake.value.set(Math.sin(t * 91) * jolt, Math.cos(t * 77) * jolt); P.hot.value.set(HOT[to]); P.seed.value = state.seed;
-  P.flash.value = how.H && T >= 0 ? Math.exp(-T * 11) * 0.9 : 0;
   if (how.live || !frozen) { draw(from, A, { move: how.live ? move : null, leaving: true }); frozen = true; }
   if (T >= 0) { draw(to, B, { before: from, move, age: Math.max(0, T - how.wake) }); if (how.mask) drawMask(to); }
-  drawBolt(how.H ? T : 99);
   screen.material = LOOKS[state.how];
   if (how.streets && T >= 0 && P.k.value.y < 1) { town.move(T, size.W / V); gl.setRenderTarget(M); gl.render(town.scene, town.camera); gl.setRenderTarget(null); }
-  if (how.paper) { const on = sheetOf.move(T, size.W / V); gl.setRenderTarget(M); gl.setClearAlpha(0); gl.clear(); if (on) gl.render(sheetOf.scene, sheetOf.camera); gl.setRenderTarget(null); gl.setClearAlpha(1); }
   gl.render(post, flat);
   if (how.sparks && T > 0 && T < 2.8) { const w = world(to); fire.move(w, T); gl.autoClear = false; gl.render(fire.scene, w.camera); gl.autoClear = true; }
-  if (T >= 0 && !landed) { landed = true; document.documentElement.dataset.look = to; choice?.show(to); if (how.H) thunder(); }
+  if (T >= 0 && !landed) { landed = true; document.documentElement.dataset.look = to; choice.show(to); }
 }
 function resize() {
   const w = innerWidth, h = innerHeight, busy = state.from !== state.to;
@@ -260,50 +218,45 @@ function resize() {
   const d = Math.min(devicePixelRatio, 1.6) * size.slow, x = Math.round(w * d), y = Math.round(h * d);
   gl.setPixelRatio(1); gl.setSize(x, y, false); for (const r of [A, B, M]) r.setSize(x, y);
   U.res.value.set(x, y); Object.values(worlds).forEach(frame); Object.values(places).forEach((q) => q.w.resize(view())); frozen = false;
-  const s = Math.min(1.25, devicePixelRatio); sky.width = Math.round(w * s); sky.height = Math.round(h * s); pen.setTransform(s, 0, 0, s, 0, 0); skyMap.dispose();
   if (busy) copy();
 }
 function copy() {
   const d = Math.min(devicePixelRatio, 2);
   for (const [p, n, u] of [[wordsA, state.from, P.wa], [wordsB, state.to, P.wb]]) { copyWords(pages[n], p.c, d); p.x.dispose(); p.x.needsUpdate = true; u.value = p.x; }
 }
-/** Everything a strike needs, worked out before its clock starts. */
-function prepare(how, to) {
+/** Everything a transition needs, worked out before its clock starts. */
+function prepare(how, to, from) {
   Object.assign(state, { how, from: state.to, to, t: 0, seed: Math.random() * 6 });
   for (const n of [state.from, to]) PLACES[n] ? placeOf(n) : world(n);
   showPages(); resize(); for (const n of [state.from, to]) if (PLACES[n]) live(placeOf(n), n === to ? 0 : 99);
-  const s = ALL[how], where = how === 'toe' && PLACES[state.from] ? 'calm' : state.from, w = PLACES[where] ? { far: 20, eye: 0, at: { tower: MIDDLE() } } : world(where), o = w.at.tower, deep = 1 / (1 - o.p[2] / w.far), half = (tall * o.s * Math.cos(o.r[0]) * 0.5 + 1.15 * o.s * Math.sin(o.r[0])) * deep;
+  const s = ALL[how], where = BACK[how] || (how === 'toe' && PLACES[state.from]) ? 'calm' : state.from, w = PLACES[where] ? { far: 20, eye: 0, at: { tower: MIDDLE() } } : world(where), o = w.at.tower, deep = 1 / (1 - o.p[2] / w.far), half = (tall * o.s * Math.cos(o.r[0]) * 0.5 + 1.15 * o.s * Math.sin(o.r[0])) * deep;
   const x = 0.5 + (o.p[0] * deep) / size.W, y = 0.5 + ((o.p[1] - w.eye * 0.6) * deep) / V, up = half / V;
   state.hit = [...o.p]; U.hit.value.set(o.p[0], o.p[1], o.p[2] + 0.6);
   P.box.value.set(x, y + up, y - up, (1.32 * o.s * deep) / V);
-  const land = how === 'toe' ? y + up * 0.86 : y;
-  P.at.value.set(x, land);
-  forge(x * innerWidth, (1 - land) * innerHeight);
-  if (s.ball) rack(x, land, size.W / V);
-  if (s.sparks) fire.lay(world(to), [x, land], size.W, gl.domElement.height, V);
+  const [sx, sy] = how === 'toe' ? [x, y + up * 0.86] : from ? [from.x / innerWidth, 1 - from.y / innerHeight] : [x, y];
+  P.at.value.set(sx, sy);
+  if (s.ball) rack(sx, sy, size.W / V);
+  if (s.sparks) fire.lay(world(to), [sx, sy], size.W, gl.domElement.height, V);
   if (s.streets) town.lay(size.W / V);
   if (s.bang) { shout(word.c, size.W / V); word.x.dispose(); word.x.needsUpdate = true; }
   if (s.globe) { const r = size.W > 6 ? 1.75 : 1.05; P.box.value.set(size.W > 6 ? 0.12 : 0.05, -r - 0.17, r, 0); state.hit = [0, 0, 0]; }
   landed = false; frozen = false;
 }
-let queue = [], choice = null;
-/** From the picker: any outfit, from any other. If one is still arriving, this one waits its turn. */
-function wear(look) { if (!idle()) return queue.splice(0, 9, look); if (look !== state.to) strike(look === 'calm' ? 'clear' : KEYS[ORDER.indexOf(look)], look); }
-const strikeBar = document.querySelectorAll('[data-strike]');
-function strike(how, to) {
-  if (still) { Object.assign(state, { from: to, to, t: 99, woke: 0 }); showPages(); document.documentElement.dataset.look = to; resize(); }
-  else prepare(how, to);
-  strikeBar.forEach((b) => { const on = b.dataset.strike === how; b.setAttribute('aria-pressed', on); if (on && b.closest('.lab').scrollWidth > innerWidth) b.closest('.lab').scrollTo({ left: b.offsetLeft - innerWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); });
-  $('#say').textContent = how === 'clear' ? 'Clear Sky is back.' : `${STRIKES[how].name}: struck into ${to}.`;
-  if (still) choice?.show(to);
-  last = performance.now(); kick();
+let queue = [], choice = null, way = 'plan';
+const bar = document.querySelectorAll('[data-play]'), idle = () => state.from === state.to;
+/** From the picker: any look, from any other, starting at `from` on the screen. If one is still arriving, this one waits its turn. */
+function wear(look, from) { if (!idle()) return queue.splice(0, 9, [look, from]); if (look !== state.to) change(look === 'calm' ? way : KEYS[ORDER.indexOf(look)], look, from); }
+function change(how, to, from) {
+  if (still) { Object.assign(state, { from: to, to, t: 99, woke: 0 }); showPages(); document.documentElement.dataset.look = to; choice.show(to); resize(); }
+  else prepare(how, to, from);
+  bar.forEach((b) => { const on = b.dataset.play === how; b.setAttribute('aria-pressed', on); if (on && b.closest('.lab').scrollWidth > innerWidth) b.closest('.lab').scrollTo({ left: b.offsetLeft - innerWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); });
+  $('#say').textContent = `Now wearing ${OUTFITS.find((o) => o[0] === to)[1]}.`;
+  kick();
 }
 function done() {
   state.from = state.to; state.woke = ALL[state.how].H + ALL[state.how].wake; showPages(); P.wa.value = P.wb.value = blank;
-  if (choice) { const [q] = queue; queue = []; if (q) wear(q); } else if (queue.length) setTimeout(next, 1100);
+  const [q] = queue; queue = []; if (q) wear(...q);
 }
-function next() { if (!idle()) return; const q = queue.shift(); if (q) strike(...q); }
-const idle = () => state.from === state.to;
 
 let last = 0, running = false, slowly = 0, paused = false, pace = 1;
 const pointer = { x: 9, y: 9, seen: -99 }, TMP = new THREE.Vector3();
@@ -324,31 +277,20 @@ function kick() { if (!running && !paused) { running = true; last = performance.
 addEventListener('pointermove', (e) => Object.assign(pointer, { x: (e.clientX / innerWidth - 0.5) * size.W, y: (0.5 - e.clientY / innerHeight) * V, seen: performance.now() }));
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', kick);
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-strike],[data-do]'); if (!b || !idle()) return;
-  queue = [];
-  if (b.dataset.strike) {
-    // each strike belongs to one outfit, so step back to the one before if it's already on
-    const look = STRIKES[b.dataset.strike]?.look ?? 'calm', i = ORDER.indexOf(look); if (look === state.to) state.from = state.to = i < 0 ? ORDER.at(-1) : ORDER[i - 1] ?? 'calm';
-    return strike(b.dataset.strike, look);
-  }
-  if (b.dataset.do === 'next') { const n = ORDER.indexOf(state.to) + 1; return n < ORDER.length ? strike(KEYS[n], ORDER[n]) : strike('clear', 'calm'); }
-  const run = ORDER.map((l, i) => [KEYS[i], l]);
-  if (state.to !== 'calm') run.unshift(['clear', 'calm']);
-  queue = run; next();
-});
-$('#sound').addEventListener('click', (e) => { audio = audio ? (audio.close(), null) : new AudioContext(); e.currentTarget.setAttribute('aria-pressed', !!audio); });
+bar.forEach((b) => b.addEventListener('click', () => {
+  if (!idle()) return; const how = b.dataset.play, look = ALL[how].look; if (look === 'calm') way = how;
+  // each belongs to one look, so step back to the one before if it's already on
+  if (look === state.to) state.from = state.to = ORDER.indexOf(look) ? ORDER.at(ORDER.indexOf(look) - 1) : 'calm'; // the default follows the last one
+  change(how, look);
+}));
 $('#slow').addEventListener('click', (e) => { pace = pace === 1 ? 0.3 : 1; e.currentTarget.setAttribute('aria-pressed', pace !== 1); });
 await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})));
 showPages(); resize(); U.mouse.value.set(9, 9, 0);
-if ($('#picker')) {
-  choice = picker($('#picker'), wear);
-  const ideas = document.querySelectorAll('[data-idea]:not(#picker)'); ideas.forEach((b) => b.addEventListener('click', () => { ideas.forEach((o) => o.setAttribute('aria-pressed', o === b)); choice.idea(b.dataset.idea); }));
-}
+choice = picker($('#picker'), wear);
 if (location.hash === '#still') paused = true;
 /** For checking one moment at a time: lab({how, from, to, times: [..]}) draws up to the last of them. */
-window.lab = { set(how, from, to) { paused = true; Object.assign(state, { from, to: from, clock: 3 }); prepare(how, to); }, at(t) { state.dt = 1 / 60; state.t = t; state.clock = 3 + t; if (t >= ALL[state.how].end) done(); render(); gl.getContext().finish(); }, STRIKES };
+window.lab = { set(how, from, to, at) { paused = true; Object.assign(state, { from, to: from, clock: 3 }); prepare(how, to, at); }, at(t) { state.dt = 1 / 60; state.t = t; state.clock = 3 + t; if (t >= ALL[state.how].end) done(); render(); gl.getContext().finish(); }, ALL };
 kick();
-// get the next looks ready while nothing is happening, so that a strike never waits
+// get the next looks ready while nothing is happening, so that a transition never waits
 const ready = () => { const n = ORDER.find((l) => !worlds[l] && !places[l]); if (!n || paused) return; if (idle() && PLACES[n]) placeOf(n); else if (idle()) { world(n); draw(n, B); gl.compile(worlds[n].scene, worlds[n].camera); } setTimeout(ready, 250); };
 setTimeout(ready, 400);
