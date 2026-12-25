@@ -12,8 +12,9 @@ import city from '../worlds/worlds/city';
 import comic from '../worlds/worlds/comic';
 import pinball from '../worlds/worlds/pinball';
 import posters from '../worlds/worlds/posters';
-import { BURN, shout, sparkler, streets } from './sets';
+import { BURN, crumple, shout, sparkler, streets } from './sets';
 import { CLEAR, HEAD, STRIKES } from './strikes';
+import { picker } from './picker';
 import { copyWords } from './words';
 
 // City, Posters, Comic and Pinball are places of their own: they draw their whole screen themselves
@@ -53,6 +54,7 @@ function world(name) {
   if (w.mirror !== undefined) { const m = (w.twin = dress(true)), under = new THREE.Group().add(m.tower, m.model, ...m.letters); under.scale.y = -1; under.position.y = 2 * w.mirror; w.scene.add(under); }
   for (const x of [w.parts, w.twin]) if (x) x.model.visible = false;
   w.plan = w.poses ?? calmPoses; w.rows = rowsOf(name === 'calm' ? thick : letters);
+  if (name === 'calm') stack(w);
   frame(w);
   return (worlds[name] = w);
 }
@@ -105,13 +107,21 @@ function place(w, before, m, leaving) {
       else {
         const k = key ? m.tower : m.letters(i);
         if (k < 1) { const a = rest(before, kind, i); p = a.p.map((x, n) => mix(x, p[n], k)); s = mix(a.s, s, k); r = a.r.map((x, n) => x + turn(x, r[n]) * k); }
-        r[1] += spin;
+        r[1] += spin; if (!key && m.rise) p[1] -= m.rise(i) * (s * 1.3 + 0.6);
         if (m.born !== undefined) { const b = key ? m.born : m.stagger(i); p = state.hit.map((x, n) => mix(x, p[n], b)); s *= 0.02 + 0.98 * b; if (!key) r = r.map((x, n) => x + (1 - b) * [2.4, 3.1, 1.2][n] * (i % 2 ? 1 : -1)); }
       }
     }
     for (const x of [w.parts, w.twin]) if (x) { const o = key ? x.tower : x.letters[i]; o.position.set(...p); o.rotation.set(...r); o.scale.setScalar(s); }
   };
   set('tower'); w.parts.letters.forEach((_, i) => set('letters', i));
+}
+/* The model in Clear Sky is put together floor by floor, the lowest one first, while the morning sun climbs. */
+const drop = { value: 99 }, NOON = new THREE.Vector3(-4.6, 6.4, 11), DAWN = new THREE.Vector3(-15, 1.6, 6);
+function stack(w) {
+  const falls = (m) => { m.onBeforeCompile = (s) => { s.uniforms.drop = drop; s.vertexShader = `attribute float floor;uniform float drop;\n${s.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
+ {float n=drop-(7.-floor)*.095,q=clamp(n/.42,0.,1.),b=clamp((n-.42)/.20,0.,1.);transformed.y+=(1.-q*q)*9.+b*(1.-b)*.34;}`); }; return m; };
+  const t = w.parts.tower; falls(t.material); t.customDepthMaterial = falls(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })); t.frustumCulled = false;
+  w.sun = w.scene.children.find((o) => o.isDirectionalLight);
 }
 function draw(name, into, { before, move, leaving, age = 99 } = {}) {
   if (PLACES[name]) return drawPlace(name, into, age);
@@ -121,6 +131,7 @@ function draw(name, into, { before, move, leaving, age = 99 } = {}) {
   w.camera.position.set(name === 'calm' || still ? 0 : mx * 0.22, w.eye, w.far); w.camera.lookAt(0, w.eye * 0.35, 0); w.camera.updateMatrixWorld();
   U.age.value = age;
   w.update?.({ dim: 0, s: 0, age, clock: state.clock, W: size.W, parts: w.parts, still: still || paused, point: U.mouse.value, mouse: { x: clamp(U.mouse.value.x / 8 + 0.5) * 8 - 4, y: clamp(U.mouse.value.y / 8 + 0.5) * 8 - 4 } });
+  if (w.sun) { drop.value = move?.day === undefined ? 99 : state.t - 0.95; w.sun.position.lerpVectors(DAWN, NOON, move?.day ?? 1); }
   w.before?.(gl, w.camera);
   gl.setRenderTarget(into); gl.render(w.scene, w.camera); gl.setRenderTarget(null);
 }
@@ -151,7 +162,7 @@ void main(){vec2 u=vUv+shake;vec3 c=scene(u);vec2 q=(vUv-at)*vec2(asp,1.);c+=(ho
 const LOOKS = { idle: full('vec3 scene(vec2 u){vec3 c=textureLod(b,u,0.).rgb;return glowB>0.?c+spill(b,u)*glowB:c;}'), ...Object.fromEntries(Object.entries(ALL).map(([k, s]) => [k, full(s.frag)])) };
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), LOOKS.idle), post = new THREE.Scene().add(screen), flat = new THREE.Camera(); screen.frustumCulled = false;
 
-const fire = sparkler(P, tower), town = streets(P);
+const fire = sparkler(P, tower), town = streets(P), sheetOf = crumple(P);
 
 /* ---- the ball ---- */
 /** Sends the ball off from `x`, `y`, bouncing off the edges, and works out when each tile of the page turns over. */
@@ -238,9 +249,10 @@ function render() {
   drawBolt(how.H ? T : 99);
   screen.material = LOOKS[state.how];
   if (how.streets && T >= 0 && P.k.value.y < 1) { town.move(T, size.W / V); gl.setRenderTarget(M); gl.render(town.scene, town.camera); gl.setRenderTarget(null); }
+  if (how.paper) { const on = sheetOf.move(T, size.W / V); gl.setRenderTarget(M); gl.setClearAlpha(0); gl.clear(); if (on) gl.render(sheetOf.scene, sheetOf.camera); gl.setRenderTarget(null); gl.setClearAlpha(1); }
   gl.render(post, flat);
   if (how.sparks && T > 0 && T < 2.8) { const w = world(to); fire.move(w, T); gl.autoClear = false; gl.render(fire.scene, w.camera); gl.autoClear = true; }
-  if (T >= 0 && !landed) { landed = true; document.documentElement.dataset.look = to; if (how.H) thunder(); }
+  if (T >= 0 && !landed) { landed = true; document.documentElement.dataset.look = to; choice?.show(to); if (how.H) thunder(); }
 }
 function resize() {
   const w = innerWidth, h = innerHeight, busy = state.from !== state.to;
@@ -274,18 +286,21 @@ function prepare(how, to) {
   if (s.globe) { const r = size.W > 6 ? 1.75 : 1.05; P.box.value.set(size.W > 6 ? 0.12 : 0.05, -r - 0.17, r, 0); state.hit = [0, 0, 0]; }
   landed = false; frozen = false;
 }
-let queue = [], step = 0;
+let queue = [], choice = null;
+/** From the picker: any outfit, from any other. If one is still arriving, this one waits its turn. */
+function wear(look) { if (!idle()) return queue.splice(0, 9, look); if (look !== state.to) strike(look === 'calm' ? 'clear' : KEYS[ORDER.indexOf(look)], look); }
 const strikeBar = document.querySelectorAll('[data-strike]');
 function strike(how, to) {
   if (still) { Object.assign(state, { from: to, to, t: 99, woke: 0 }); showPages(); document.documentElement.dataset.look = to; resize(); }
   else prepare(how, to);
   strikeBar.forEach((b) => { const on = b.dataset.strike === how; b.setAttribute('aria-pressed', on); if (on && b.closest('.lab').scrollWidth > innerWidth) b.closest('.lab').scrollTo({ left: b.offsetLeft - innerWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); });
-  $('#say').textContent = how === 'clear' ? 'The sky is clear.' : `${STRIKES[how].name}: struck into ${to}.`;
+  $('#say').textContent = how === 'clear' ? 'Clear Sky is back.' : `${STRIKES[how].name}: struck into ${to}.`;
+  if (still) choice?.show(to);
   last = performance.now(); kick();
 }
 function done() {
   state.from = state.to; state.woke = ALL[state.how].H + ALL[state.how].wake; showPages(); P.wa.value = P.wb.value = blank;
-  if (queue.length) setTimeout(next, 1100);
+  if (choice) { const [q] = queue; queue = []; if (q) wear(q); } else if (queue.length) setTimeout(next, 1100);
 }
 function next() { if (!idle()) return; const q = queue.shift(); if (q) strike(...q); }
 const idle = () => state.from === state.to;
@@ -314,7 +329,7 @@ document.addEventListener('click', (e) => {
   queue = [];
   if (b.dataset.strike) {
     // each strike belongs to one outfit, so step back to the one before if it's already on
-    const { look } = STRIKES[b.dataset.strike]; if (look === state.to) state.from = state.to = ORDER[ORDER.indexOf(look) - 1] ?? 'calm';
+    const look = STRIKES[b.dataset.strike]?.look ?? 'calm', i = ORDER.indexOf(look); if (look === state.to) state.from = state.to = i < 0 ? ORDER.at(-1) : ORDER[i - 1] ?? 'calm';
     return strike(b.dataset.strike, look);
   }
   if (b.dataset.do === 'next') { const n = ORDER.indexOf(state.to) + 1; return n < ORDER.length ? strike(KEYS[n], ORDER[n]) : strike('clear', 'calm'); }
@@ -326,6 +341,10 @@ $('#sound').addEventListener('click', (e) => { audio = audio ? (audio.close(), n
 $('#slow').addEventListener('click', (e) => { pace = pace === 1 ? 0.3 : 1; e.currentTarget.setAttribute('aria-pressed', pace !== 1); });
 await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})));
 showPages(); resize(); U.mouse.value.set(9, 9, 0);
+if ($('#picker')) {
+  choice = picker($('#picker'), wear);
+  const ideas = document.querySelectorAll('[data-idea]:not(#picker)'); ideas.forEach((b) => b.addEventListener('click', () => { ideas.forEach((o) => o.setAttribute('aria-pressed', o === b)); choice.idea(b.dataset.idea); }));
+}
 if (location.hash === '#still') paused = true;
 /** For checking one moment at a time: lab({how, from, to, times: [..]}) draws up to the last of them. */
 window.lab = { set(how, from, to) { paused = true; Object.assign(state, { from, to: from, clock: 3 }); prepare(how, to); }, at(t) { state.dt = 1 / 60; state.t = t; state.clock = 3 + t; if (t >= ALL[state.how].end) done(); render(); gl.getContext().finish(); }, STRIKES };

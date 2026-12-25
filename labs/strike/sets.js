@@ -130,3 +130,41 @@ export function shout(canvas, asp) {
   deep('#0a0a0d', 46); deep('#ff2f2a', 0); each((s) => { c.strokeStyle = '#0a0a0d'; c.lineWidth = 18; c.strokeText(s, 0, 0); });
   const g = c.createLinearGradient(0, -px * 0.36, 0, px * 0.34); g.addColorStop(0, '#fff'); g.addColorStop(0.42, '#fff'); g.addColorStop(0.43, '#ffe100'); g.addColorStop(1, '#ffb400'); each((s) => { c.fillStyle = g; c.fillText(s, 0, 0); });
 }
+
+/** The old page as a sheet of paper that gets screwed up into a ball and thrown out of the picture. */
+export function crumple(P) {
+  const U = { ...P, crease: { value: 0 }, wrap: { value: 0 }, ball: { value: 0.17 }, turn: { value: new THREE.Matrix3() }, move: { value: new THREE.Vector3() }, lift: { value: 0 } };
+  const m = new THREE.ShaderMaterial({
+    uniforms: U, side: THREE.DoubleSide,
+    // straight folds in many directions, big ones first: between them the paper stays flat
+    vertexShader: `${NOISE}varying vec2 vUv;varying vec3 vP;varying float vFold;uniform float asp,crease,wrap,ball,seed,lift;uniform mat3 turn;uniform vec3 move;
+ float folds(vec2 p){float s=0.,a=1.;for(int i=0;i<8;i++){float n=float(i),an=h11(n*3.1+floor(seed*7.))*3.1416,f=1.5+n*.95;float x=dot(p,vec2(cos(an),sin(an)))*f+h11(n+seed)*9.;s+=a*(abs(fract(x)-.5)*2.-.5);a*=.81;}return s;}
+ void main(){vUv=uv;vec2 p=(uv-.5)*vec2(asp,1.);float h=folds(p+vec2(vn(p*3.),vn(p*3.+5.))*.03);vFold=h;
+ // a crumpled sheet covers less ground
+ float r=length(p),far=length(vec2(asp,1.))*.5,edge=r/far;vec2 dir=p/max(r,1e-4);
+ vec3 flat_=vec3(p*(1.-.34*crease)-dir*edge*edge*.10*crease,h*.085*crease*(.5+edge)-edge*edge*.32*crease+lift*edge*edge);
+ float th=edge*2.95;float R=ball*(1.+h*.17);vec3 round_=vec3(dir*sin(th),cos(th))*R;
+ float w=smoothstep(0.,1.,clamp(wrap*1.5-(1.-edge)*.5,0.,1.));vec3 q=mix(flat_,round_,w);q=turn*q+move;vP=(modelViewMatrix*vec4(q,1.)).xyz;gl_Position=projectionMatrix*vec4(vP,1.);}`,
+    fragmentShader: `${NOISE}${HEAD}varying vec3 vP;varying float vFold;uniform float crease,wrap;
+ void main(){vec3 N=normalize(cross(dFdx(vP),dFdy(vP)));if(N.z<0.)N=-N;vec3 L=normalize(vec3(-.45,.62,.65));float d=max(0.,dot(N,L)),flat_=max(0.,L.z);
+ vec3 page=gl_FrontFacing?pageA(vUv):vec3(.86,.83,.77);float some=smoothstep(0.,.25,crease);
+ float shade=mix(1.,.30+.70*d/flat_*.92,some);shade*=mix(1.,.72+.28*smoothstep(-1.6,.6,vFold),some);
+ vec3 c=page*shade+some*(vec3(.055)*pow(d,3.)+vec3(.12)*pow(max(0.,dot(reflect(vec3(0.,0.,-1.),N),L)),14.));
+ gl_FragColor=vec4(sqrt(clamp(c,0.,1.)),1.);}`,
+  });
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 240, 150), m), scene = new THREE.Scene().add(sheet), camera = new THREE.PerspectiveCamera(30, 1, 0.05, 20), spin = new THREE.Matrix4(), e = new THREE.Euler(); sheet.frustumCulled = false; camera.position.z = 0.5 / Math.tan(Math.PI / 12);
+  const span = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a))), ease = (x) => x * x * (3 - 2 * x);
+  return {
+    scene, camera,
+    move(T, asp) {
+      camera.aspect = asp; camera.updateProjectionMatrix();
+      // three squeezes, then a short swing back, then away
+      const squeeze = [0.05, 0.28, 0.5].reduce((n, at) => n + ease(span(T, at, at + 0.17)), 0) / 3, back = ease(span(T, 0.86, 1.02)), go = span(T, 1.0, 1.5), size = asp > 1 ? 0.17 : 0.125;
+      U.lift.value = 0.10 * ease(span(T, 0, 0.12)); U.crease.value = Math.min(1, squeeze * 1.35); U.wrap.value = ease(span(squeeze, 0.34, 1)); U.ball.value = size * (1.12 - 0.12 * ease(span(T, 0.7, 0.8)));
+      U.move.value.set(-0.10 * back + go * (asp * 0.5 + 0.75), -0.05 * back + go * 1.15 - go * go * 0.45, 0.10 * squeeze + 0.12 * back + go * 0.55);
+      spin.makeRotationFromEuler(e.set(0.35 * squeeze - 0.5 * back - go * 5.2, -0.25 * squeeze + go * 3.4, -0.5 * squeeze + 0.35 * back - go * 2.2)); U.turn.value.setFromMatrix4(spin);
+      P.box.value.w = 0.25 * squeeze + 0.35 * back + go * 1.6;
+      return T < 1.5;
+    },
+  };
+}

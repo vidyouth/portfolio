@@ -192,9 +192,15 @@ export const STRIKES = {
  return c+drawBolt(u,L)*step(k.x,.75);}`,
   },
 };
-/** No bolt for good weather: the light just opens again. */
+/** Coming back to Clear Sky, which is a model on a clean sheet of paper. No lightning: the old page is screwed up into a ball and thrown away, and the model is put together again. */
 export const CLEAR = {
-  name: 'Clear', H: 0, end: 2.1, wake: 0, dark: () => 0, k: (T) => [2.6 * smooth(span(T, 0, 1.1)), span(T, 0, 1.1), 0, 0],
-  motion: (T) => ({ spin: 0, tower: out(span(T, 0, 1.8)), letters: (i) => out(span(T, i * 0.04, 1.8)) }),
-  frag: `vec3 scene(vec2 u){vec2 q=(u-at)*vec2(asp,1.);float e=k.x-length(q);vec3 c=mix(pageA(u),pageB(u),smoothstep(0.,.35,e));return c+hot*exp(-abs(e-.17)*7.)*(1.-k.y)*.5*step(.001,k.x);}`,
+  name: 'Fresh sheet', H: 0, end: 3.1, wake: 0, paper: true, dark: () => 0,
+  k: (T) => [T, 0, 0, 0],
+  motion: (T) => ({ spin: 0, tower: 1, letters: () => 1, rise: (i) => 1 - out(span(T, 0.75 + i * 0.05, 1.55 + i * 0.05), 4), day: smooth(span(T, 0.7, 2.6)) }),
+  // box: where the ball is, its size, and how high it is above the paper
+  frag: `vec3 scene(vec2 u){vec3 c=pageB(u);vec4 s=textureLod(mask,u,0.);
+ // its shadow falls the same way as the model's
+ float soft=0.;for(int i=0;i<12;i++){float a=float(i)*2.4,r=sqrt((float(i)+.5)/12.)*(.012+box.w*.05);soft+=textureLod(mask,u+(vec2(-.035,.040)*box.w*2.2+vec2(cos(a),sin(a))*r)/vec2(asp,1.),2.).a;}
+ c*=mix(vec3(1.),vec3(.70,.68,.67),soft/12.*(1.-smoothstep(.9,1.6,box.w)));
+ if(s.a>.002)c=mix(c,s.rgb*s.rgb/max(s.a*s.a,.0001),s.a);return c;}`,
 };

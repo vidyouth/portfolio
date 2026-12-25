@@ -1,0 +1,76 @@
+/* The outfit picker: one button that is always there, and four ideas for what it opens. */
+.flip{display:none!important}.page nav{padding-right:178px}
+#picker{--dark:#141312;--pale:#f1eee7;position:relative;z-index:6;font:400 16px/1.2 Heros,Helvetica,Arial,sans-serif;color:var(--pale)}
+#picker button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+#picker :focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px #2f6bff}
+#picker .dress{position:fixed;z-index:2;top:52px;right:calc(2.6vw - 4px);height:44px;display:flex;align-items:center;gap:10px;padding:0 15px 0 11px;background:var(--dark);border-radius:3px;font-size:15px}
+.dress:hover .mark,.dress[aria-expanded=true] .mark{transform:translateY(-1px) scale(1.08)}
+/* eight floors, and the one you're wearing slides out in its colour */
+.mark{position:relative;width:22px;height:26px;transition:transform .2s;background:repeating-linear-gradient(#f1eee7 0 2px,#0000 2px 3.35px)}
+.mark::after{content:"";position:absolute;left:-3px;width:28px;height:4px;top:calc(var(--n)*3.35px - 1px);background:var(--c);box-shadow:0 0 0 1px var(--dark);transition:top .4s cubic-bezier(.3,1.4,.5,1)}
+.pic{position:absolute;inset:0;background-size:cover;background-position:50% 50%}
+.outfits{position:fixed}.outfits[hidden]{display:none}
+.outfits [aria-current] b::after{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:currentColor;margin-left:.5em;vertical-align:.12em}
+
+/* 1. the building */
+.outfits.building{--w:340px;--h:min(58px,calc((100vh - 200px)/8.6));--deep:120px;right:2.6vw;top:112px;width:calc(var(--w) + 96px);height:calc(var(--h)*8 + 50px);perspective:1500px;perspective-origin:20% 30%;pointer-events:none}
+.block{position:absolute;right:26px;top:26px;width:var(--w);transform-style:preserve-3d;transform:translateY(-14px) rotateX(-9deg) rotateY(0deg) scale(.9);opacity:0;transition:transform .55s cubic-bezier(.2,.9,.2,1),opacity .25s}
+.open .block{transform:rotateX(-9deg) rotateY(26deg);opacity:1}.block{pointer-events:none}.open .floor{pointer-events:auto}
+#picker .floor{display:block;position:relative;width:100%;height:var(--h);transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,1.2,.3,1);transition-delay:0s;text-align:left}
+.outfits:not(.open) .floor{transform:translateY(calc((var(--n) - 7)*-9px - 60px))}
+.floor .front,.floor .side,.floor .slab{position:absolute;display:block;backface-visibility:hidden}
+.floor .front{inset:7px 0 0;transform:translateZ(1px);overflow:hidden;background:#222}
+.floor .side{top:7px;bottom:0;left:0;width:var(--deep);transform-origin:0 0;transform:rotateY(-90deg) translateX(calc(var(--deep)*-1));overflow:hidden;filter:brightness(.42)}
+.floor .slab{left:-5px;right:-5px;top:0;height:7px;background:#e9e4d8;transform:translateZ(5px)}
+.floor .slab::before{content:"";position:absolute;inset:auto 0 100%;height:calc(var(--deep) + 10px);background:#cfc8b8;transform-origin:50% 100%;transform:rotateX(90deg)}
+.floor .slab::after{content:"";position:absolute;left:0;top:0;height:100%;width:calc(var(--deep) + 10px);background:#a49d8d;transform-origin:0 0;transform:rotateY(90deg)}
+.floor .front .pic{background-size:112%;filter:brightness(.62) saturate(.9);transition:filter .25s,transform .5s}
+.floor b{position:absolute;left:14px;bottom:9px;font-size:19px;letter-spacing:-.01em;text-shadow:0 1px 8px #000,0 0 2px #000}
+#picker .floor.on{transform:translateZ(46px)}.floor.on .front .pic{filter:none;transform:scale(1.05)}.floor.on .slab{background:var(--c)}
+.floor.on b{background:var(--dark);text-shadow:none;padding:6px 10px;left:10px;bottom:8px}
+.shaft{position:absolute;right:-20px;top:7px;bottom:0;width:12px;background:#0009;transform:translateZ(1px)}.car{position:absolute;left:0;right:0;top:0;height:calc(var(--h) - 7px);background:#ffe9b8;box-shadow:0 0 14px #ffcf70;transform:translateY(calc(var(--at,0)*var(--h)));transition:transform .4s cubic-bezier(.3,1.1,.4,1)}
+
+/* 2. the wheel */
+.outfits.wheel{--d:min(640px,82vh);right:0;top:44px;bottom:0;width:calc(var(--d)*.5 + 330px);max-width:100vw;pointer-events:none}
+.dial{position:absolute;right:calc(var(--d)*-.5);top:50%;width:var(--d);height:var(--d);margin-top:calc(var(--d)*-.5);border-radius:50%;transform:translateX(60%) rotate(80deg);transition:transform .6s cubic-bezier(.2,.9,.2,1);cursor:grab;touch-action:none;background:var(--dark);box-shadow:0 18px 60px #0007}
+.open .dial{transform:none;pointer-events:auto}.held .dial{cursor:grabbing}
+.disc{position:absolute;inset:9px;border-radius:50%;overflow:hidden;transform:rotate(calc(var(--turn,0)*-45deg));transition:transform .45s cubic-bezier(.25,1.3,.4,1)}.held .disc{transition:none}
+/* each wedge is an eighth of the disc, pointing left when it's chosen */
+#picker .wedge{position:absolute;inset:0;border-radius:50%;clip-path:polygon(50% 50%,0 29.6%,0 70.4%);transform:rotate(calc(var(--n)*45deg))}
+.wedge .pic{inset:27% 47% 27% -6%;background-size:cover;filter:brightness(.5);transition:filter .3s}.wedge.on .pic{filter:none}
+.wedge::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom left,#0000,#0000)}
+.hub{position:absolute;inset:33%;border-radius:50%;background:var(--dark);box-shadow:inset 0 0 0 2px #fff3}
+.chosen{position:absolute;right:calc(var(--d)*.5 + 26px);top:50%;transform:translate(30px,-50%);opacity:0;transition:.35s .1s;background:var(--dark);padding:20px 22px;min-width:240px;border-radius:3px}
+.open .chosen{opacity:1;transform:translate(0,-50%);pointer-events:auto}
+.chosen::after{content:"";position:absolute;right:-22px;top:50%;border:12px solid #0000;border-left-color:var(--dark);margin-top:-12px}
+.big{display:block;font-size:38px;letter-spacing:-.03em;margin-bottom:16px;white-space:nowrap}
+#picker .wear{background:var(--pale);color:var(--dark);font-weight:700;height:46px;padding:0 20px;border-radius:2px}
+.turns{float:right;margin-left:10px}#picker .turns button{width:46px;height:46px;font-size:20px}#picker .turns button:hover{background:#fff2}
+
+/* 3. the clothes rail */
+.outfits.rail{left:0;right:0;top:44px;height:350px;background:linear-gradient(#141312fa 70%,#141312f2);transform:translateY(-104%);transition:transform .45s cubic-bezier(.2,.9,.2,1)}
+.outfits.rail.open,.outfits.strip.open{transform:none}
+.rail .bar{position:absolute;left:0;right:0;top:70px;height:7px;background:linear-gradient(#fff,#8d8a84 45%,#4c4a46)}
+.rail .row{position:absolute;inset:0;display:flex;justify-content:safe center;gap:clamp(6px,1.4vw,26px);padding:58px 2.6vw 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#picker .hung{position:relative;flex:0 0 clamp(108px,10vw,150px);height:250px;transform-origin:50% 6px;transition:transform .5s cubic-bezier(.3,1.8,.4,1)}
+.open .hung{animation:sway 1.5s cubic-bezier(.3,0,.3,1) both;animation-delay:calc(var(--n)*35ms)}
+@keyframes sway{0%{rotate:9deg}25%{rotate:-6deg}50%{rotate:3.5deg}75%{rotate:-1.5deg}100%{rotate:0deg}}
+.hook{position:absolute;left:0;top:2px;width:100%;fill:none;stroke:#d9d4c8;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.coat{position:absolute;left:0;right:0;top:46px;height:150px;clip-path:url(#coat);background:#333}.coat .pic{background-size:auto 118%}
+.coat::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0006,#0000 28%,#fff2 46%,#0000 52%,#0000 74%,#0007)}
+.hung b{position:absolute;left:-10px;right:-10px;top:208px;font-size:16px}#picker .hung.on{transform:translateY(8px) scale(1.09)}.hung.on b{text-decoration:underline;text-decoration-color:var(--c);text-decoration-thickness:3px;text-underline-offset:6px}
+
+/* 4. the previews */
+.outfits.strip{left:0;right:0;bottom:0;background:#141312fb;transform:translateY(104%);transition:transform .4s cubic-bezier(.2,.9,.2,1)}
+.strip .row{display:flex;gap:10px;padding:12px 2.6vw 14px;overflow-x:auto;scrollbar-width:none}
+#picker .shot{position:relative;flex:1 0 132px;text-align:left}.shot .pic{position:static;display:block;aspect-ratio:16/9.4;filter:brightness(.72);transition:filter .2s;outline:3px solid #0000;outline-offset:-3px}
+.shot b{display:block;padding:9px 0 2px;font-size:15px}.shot.on .pic{filter:none;outline-color:var(--c)}
+
+@media(max-aspect-ratio:19/20){
+ .page nav{padding-right:0}#picker .dress{right:12px;top:50px;padding:0 13px 0 11px}
+ .outfits.building{--w:min(236px,60vw);--deep:84px;--h:min(56px,calc((100vh - 220px)/8.6));right:4px;width:calc(var(--w) + 84px)}
+ .outfits.wheel{--d:min(560px,136vw);width:100vw}.dial{top:auto;bottom:-6vw}.chosen{right:auto;left:14px;top:auto;bottom:calc(var(--d) - 12vw);transform:translateY(20px)}.open .chosen{transform:none}.chosen::after{display:none}
+ .outfits.rail{height:350px}.rail .row{justify-content:flex-start;padding-left:20px;padding-right:20px;gap:14px}
+ #picker .shot{flex-basis:148px}.strip .row{padding-left:14px;padding-right:14px}
+}
+@media(prefers-reduced-motion:reduce){#picker *{transition:none!important;animation:none!important}}
