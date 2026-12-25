@@ -31,7 +31,7 @@ test('every project has a poster', async ({ page }) => {
 
 test('homepage text is in the HTML before any script runs', async ({ request }) => {
   const html = await (await request.get('/')).text();
-  expect(html).toContain('I build AI that checks its own work');
+  expect(html).toContain('I build intelligent things.');
   expect(html).not.toContain('@gmail.com');
 });
 
@@ -298,16 +298,22 @@ test('the thread is drawn as you read, and complete with reduced motion', async 
   await expect.poll(left).toBeLessThan(1);
 });
 
-test('the cover leads to the resumes', async ({ page, isMobile }) => {
+test('contact shows the email address, GitHub and LinkedIn', async ({ page }) => {
   await page.goto('/');
-  if (isMobile) {
-    await page.locator('.cover [data-go="resume"]').click();
-    await expect(page.locator('.talk .row a').first()).toBeInViewport();
-  } else {
-    await expect(page.locator('.cover .cv a')).toHaveCount(3);
-    await expect(page.locator('.cover .cv a').first()).toHaveAttribute('href', /\.pdf$/);
-    await expect(page.locator('.cover .cv a').first()).toBeVisible();
-  }
+  const mail = page.locator('.mail a');
+  await expect(mail).toHaveAttribute('href', /^mailto:[^@]+@gmail\.com$/);
+  await expect(mail).toHaveText(/^\S+@gmail\.com$/);
+  await expect(page.locator('.reach .btn')).toHaveText(['GitHub', 'LinkedIn']);
+});
+
+test('the loading page shows once a visit and makes way for the site', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.locator('#loading b')).toBeVisible();
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.locator('#open h1')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('#loading')).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveClass(/loading/);
 });
 
 test('the building on the cover turns when you drag it', async ({ browser }) => {
@@ -402,7 +408,7 @@ test('the building of looks works from the keyboard', async ({ page }) => {
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'stardust');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'city');
 });
 
 /** Pretends that there is a graphics card, so that the 3D runs, and starts in an outfit. */

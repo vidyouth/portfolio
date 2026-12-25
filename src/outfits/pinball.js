@@ -221,7 +221,7 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
   scene.environmentIntensity = 0.62;
   const sun = new THREE.DirectionalLight('#fff4e2', 2.7);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.setScalar(matchMedia('(pointer: coarse) and (max-width: 900px)').matches ? 1024 : 2048);
   sun.shadow.radius = 5;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.03;
@@ -801,6 +801,31 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
     was = new THREE.Vector3(),
     tone = new THREE.Color(),
     middle = { x: 0, y: 0 };
+  let pace = 0, // how fast you travel, in projects a second
+    here = 0,
+    nearing = 0,
+    closer = 0, // how far you have moved in on the project you are at
+    warmed = 0,
+    wait = 0;
+  const tiny = new THREE.WebGLRenderTarget(4, 4),
+    scout = new THREE.PerspectiveCamera(30, 1, 1, 200);
+  /** Prints the next part of the table and hands it to the graphics card, one at a time, so that nothing has to be made while the ball rolls. */
+  function warm() {
+    if (warmed > N || ++wait % 7) return;
+    const n = warmed++;
+    printed(n);
+    const seen = zones.map((z) => z.visible),
+      { look: to, pos } = view(n, middle);
+    zones.forEach((z, q) => (z.visible = q === n));
+    paths.forEach((q, m) => (q.wires.visible = m === n || m === n - 1));
+    scout.position.copy(pos);
+    scout.lookAt(to);
+    gl.shadowMap.needsUpdate = true;
+    gl.setRenderTarget(tiny);
+    gl.render(scene, scout);
+    gl.setRenderTarget(null);
+    zones.forEach((z, q) => (z.visible = seen[q]));
+  }
   let spin = 0,
     push = 0,
     grip = 9;
@@ -825,6 +850,7 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
       if (phone !== v.phone) {
         phone = v.phone;
         build();
+        warmed = 0;
       }
       const w = Math.round(W * v.dpr),
         h = Math.round(H * v.dpr);
@@ -838,10 +864,21 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
       scene.fog.near = view(0, middle).pos.length() * 1.12;
       scene.fog.far = scene.fog.near + 34;
     },
-    frame({ p: goal, mouse, t, dt, age }) {
+    frame({ p: goal, held = 0, mouse, t, dt, age }) {
       if (still) goal = Math.round(goal);
-      at = still || at === null || Math.abs(goal - at) > 1.6 ? goal : at + (goal - at) * (1 - Math.exp(-dt * 8));
-      if (Math.abs(goal - at) < 0.0006) at = goal;
+      if (still || at === null || Math.abs(goal - at) > 1.6) {
+        at = goal;
+        pace = 0;
+      } else {
+        // it gathers speed and slows down, so that the steps of a mouse wheel become one movement
+        const ease = 1 - Math.exp(-dt * 20),
+          want = clamp((goal - at) * 5, -4, 4);
+        pace += (want - pace) * ease;
+        const next = at + pace * dt;
+        at = (goal - at) * (goal - next) <= 0 && Math.abs(pace) < 0.4 ? goal : next;
+        if (Math.abs(goal - at) < 0.0004 && Math.abs(pace) < 0.02) at = goal;
+      }
+      warm();
       this.at = at;
       if ((grip += dt) > 0.05) {
         spin += push;
@@ -854,17 +891,15 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
         k = p - i,
         on = still ? 0 : 1,
         hand = still ? middle : mouse;
+      if (i !== here) closer = nearing = 0; // you have come to the next one
+      here = i;
+      nearing += (held - nearing) * (1 - Math.exp(-dt * 4));
+      closer += (nearing - closer) * (1 - Math.exp(-dt * 4)); // twice, so that it sets off softly too
       zones.forEach((z, n) => {
         const d = Math.abs(n - p);
         z.visible = d < 1.7;
         if (z.visible) printed(n);
-        else if (d > 3 && z.art) {
-          z.art.dispose();
-          z.art = null;
-          z.table.material.map = blank;
-        }
       });
-      if (k === 0) printed(i + 2) || printed(i - 2); // while you stand still, the parts further on are printed
       paths.forEach((q, n) => (q.wires.visible = Math.abs(n + 0.5 - p) < 1.7));
 
       // the ball: free on the opening table, on the rails between projects
@@ -877,7 +912,7 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
         play.leave = null;
       } else if (k === 0) spot.set(...rest(i));
       else {
-        paths[i].c.getPointAt(clamp((k - 0.04) / 0.9), spot);
+        paths[i].c.getPointAt(clamp((k - 0.02) / 0.97), spot);
         if (!i) {
           play.leave ??= new THREE.Vector3(play.b.x, R, -play.b.y);
           spot.lerp(play.leave, 1 - smooth(k / 0.16));
@@ -897,13 +932,15 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
       // the camera chases the ball, then settles
       const a = view(i, hand),
         b = view(j, hand),
-        e = smooth(k),
+        e = k, // the scrolling already starts and stops softly
         mid = Math.sin(Math.PI * k) ** 2,
         land = still ? 0 : Math.max(0, 1 - age / 1.5) ** 3,
         to = a.look.lerp(b.look, e);
       cam.position.lerpVectors(a.pos, b.pos, e);
       cam.position.y *= 1 - mid * 0.34;
       cam.position.x += spot.x * mid * 0.35;
+      // while its page stands still you move in a little, so that the flow never stops dead
+      if (i && !still) cam.position.lerp(to, 0.045 * closer * (1 - smooth(k * 1.6)));
       cam.position.y += land * 14;
       cam.position.z += land * 5;
       to.x += (spot.x - to.x) * mid * 0.4;
@@ -987,7 +1024,8 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
           m.material?.dispose();
         });
       for (const g of [field, lampShape, rim, arrow, skirt, cap, band, drum]) g.dispose();
-      for (const x of [digits, blank, black, studio, wet, film]) x.dispose();
+      for (const z of zones) z.art?.dispose();
+      for (const x of [tiny, digits, blank, black, studio, wet, film]) x.dispose();
       sun.shadow.dispose();
       gl.dispose();
       gl.forceContextLoss();

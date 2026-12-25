@@ -1,6 +1,6 @@
 /**
  * Joins projects with their architecture graphs and computes layouts. Used by
- * the /data JSON API and the resume pages. Fails the build if a project has no
+ * the /data JSON API and the pages. Fails the build if a project has no
  * architecture, so the site can never ship a project without its diagram.
  */
 import { getCollection } from 'astro:content';

@@ -10,15 +10,13 @@ them from the deployed site.
 
 | URL | What it returns |
 | --- | --- |
-| `/data/index.json` | Name, title, the three lenses (with resume PDF links), the colour legend for diagram components, and every endpoint below |
+| `/data/index.json` | Name, title, the three lenses, the colour legend for diagram components, and every endpoint below |
 | `/data/projects.json` | All 8 public projects as cards: title, tagline, category, dates, headline result, lenses, featured flag, tech, repos, component count, and URLs |
 | `/data/projects/{slug}.json` | One project in full: overview, problem, contributions, stack with reasons, features, challenges (problem / fix / lesson), design decisions, results tables, limitations, keywords, **and its architecture graph with a ready layout** |
 | `/data/projects/{slug}/architecture.svg` | A ready-drawn diagram; every component is `<g data-node-id>` and every arrow `<g data-edge-id>` |
 | `/data/projects/{slug}/architecture.mmd` | The same graph as Mermaid source |
-| `/data/resume.json` | Education, experience, skills, certifications, summaries per lens (no email or phone) |
 | `/data/papers.json` | Papers marked ready to list |
 | `/data/schema/{project,architecture,contact}.json` | JSON Schemas for the above and for the contact form |
-| `/resume/vidyuth-baraneetharan-{lens}.pdf` | Resume PDF per lens |
 | `POST /api/contact` | Contact form; see below |
 
 Lenses: `ml-research`, `ai-engineering` (suggested default for applications) and `fullstack`. Read

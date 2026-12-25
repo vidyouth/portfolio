@@ -9,8 +9,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "build:resumes": "node scripts/build-resumes.mjs",
-    "build:all": "npm run build && npm run build:resumes",
+    "build:all": "npm run build",
     "preview": "wrangler dev",
     "check": "astro check && tsc -p worker/tsconfig.json --noEmit",
     "test": "vitest run",
@@ -27,7 +26,6 @@
     "@fontsource-variable/kumbh-sans": "^5.3.1",
     "@fontsource/abril-fatface": "^5.3.1",
     "@fontsource/anton": "^5.3.1",
-    "@fontsource/italiana": "^5.3.1",
     "@fontsource/krona-one": "^5.3.1",
     "astro": "^7.5.1",
     "elkjs": "^0.12.2",

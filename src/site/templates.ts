@@ -68,7 +68,7 @@ const COLOURS = [
 const floor = (theme: string, look: string, label: string, n: number) =>
   `<li><button type="button" class="floor" data-theme-is="${theme}" data-look="${look}" style="--n:${n}" aria-pressed="${!theme}"><span class="slab"></span><span class="front"><i class="pic"></i><b>${label}</b></span><span class="side"><i class="pic"></i></span></button></li>`;
 /** Always in the running head: a button that says what the site wears, and the building it opens, with a look on every floor. */
-export const pickerHtml = `<div id="picker"><button type="button" id="wearing" data-look="original" aria-expanded="false" aria-controls="looks" title="Change the look"><i></i><span class="unseen">Change the look, now </span><span data-look-name>${ORIGINAL}</span></button>
+export const pickerHtml = `<div id="picker"><button type="button" id="wearing" data-look="original" aria-expanded="false" aria-controls="looks"><i></i><b>Change <span>the look</span></b><span class="unseen">, now <span data-look-name>${ORIGINAL}</span></span></button>
 <div id="looks" role="group" aria-label="Looks" hidden><ul class="block">${floor('', 'original', ORIGINAL, 0)}${OUTFITS.map((o, i) => floor(o.id, o.id, o.name, i + 1)).join('')}<li class="shaft" role="presentation" aria-hidden="true"><i class="car"></i></li></ul>
 <span class="colours" role="group" aria-label="Colours of ${ORIGINAL}">${COLOURS.map(([id, label]) => `<button type="button" data-theme-is="${id}" aria-pressed="${!id}" title="${label}"><span class="unseen">${label}</span></button>`).join('')}</span></div></div>`;
 
@@ -81,12 +81,9 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
 <section id="open">
   <div class="cover pad">
     <h1>I build intelligent things. <span>I care about how they’re designed.</span></h1>
-    <p>${esc(person.title)}. I build AI that checks its own work, from research to full products.</p>
     <p class="tip posters">Drag anywhere. Pick a poster to read it.</p>
     <p class="tip pinball">Click or tap left and right to flip. <b class="score" aria-hidden="true"></b></p>
-    <p class="cv"><b>Resume</b>${me.resumes.map((r) => `<a href="${esc(r.href)}" ${external}>${esc(r.label)}</a>`).join('')}</p>
-    <div class="calls"><button class="call" type="button" data-open-looks><b>Change the look</b></button></div>
-    <div class="row"><button class="btn" data-go="tour">See the projects</button><button class="btn line" data-go="resume">Resume</button></div>
+    <div class="row"><button class="btn" data-go="tour">See the projects</button></div>
   </div>
   <span class="slot" id="tower"></span>
   <p id="hooks" class="tip posters">${projects.map((p, i) => `<button type="button" data-hang="${i + 1}">${esc(short(p))}</button>`).join('')}<button type="button" data-hang="me">About, experience and contact</button></p>
@@ -118,7 +115,7 @@ ${me.experience
   <div><h3>${esc(x.role)}, ${esc(x.org)}</h3><ul class="bullets">${x.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>${x.project ? `<a class="btn line" href="/projects/${x.project}/">Open the ${esc(x.org)} project</a>` : ''}</div></div>`,
   )
   .join('')}
-  ${me.education.map((d) => `<div class="entry"><p>Education<br>${esc(d.end)}</p><div><h3>${esc(d.degree)}</h3><p>${esc([d.school, d.details?.join(', ')].filter(Boolean).join('. '))}</p></div></div>`).join('')}
+  ${me.education.map((d) => `<div class="entry"><p>Education<br>${esc(d.end)}</p><div><h3>${esc(d.degree)}</h3><p>${esc(d.school)}</p></div></div>`).join('')}
   <div class="entry"><p>Certifications</p><ul>${me.certifications.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div></section>
 <section id="skills" class="sec pad"><h2 data-split>Skills</h2>
   <div class="shelf"><p id="proof" aria-live="polite">${PROOF}</p>
@@ -137,6 +134,7 @@ ${me.experience
 <section id="end">
   <div class="room"></div>
   <div class="talk pad"><h2>Get in touch</h2>
+  <div class="reach"><p class="mail"><a data-mail>${me.person.mail.map(esc).join(' at ')}</a><button type="button" data-copy-mail hidden>Copy</button></p><p><a class="btn line" ${external} href="${esc(person.links.github)}">GitHub</a><a class="btn line" ${external} href="${esc(person.links.linkedin)}">LinkedIn</a></p></div>
   <form method="post" action="/api/contact" data-sitekey="${esc(me.turnstileSiteKey)}">
     <label>Name<input name="name" required minlength="2" maxlength="100" autocomplete="name" aria-describedby="e-name"></label><p class="err" id="e-name"></p>
     <label>Email<input name="email" type="email" required maxlength="254" autocomplete="email" aria-describedby="e-email"></label><p class="err" id="e-email"></p>
@@ -144,8 +142,7 @@ ${me.experience
     <div class="trap" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
     <div id="check"></div>
     <button class="btn">Send message</button><p id="sent" role="status"></p>
-  </form>
-  <h3 id="resume">Resume</h3><div class="row">${me.resumes.map((r) => `<a class="btn line" ${external} href="${esc(r.href)}">${esc(r.label)}</a>`).join('')}</div></div></section>
+  </form></div></section>
 <footer id="foot" class="pad"><span>${esc(person.name)}, ${esc(person.location)}</span><button type="button" data-open-looks>Change the look</button><span><a href="${esc(person.links.github)}" ${external}>GitHub</a> <a href="${esc(person.links.linkedin)}" ${external}>LinkedIn</a></span></footer>`;
 }
 

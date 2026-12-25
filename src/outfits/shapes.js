@@ -31,7 +31,7 @@ export function standing(mesh) {
 }
 
 /** The outline of every letter of the name, one unit tall: the ring round it, and the holes in it. */
-export function outlines(word) {
+function outlines(word) {
   return [...word].map((ch) => {
     const path = new THREE.ShapePath(),
       { p, w } = font[ch];

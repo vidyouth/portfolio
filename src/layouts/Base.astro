@@ -23,6 +23,10 @@ const looks = Object.fromEntries([['dark', ''], ['red', ''], ...OUTFITS.map((o) 
         if (Object.hasOwn(looks, theme)) document.documentElement.dataset.theme = theme;
         if (looks[theme]) document.documentElement.dataset.struck = looks[theme];
       } catch {}
+      // the loading page shows once a visit
+      try {
+        if (!sessionStorage.getItem('seen') && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('loading');
+      } catch {}
     </script>
     <Seo title={title} description={description} noindex={noindex ?? false} />
   </head>

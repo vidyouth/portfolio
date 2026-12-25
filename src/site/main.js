@@ -10,7 +10,6 @@ import { mountThread } from './thread.js';
 import { mountTerrain } from './terrain.js';
 import { mountPlay } from '../storm/play';
 import { ORIGINAL, OUTFITS } from '../outfits/list';
-import { starry } from '../outfits/stars';
 import { globe, mountPlanet } from '../outfits/planet';
 import { wardrobe } from '../outfits/wardrobe';
 import { worlds } from '../outfits/worlds';
@@ -22,9 +21,13 @@ import { beat, hush, least, sharpness } from './pace.js';
 import { art } from './art';
 import { BRIEF, PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
+/** Tells the loading page how much of the site has arrived, from 0 to 1. */
+const arrived = (part) => dispatchEvent(new CustomEvent('ready-to', { detail: part }));
+arrived(0.35);
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const touch = matchMedia('(pointer: coarse)').matches;
 const { projects: P, profile: ME } = JSON.parse($('#site-data').textContent);
 const N = P.length;
 const canvas = $('#stage'),
@@ -84,6 +87,18 @@ if (PREVIEW) {
     $('#sent').textContent = 'The form is switched off in this preview.';
   });
 } else mountContact($('#end form'));
+
+/** The email address is put together here, because robots that collect addresses only read the page as it is sent. */
+const mail = ME.person.mail.join('@');
+for (const a of $$('[data-mail]')) Object.assign(a, { href: `mailto:${mail}`, textContent: mail });
+for (const b of $$('[data-copy-mail]')) {
+  b.hidden = !navigator.clipboard;
+  b.onclick = async () => {
+    const done = await navigator.clipboard.writeText(mail).then(() => true, () => false);
+    b.textContent = done ? 'Copied' : 'Select it to copy';
+    setTimeout(() => (b.textContent = 'Copy'), 2000);
+  };
+}
 
 /** Runs a change of the page as one movement, where the browser can. */
 const move = (change) => (calm || document.hidden || !document.startViewTransition ? (change(), null) : document.startViewTransition(change));
@@ -150,7 +165,6 @@ function changeTo(theme, from) {
   const floor = OUTFITS.indexOf(outfit()) + 1; // of the look that is on, in the picker
   changing = change(theme, {
     redraw,
-    sparks: () => ({ word: $('.mast').textContent.toUpperCase(), ...closet.sparks(), camera: gl.camera }),
     plan(picture) {
       laid?.remove();
       laid = picture && plan(gl, bodies, picture, Math.min(floor, N - 1));
@@ -189,19 +203,20 @@ document.addEventListener('click', (ev) => {
   const b = ev.target.closest('.colours [data-theme-is]');
   if (b) changeTo(b.dataset.themeIs);
 });
+const busy = () => changing && !changing.free;
 // while it plays the page stands still, and a click or Escape goes straight to the end
-for (const type of ['wheel', 'touchmove']) addEventListener(type, (ev) => changing && ev.preventDefault(), { passive: false });
+for (const type of ['wheel', 'touchmove']) addEventListener(type, (ev) => busy() && ev.preventDefault(), { passive: false });
 addEventListener(
   'keydown',
   (ev) => {
-    if (!changing || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (!busy() || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     if (ev.key === 'Escape') changing.skip();
     if (ev.key !== 'Tab') ev.preventDefault();
     ev.stopPropagation();
   },
   true,
 );
-addEventListener('pointerdown', (ev) => changing && ev.target.id === 'change' && changing.skip(), true);
+addEventListener('pointerdown', (ev) => busy() && ev.target.id === 'change' && changing.skip(), true);
 pressed();
 
 /* ---------- 3D ---------- */
@@ -239,6 +254,7 @@ function shade(u, H) {
 async function build() {
   if (!hasGpu()) throw new Error('No hardware-accelerated WebGL');
   const model = await loadModels();
+  arrived(0.6);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setClearColor(0, 0);
   // No tone mapping: a lit paper model should match the paper of the page.
@@ -253,7 +269,7 @@ async function build() {
   const sun = new THREE.DirectionalLight('#fff3e4', 1);
   sun.position.set(-4.6, 6.4, 11);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.setScalar(touch && innerWidth < 900 ? 1024 : 2048);
   sun.shadow.radius = 5; // soft edges, like a paper model near a window
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.012;
@@ -358,14 +374,19 @@ function along() {
 /** Draws the world that is on, wherever it can be seen: behind the cover and behind the projects. */
 function visitWorld(dt, now) {
   if (!places.on) return;
-  let p = null;
+  let p = null,
+    held = 0; // how far you are through the stretch where a project stands still
   if (!home.hidden && !open && M) {
     const seen = ({ top, bottom }) => top < M.H && bottom > 0,
       { wall } = root.dataset;
     if (wall) p = wall === 'me' ? null : turning ? -1 : +wall || 0;
-    else if (seen($('#open').getBoundingClientRect()) || seen($('#tour').getBoundingClientRect())) p = along();
+    else if (seen($('#open').getBoundingClientRect()) || seen($('#tour').getBoundingClientRect())) {
+      p = along();
+      const s = M.stops[Math.min(N, Math.floor(p)) - 1]?.[1];
+      if (s && !calm) held = clamp((scrollY - s.top) / (HOLD * M.H), 0, 1);
+    }
   }
-  places.draw({ p, dt, now, mouse: calm ? { x: 0, y: 0 } : hand });
+  places.draw({ p, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand });
   if (p === null) return;
   // the words of a project show while you stand in front of it
   const at = places.on.at ?? p;
@@ -713,7 +734,8 @@ function draw(dt, now) {
   // a long jump (skip button, back) lands at once instead of replaying every project
   ys = calm || Math.abs(y - ys) > h * 1.6 ? y : ys + (y - ys) * f(6);
   moor();
-  const settle = age > 1.1 ? 1 : f(5 + 30 * (age / 1.1) ** 3);
+  // a touch screen scrolls ahead of the drawing, by more or less each time. Following it softly hides the unevenness
+  const settle = age > 1.1 ? (touch && !dock.at && !calm ? f(20) : 1) : f(5 + 30 * (age / 1.1) ** 3);
   // beside the skills it only leans, so that it stays calm while you choose one
   const much = calm ? 0 : settled ? 0.12 : 1;
   look += (aim.x * 5 * much - look) * f(5);
@@ -1005,7 +1027,7 @@ function show() {
 }
 /** Starts the scroll effects and line drawings of the page that is now showing. */
 function enter(root, first) {
-  const stop = [mountMotion(root, { calm }), outfit()?.sky === 'stars' && starry()];
+  const stop = [mountMotion(root, { calm })];
   const mast = $('.mast', root),
     room = $('.room', root);
   if (mast) {
@@ -1022,7 +1044,7 @@ function enter(root, first) {
       id: P.findIndex((p) => p.slug === el.dataset.slug),
       words: $$('.name, .what, #intro, nav, small, .number p', el),
     }));
-    lines = mountLines(spreads, { calm, live: !calm && !!outfit()?.live });
+    lines = mountLines(spreads, { calm, live: !calm && !touch && !!outfit()?.live, still: calm || touch });
     stop.push(() => {
       lines?.stop();
       lines = null;
@@ -1066,8 +1088,10 @@ addEventListener('popstate', () => {
 });
 
 await Promise.race([Promise.all(['700 1em Heros', '400 1em Heros'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+arrived(0.45);
 try {
   await build();
+  arrived(0.75);
 } catch (err) {
   console.warn('3D unavailable, showing still pictures', err);
   document.body.classList.add('flat');
@@ -1086,6 +1110,18 @@ if (gl) {
   last = performance.now();
   requestAnimationFrame(frame);
 }
+if (root.classList.contains('loading')) {
+  // the look makes its entrance when the loading page opens
+  addEventListener('arrive', () => {
+    if (!gl || calm) return;
+    places.age = 0;
+    if (planet) planet.age = 0;
+  }, { once: true });
+  await Promise.race([Promise.resolve(places?.ready), new Promise((done) => setTimeout(done, 2500))]);
+  arrived(0.9);
+  // two pictures have to be drawn first: the first one makes the shaders
+  requestAnimationFrame(() => requestAnimationFrame(() => arrived(1)));
+} else arrived(1);
 if (location.hash && !home.hidden && document.getElementById(location.hash.slice(1))) go(location.hash.slice(1));
 /* An outfit is made ready while you look at its name, so that the change doesn't wait for it. */
 let eyed = 0;

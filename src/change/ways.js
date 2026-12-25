@@ -18,14 +18,12 @@ float in01(vec2 u){vec2 s=step(vec2(0.),u)*step(u,vec2(1.));return s.x*s.y;}
 /** The old page with the lights down. */
 vec3 night(vec3 c){float g=dot(c,vec3(.3,.6,.1));return mix(c,mix(vec3(g),c,.55)*vec3(.045,.055,.085)/(1.+2.6*g),dark);}
 `;
-/** `H` is how long the lights take to go down, `end` when it's over (from the start), `wake` when the new look starts to live. */
-/** How far the fire has got: the same sum is burnt() in sets.js. */
-export const BURN =
-  'float burn(vec2 u){vec2 q=(u-at)*vec2(asp,1.);return 1.9*pow(max(0.,T-.04),1.25)-length(q)-(fbm(u*vec2(asp,1.)*4.+seed)-.5)*.42-(vn(u*vec2(asp,1.)*30.)-.5)*.035;}';
+/** `H` is how long the lights take to go down, `clear` when the new page covers the screen (the picture then goes), `end` when it's over (from the start), `wake` when the new look starts to live. */
 export const WAYS = {
   /* ---- the building is dressed floor by floor, then the name, then the room ---- */
   toe: {
     H: 0.4,
+    clear: 2.4,
     end: 3.35,
     wake: 0.1,
     mask: true,
@@ -59,33 +57,10 @@ export const WAYS = {
  float live=step(.001,k.z)*exp(-k.z*.9);c+=live*(hot*exp(-abs(room)*16.)*.9+vec3(1.6)*exp(-abs(room)*120.));
  return c;}`,
   },
-  /* ---- Stardust: the page burns like paper, and sparks write the outfit in the dark behind it ---- */
-  sparkler: {
-    H: 0.35,
-    end: 3.35,
-    wake: -3.2,
-    sparks: true,
-    dark: (T) => 0.7,
-    k: (T) => [T, smooth(span(T, 1.55, 2.25)), span(T, 0.9, 1.5), 0],
-    motion: (T) => ({ spin: 0, tower: 1, letters: () => 1 }),
-    frag: `${BURN}
- vec3 scene(vec2 u){if(T<0.){float r=length((u-at)*vec2(asp,1.)),m=smoothstep(-.22,0.,T);return night(pageA(u))+(vec3(3.,1.9,.9)*exp(-r*260.)+vec3(1.4,.5,.12)*exp(-r*38.)*.5)*m;}
- float e=burn(u),near=exp(-max(0.,-e)*9.)*step(.04,T);
- vec2 g=u*vec2(textureSize(b,0))/3.;float s=h21(floor(g));vec3 c=vec3(.004,.006,.014)+vec3(.010,.018,.05)*fbm(u*vec2(asp,1.)*2.2)*.6+step(.9985,s)*.35;
- if(e<0.){// paper: it browns, blackens and lifts just before the edge gets there
-  vec2 p=u+vec2(vn(u*31.)-.5,vn(u*27.+9.)-.5)*.012*exp(e*22.);vec3 A=pageA(p);float brown=smoothstep(-.16,-.02,e),char_=smoothstep(-.055,-.006,e);
-  c=night(A)+A*vec3(1.,.45,.14)*near*.55;c=mix(c,c*vec3(.62,.36,.18),brown);c=mix(c,vec3(.006,.004,.003),char_);
-  c+=vec3(1.6,.36,.05)*step(.80,vn(u*vec2(asp,1.)*150.+clock*.6))*smoothstep(-.05,-.004,e)*1.2;}
- float line=exp(-abs(e)*420.),glow=exp(-abs(e)*46.);c+=step(.04,T)*(vec3(3.2,1.7,.7)*line+vec3(1.5,.38,.06)*glow*.75);
- // short flames stand on the edge
- float lick=vn(vec2(u.x*asp*26.,u.y*9.-clock*5.))*.65+vn(vec2(u.x*asp*61.,u.y*20.-clock*9.))*.35;if(e>0.)c+=vec3(1.9,.62,.12)*smoothstep(.42,.95,lick)*exp(-e*34.)*1.3;
- // the finished outfit takes over from the sparks that drew it
- vec3 B=pageB(u);c=mix(c,B,k.y*step(0.,e));
- return c;}`,
-  },
   /* ---- City: the page is a street plan, and the city grows out of it ---- */
   skyline: {
     H: 0.3,
+    clear: 1.82,
     end: 3.4,
     wake: 1.3,
     streets: true,
@@ -103,6 +78,7 @@ export const WAYS = {
   /* ---- Posters: three colours, three passes of the press ---- */
   press: {
     H: 0.08,
+    clear: 1.85,
     end: 2.6,
     wake: 0.0,
     knocks: [0.54, 1.0, 1.44, 1.62],
@@ -134,6 +110,7 @@ export const WAYS = {
   /* ---- Comic: the page is inked, and the noise bursts it open ---- */
   krakoom: {
     H: 0.04,
+    clear: 1.6,
     end: 2.84,
     wake: 0.92,
     bang: true,
@@ -179,6 +156,7 @@ export const WAYS = {
   /* ---- Orbit: the page curls into a planet, and we fall towards its dawn ---- */
   planet: {
     H: 0.08,
+    clear: 1.92,
     end: 3.3,
     wake: 1.0,
     mask: true,
@@ -216,6 +194,7 @@ export const WAYS = {
   /* ---- a pinball is let loose: wherever it goes, the page flips over ---- */
   ricochet: {
     H: 0.25,
+    clear: 1.75,
     end: 3.15,
     wake: 1.36,
     ball: true,

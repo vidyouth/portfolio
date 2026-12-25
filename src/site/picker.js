@@ -12,6 +12,16 @@ export function picker(root, wear) {
     at = 0,
     open = false,
     shut = 0;
+  /** The button stops calling once you have found it. */
+  function explored() {
+    document.documentElement.classList.add('explored');
+    try {
+      localStorage.setItem('explored', '1');
+    } catch {}
+  }
+  try {
+    if (localStorage.getItem('explored')) explored();
+  } catch {}
   /** Points at a look without wearing it yet. */
   function aim(i, focus) {
     at = (i + N) % N;
@@ -31,6 +41,7 @@ export function picker(root, wear) {
       panel.getBoundingClientRect(); // so that it starts from where it was
       panel.classList.add('open');
       if (focus) aim(now, true);
+      explored();
     } else {
       panel.classList.remove('open');
       shut = setTimeout(() => (panel.hidden = true), still ? 0 : 320);

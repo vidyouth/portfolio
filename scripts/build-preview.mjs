@@ -7,8 +7,8 @@ rmSync(to, { recursive: true, force: true });
 mkdirSync(to, { recursive: true });
 const built = readdirSync(`${from}/_astro`);
 const only = (ext) => built.filter((f) => f.endsWith(ext));
-// Pictures sit beside the page; resumes and data stay on the live site.
-const local = (s) => s.replace(/(["'`(, ])\/(models|art)\//g, '$1$2/').replace(/(["'`])\/(resume|data)\//g, '$1https://vidyuthb.com/$2/');
+// Pictures sit beside the page; data stays on the live site.
+const local = (s) => s.replace(/(["'`(, ])\/(models|art)\//g, '$1$2/').replace(/(["'`])\/(data)\//g, '$1https://vidyuthb.com/$2/');
 let html = readFileSync(`${from}/index.html`, 'utf8');
 const css = only('.css').map((f) => readFileSync(`${from}/_astro/${f}`, 'utf8')).join('\n');
 const src = html.match(/<script type="module" src="\/_astro\/([^"]+)"><\/script>/);
@@ -24,7 +24,7 @@ html = local(html)
   .replace(/<link rel="(?:canonical|icon|stylesheet|modulepreload)"[^>]*>/g, '')
   .replace(/<meta (?:property|name)="(?:og|twitter):[^>]*>/g, '')
   .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
-  .replace(/<title>[^<]*<\/title>/, `<title>${title}</title><meta name="claude:search" content="A preview of a portfolio website for an AI engineer. The cover has a building of project models that you can turn by dragging, and a small building of eight floors, one for each look the site can wear. Eight projects follow, each with a picture you can play with.">`)
+  .replace(/<title>[^<]*<\/title>/, `<title>${title}</title><meta name="claude:search" content="A preview of a portfolio website for an AI engineer. The cover has a building of project models that you can turn by dragging, and a small building of seven floors, one for each look the site can wear. Eight projects follow, each with a picture you can play with.">`)
   .replace(src ? src[0] : inline[0], '')
   .replace('</head>', '<link rel="stylesheet" href="site.css"></head>')
   .replace('</body>', '<script type="module" src="site.js"></script></body>');

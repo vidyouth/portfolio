@@ -11,9 +11,9 @@ in place. [FRONTEND.md](FRONTEND.md) describes the data API behind it.
 ## How it fits together
 
 ```
-GitHub push ─► CI (type-check, unit tests, build, resume PDFs, e2e) ─► Deploy (D1 migrations + wrangler deploy)
+GitHub push ─► CI (type-check, unit tests, build, e2e) ─► Deploy (D1 migrations + wrangler deploy)
 
-Visitor ─► Cloudflare CDN ─► static files from dist/  (HTML, PDFs, sitemap)
+Visitor ─► Cloudflare CDN ─► static files from dist/  (HTML, sitemap)
                          └► /api/* ─► Worker ─► Turnstile check ─► D1 (stored) ─► Resend
                                                                               ├► email to me (Reply-To = visitor)
                                                                               └► instant auto-reply to visitor
@@ -27,9 +27,8 @@ Visitor ─► Cloudflare CDN ─► static files from dist/  (HTML, PDFs, sitem
 | Architectures | `src/content/architecture/*.json` | Hand-written graph per project: components, connections, groups and walk-through flows; validated at build |
 | Data API | `src/pages/data/` | Static JSON built at deploy time: `/data/index.json` lists every endpoint |
 | Papers | `src/content/papers/*.md` | `draft: true` until you're ready to list them |
-| Resume | `src/data/resume.ts` | Single source for the site and the PDFs |
+| Profile | `src/data/profile.ts` | Experience, education, skills and links |
 | Lenses | `src/lib/lens.ts` | `ml-research`, `ai-engineering`, `fullstack`; `?lens=` in the URL |
-| Resume PDFs | `src/pages/resume/print/[lens].astro` → `scripts/build-resumes.mjs` | Built on every deploy to `/resume/vidyuth-baraneetharan-<lens>.pdf` |
 | Contact API | `worker/` | Origin check, honeypot, Turnstile, 3/hour per sender, salted IP hash (raw IPs never stored), Resend with idempotency keys |
 | Database | `migrations/` (Cloudflare D1) | Every enquiry is kept, with whether each email was sent |
 | SEO | `src/components/Seo.astro`, sitemap, `robots.txt` | Canonical URL, Open Graph, JSON-LD `Person` |
@@ -40,11 +39,11 @@ Visitor ─► Cloudflare CDN ─► static files from dist/  (HTML, PDFs, sitem
 
 ```sh
 npm ci
-npx playwright install chromium        # once, for resume PDFs and e2e tests
+npx playwright install chromium        # once, for e2e tests
 cp .dev.vars.example .dev.vars          # local secrets (Turnstile test key)
 npm run dev                             # Astro dev server (site only)
 
-npm run build:all                       # site + resume PDFs into dist/
+npm run build:all                       # the site into dist/
 npm run db:migrate:local
 npm run preview                         # site + Worker + local D1 on :8787
 
@@ -55,8 +54,9 @@ npm run check && npm test && npm run test:e2e
 
 | File | What it does |
 | --- | --- |
-| `src/lib/site.ts` | The data the pages show, taken from the projects, architectures and resume |
+| `src/lib/site.ts` | The data the pages show, taken from the projects, architectures and profile |
 | `src/data/skill-projects.ts` | Which projects each skill lights up on the homepage |
+| `src/site/loading.ts`, `src/styles/loading.css` | The loading page: the building goes up as the site arrives. Once a visit, never with reduced motion |
 | `src/site/templates.ts` | HTML of the homepage and project pages, used at build time and in the browser |
 | `src/site/main.js` | The 3D scene (Three.js) and moving between pages without a reload |
 | `src/site/art.ts` | Each project's art direction: page colour, layout, headline figure, how its name is set, and poster |

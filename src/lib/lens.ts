@@ -20,8 +20,6 @@ export function lensFromSearch(search: string | URLSearchParams): Lens {
   return isLens(value) ? value : DEFAULT_LENS;
 }
 
-export const resumePdfPath = (lens: Lens) => `/resume/vidyuth-baraneetharan-${lens}.pdf`;
-
 /** Sorts items for a lens: items tagged with the lens first, then by their own order. */
 export function orderForLens<T extends { lenses: readonly Lens[]; order?: number | undefined }>(
   items: readonly T[],

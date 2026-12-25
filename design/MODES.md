@@ -1,13 +1,12 @@
 # Original and its outfits
 
-The site opens as **Original**. The small building in the running head is on every page. It opens a building with a look on every
+The site opens as **Original**. The "Change the look" button in the running head is on every page. It opens a building with a look on every
 floor (`src/site/picker.js`, `src/styles/picker.css`). Picking one goes to the top of the homepage and plays a **transition**.
 
 | Look | What it is | How it arrives |
 | --- | --- | --- |
 | Original | The redesign (19.0): paper, ink and terracotta. Three colours, under the building of looks. | The page lands as a floor plan and the building is put up on it. |
 | Tesla | Black steel, live arcs, wide lettering. The building stands behind the name. | A ring of light runs down the building and dresses it floor by floor, then the letters. |
-| Stardust | Everything is points of light on a night sky, with a fine high-contrast typeface. | The page burns away and sparklers draw the name. |
 | City | A wet street at night. Every project has its own giant screen, and scrolling drives you from one to the next. | The page becomes a skyline that you fly through. |
 | Posters | An endless flat wall of posters that moves in every direction. | The page is printed in layers of ink. |
 | Comic | Every project is a page of an action comic, and its panels slam into place as you arrive. | A burst of lettering. |
@@ -25,10 +24,23 @@ floor (`src/site/picker.js`, `src/styles/picker.css`). Picking one goes to the t
   from the floor that was picked. `sets.js` builds the 3D parts, `plan.js` the floor plan.
 - A click or Escape skips it. With reduced motion, or without a graphics card, the look changes at once.
 - If one fails, the new look simply shows.
+- `clear` in `stage.js` is the moment a way has become the page. From then on the page itself shows and can be scrolled.
+- The picture is as wide as the page without its scrollbar (`across()` in `picture.js`). With the full width of the window everything
+  jumps at the end.
+
+## The loading page
+
+`src/site/loading.ts` puts it in the page, `main.js` reports how much has arrived (`arrived`), and it takes the colour of the look from
+`--look` in `picker.css`. It shows once a visit, leaves at a click or a key, and gives up after seven seconds.
+
+## Phones
+
+The lines behind the pages are drawn once and stand still, shadows are coarser and the 3D is a little less sharp, because an even
+movement needs the time. Measure a scroll before you add anything that draws with every step.
 
 ## How to add an outfit
 
-1. `src/outfits/list.ts`: its id and name, in the order of the floors. Add its picture to `src/looks/`, its colour to `picker.css`, and its way in to `WAY` and `HOT` in `src/change/stage.js`.
+1. `src/outfits/list.ts`: its id and name, in the order of the floors. Add its picture to `src/looks/`, its colours (`--c` for its floor, `--look` for the button and the loading page) to `picker.css`, and its way in to `WAY` and `HOT` in `src/change/stage.js`.
 2. `src/outfits/<id>.js`: a function that returns
    - `scene`, `fov`, `bloom`, and `spin` (how fast the building turns by itself);
    - `dress(shape, 'model' | 'letter')`: the material for one model or one letter, as a three.js object;
@@ -83,4 +95,4 @@ PUBLIC_PREVIEW=1 npx astro build --outDir /tmp/site
 node scripts/build-preview.mjs /tmp/site /tmp/preview "Portfolio preview"
 ```
 
-A preview is one page without a server: the address stays put, the contact form is off, and resumes open from the live site.
+A preview is one page without a server: the address stays put and the contact form is off.

@@ -12,7 +12,9 @@ const WIDTHS = [
   [118, 'semi-expanded'],
   [999, 'expanded'],
 ];
-const seen = (r) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+/** The page without its scrollbar: a picture that is wider would be squeezed under the change, and jump at its end. */
+const across = () => document.documentElement.clientWidth;
+const seen = (r) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < across();
 const clear = (colour) => /^rgba\(.*, 0\)$|^transparent$/.test(colour);
 const load = (src) =>
   new Promise((done) => {
@@ -249,14 +251,14 @@ function read(made) {
           const [top, left, w, h] = [b.top, b.left, b.width, b.height].map(parseFloat);
           if (w && h) box(el, b, new DOMRect(r.left + el.clientLeft + left, r.top + el.clientTop + top, w, h), z, opaque * parseFloat(b.opacity));
         }
-        // the card under the words of the cover stands in the corner of it
-        if (here && b.content !== 'none' && b.position !== 'absolute' && el.matches('.cover')) {
-          const [w, h] = [b.width, b.height].map(parseFloat);
-          if (w && h) box(el, b, new DOMRect(r.right - parseFloat(s.paddingRight) - w, r.bottom - parseFloat(s.paddingBottom) - h, w, h), z, opaque);
-        }
         for (const n of el.childNodes) {
           if (n.nodeType === 3 ? n.data.trim() : 0) words(n, s, z, opaque);
           else if (n.nodeType === 1) walk(n, z, opaque);
+        }
+        // the floor that is pulled out of the little building in the button
+        if (here && el.matches('#wearing i')) {
+          const a = getComputedStyle(el, '::after');
+          box(el, a, new DOMRect(...[a.left, a.top, a.width, a.height].map((v, i) => parseFloat(v) + [r.left, r.top, 0, 0][i])), z, opaque);
         }
       }
     }
@@ -264,11 +266,11 @@ function read(made) {
     undo?.();
   }
   // behind everything: the colour of the page and its sky
-  const all = new DOMRect(0, 0, innerWidth, innerHeight),
+  const all = new DOMRect(0, 0, across(), innerHeight),
     air = getComputedStyle(document.body, '::before');
   for (const el of [document.documentElement, document.body]) {
     const colour = getComputedStyle(el).backgroundColor;
-    if (!clear(colour)) add(-3, (pen) => ((pen.fillStyle = colour), pen.fillRect(0, 0, innerWidth, innerHeight)));
+    if (!clear(colour)) add(-3, (pen) => ((pen.fillStyle = colour), pen.fillRect(0, 0, across(), innerHeight)));
   }
   if (air.content !== 'none' && air.position === 'fixed') box(null, air, all, -2, 1, 'air');
   for (const el of document.body.children) walk(el, 0, 1);
@@ -279,7 +281,7 @@ function read(made) {
 }
 const sheet = (d) => {
   const c = document.createElement('canvas');
-  c.width = Math.round(innerWidth * d);
+  c.width = Math.round(across() * d);
   c.height = Math.round(innerHeight * d);
   const pen = c.getContext('2d');
   pen.scale(d, d);
@@ -312,7 +314,7 @@ export async function picture(d, redraw) {
       if (!el.hidden && el.width && seen(r)) pen.drawImage(el, r.left, r.top, r.width, r.height);
     }
   };
-  const still = (layer) => layer && pen.drawImage(layer, 0, 0, innerWidth, innerHeight);
+  const still = (layer) => layer && pen.drawImage(layer, 0, 0, across(), innerHeight);
   const live = () => {
     still(layers[0]);
     moving('.sky, .world');

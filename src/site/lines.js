@@ -131,8 +131,10 @@ const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex6(hex).slice(i, i + 2), 16
 /**
  * Draws the lines behind the given spreads: { el, id, words }, where id picks the drawing
  * and words are the elements to avoid. Returns { draw, stop }, or null when the browser can't.
+ * With `still` every drawing is finished from the start, for a phone: to draw it again with every step of the scrolling
+ * takes the time that the 3D needs to move evenly.
  */
-export function mountLines(list, { calm, live = false }) {
+export function mountLines(list, { calm, live = false, still = calm }) {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl2', {
     alpha: true,
@@ -205,17 +207,17 @@ export function mountLines(list, { calm, live = false }) {
     hand.moved = performance.now();
     hand.ring = Math.min(1, hand.ring + speed * 0.004);
   };
-  if (!calm) addEventListener('pointermove', move, { passive: true });
+  if (!still) addEventListener('pointermove', move, { passive: true });
   let H = innerHeight;
   /** The drawing follows the scroll a moment later, so a fast scroll doesn't rush it. */
   const follow = (s, r, dt) => {
     const want = progress(r, s.settle);
-    s.q = calm || s.q === undefined || Math.abs(want - s.q) < 0.002 ? want : s.q + (want - s.q) * (1 - Math.exp(-dt * 6));
+    s.q = still || s.q === undefined || Math.abs(want - s.q) < 0.002 ? want : s.q + (want - s.q) * (1 - Math.exp(-dt * 6));
     return s.q;
   };
   // a spread that settles is finished when it reaches the top of the screen, and then stands still
   const progress = (r, settle) => {
-    if (calm) return 1;
+    if (still) return 1;
     const t = Math.min(1, Math.max(0, settle ? 1 - r.top / H : (H * 0.55 - r.top) / (H * 0.95)));
     return t * t * (3 - 2 * t);
   };
@@ -230,7 +232,7 @@ export function mountLines(list, { calm, live = false }) {
     if (hand.ring < 0.004) hand.ring = 0;
     for (const s of spreads) {
       const r = s.el.getBoundingClientRect();
-      if (r.bottom <= 0 || r.top >= H) {
+      if (r.bottom <= 0 || r.top >= (still ? 1.6 : 1) * H) {
         if (s.key && (r.bottom < -H || r.top > H * 2)) s.sheet.width = s.sheet.height = s.key = 0; // far away: give the memory back
         continue;
       }
@@ -247,6 +249,12 @@ export function mountLines(list, { calm, live = false }) {
         touched = hand.press + hand.ring > 0 && y > -160 && y < tall + 160,
         key = `${w}|${h}|${q}|${text}|${touched && [x, y, hand.press, hand.ring, now]}|${live && Math.floor(now * 11)}`;
       if (key === s.key) continue; // nothing moved
+      if (still && s.key && s.sheet.width === w && s.sheet.height === h) {
+        // the words move a little against the drawing: it goes around them again when they have come to rest
+        if (s.next !== key) s.rest = performance.now();
+        s.next = key;
+        if (performance.now() - s.rest < 200) continue;
+      }
       s.key = key;
       if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
       if (s.sheet.width !== w || s.sheet.height !== h) Object.assign(s.sheet, { width: w, height: h });

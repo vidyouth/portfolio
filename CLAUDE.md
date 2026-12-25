@@ -14,7 +14,8 @@ Redesign the existing portfolio as **THE DESIGNED MIND**: editorial/fashion-maga
 
 ## Always preserve
 
-- Existing routes, project records, project facts, project architecture data/interaction, lens selection, résumé PDFs, SEO, 404, data endpoints, 3D project experience and contact behaviour.
+- Existing routes, project records, project facts, project architecture data/interaction, lens selection, SEO, 404, data endpoints, 3D project experience and contact behaviour.
+- The owner had the résumé, its PDFs and the CGPA removed (25 December 2026). Don't bring them back.
 - Do not edit Worker/backend/database/security/secret/deployment code. Keep all project facts as supplied; never fabricate outcomes, metrics or experience.
 - Inspect git status before edits; preserve unrelated work.
 

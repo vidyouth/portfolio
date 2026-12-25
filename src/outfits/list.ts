@@ -8,7 +8,7 @@ export interface Outfit {
   name: string;
   live: boolean;
   /** What stands behind every page. */
-  sky?: 'stars' | 'planet';
+  sky?: 'planet';
   /** A scene of its own takes the place of the cover and the project pages: src/outfits/worlds.js. */
   world?: boolean;
 }
@@ -16,7 +16,6 @@ export interface Outfit {
 export const ORIGINAL = 'Original';
 export const OUTFITS: Outfit[] = [
   { id: 'tesla', name: 'Tesla', live: true },
-  { id: 'stardust', name: 'Stardust', live: false, sky: 'stars' },
   { id: 'city', name: 'City', live: false, world: true },
   { id: 'posters', name: 'Posters', live: false, world: true },
   { id: 'comic', name: 'Comic', live: false, world: true },

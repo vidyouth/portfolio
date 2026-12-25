@@ -202,27 +202,6 @@
 }
 
 /* ---------- the cover ---------- */
-.call {
-  align-items: center;
-  display: inline-flex;
-  position: relative;
-  z-index: 4;
-  min-height: 50px;
-  margin: 0.4vh 0 14px;
-  padding: 0 22px 0 20px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 17px;
-  transition: padding 0.3s var(--ease);
-}
-.call:hover {
-  padding-right: 42px;
-}
-.calls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 10px;
-}
 .night,
 [data-struck='live'] .play .day {
   display: none;
@@ -250,35 +229,6 @@
   & [data-scene='hackforge'] { --low: min(var(--h) * 0.32, 36vw); }
 }
 
-/* one line of buttons where the other two show */
-@media (max-width: 1099px) {
-  .cover {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    row-gap: 0;
-  }
-  .cover :is(h1, p) {
-    flex: 1 0 100%;
-  }
-  .calls {
-    order: 3;
-    align-self: end;
-  }
-  .call {
-    min-height: 44px;
-    margin: 0;
-    padding-inline: 14px;
-    font-size: inherit;
-  }
-  .cover .row {
-    flex-wrap: nowrap;
-    gap: 8px;
-  }
-  .cover .row .btn {
-    padding-inline: 14px;
-  }
-}
 @media (min-width: 861px) and (max-height: 820px) {
   .card {
     gap: 9px;

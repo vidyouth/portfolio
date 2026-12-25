@@ -3,13 +3,14 @@
 import * as THREE from 'three';
 import { hush, sharpness } from '../site/pace.js';
 import { picture } from './picture';
-import { shout, sparkler, streets } from './sets';
+import { shout, streets } from './sets';
 import { HEAD, PLAN, WAYS, clamp, smooth } from './ways';
 
+const FADE = 0.2; // seconds in which the picture gives way to the page
 /** The light each look brings. */
-const HOT = { '': '#ffe2b0', dark: '#ffe2b0', red: '#ffb59a', tesla: '#4a66ff', stardust: '#7ea6ff', city: '#ff4a8c', posters: '#fff0d8', comic: '#ffe100', orbit: '#8cc0ff', pinball: '#ffb04a' };
+const HOT = { '': '#ffe2b0', dark: '#ffe2b0', red: '#ffb59a', tesla: '#4a66ff', city: '#ff4a8c', posters: '#fff0d8', comic: '#ffe100', orbit: '#8cc0ff', pinball: '#ffb04a' };
 /** How each look arrives. Original comes back as a floor plan. */
-const WAY = { tesla: 'toe', stardust: 'sparkler', city: 'skyline', posters: 'press', comic: 'krakoom', orbit: 'planet', pinball: 'ricochet' };
+const WAY = { tesla: 'toe', city: 'skyline', posters: 'press', comic: 'krakoom', orbit: 'planet', pinball: 'ricochet' };
 const lerp = THREE.MathUtils.lerp;
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -74,7 +75,6 @@ void main(){vec2 u=vUv+shake;vec3 c=scene(u);c+=(h21(gl_FragCoord.xy+fract(clock
   screen.frustumCulled = false;
   const it = { canvas, gl, M, A, B, outline, word, seam, P, screen, scene: new THREE.Scene().add(screen), flat: new THREE.Camera(), legs: 0, bad };
   it.look = (way) => (looks[way] ??= full((WAYS[way] ?? PLAN).frag));
-  it.sparks = (about) => (it.fire ??= sparkler(P, about));
   it.town = () => (it.streets ??= streets(P));
   return it;
 }
@@ -146,7 +146,7 @@ function ballAt({ P, legs }, T) {
  * Changes the page to `theme`, starting from the place `from` where it was chosen. `site` is what main.js lends: redraw() draws its moving canvases now; swap() changes the page
  * underneath; pose() says where the building stands on the new cover; set(age, motion) sets the clock of the new outfit
  * and moves its building and letters; outline() draws them flat in the 3D canvas and returns that canvas.
- * sparks() lends the name and the floors for the sparks to draw, plan() lets the old page lie down in the 3D scene.
+ * plan() lets the old page lie down in the 3D scene.
  * Returns { before(dt), after(), skip(), done }: call the first two before and after the site draws each frame.
  */
 export function change(theme, site, from) {
@@ -154,12 +154,12 @@ export function change(theme, site, from) {
     how = WAYS[way] ?? PLAN;
   let it = null,
     now = null, // the new page
-    lent = null, // what the sparks draw
     t = -1, // not yet running
     T = -9,
     W = 1,
     H = 1,
     clock = 0,
+    left = null, // the moment the picture has become the page, so that the page can show itself
     over = false,
     finish;
   const done = new Promise((r) => (finish = r));
@@ -200,12 +200,6 @@ export function change(theme, site, from) {
       gl.setRenderTarget(null);
     }
     gl.render(it.scene, it.flat);
-    if (lent && T > 0 && T < 2.8) {
-      it.fire.move(lent.things, T);
-      gl.autoClear = false;
-      gl.render(it.fire.scene, lent.camera);
-      gl.autoClear = true;
-    }
     if (it.bad.shader) throw new Error('A shader failed');
   }
   async function begin() {
@@ -215,7 +209,7 @@ export function change(theme, site, from) {
     const d = size(),
       old = await picture(d, site.redraw),
       { P } = it;
-    it.canvas.style.transition = '';
+    it.canvas.style.transition = it.canvas.style.pointerEvents = '';
     show(it.A, old.canvas);
     show(it.B, old.canvas);
     P.hot.value.set(HOT[theme] ?? HOT['']);
@@ -233,6 +227,10 @@ export function change(theme, site, from) {
     // the old page is a picture now, so the real one can change and go home behind it
     await site.swap();
     await nextFrame();
+    if (W !== document.documentElement.clientWidth) {
+      size(); // the new page can be without a scrollbar
+      draw();
+    }
     site.set(Math.max(0, -how.wake), how.motion(0));
     await nextFrame();
     if (how === PLAN) {
@@ -260,10 +258,6 @@ export function change(theme, site, from) {
     }
     P.box.value.set(x, y + up, y - up, half);
     if (how.ball) rack(it, at.value.x, at.value.y, W / H);
-    if (how.sparks) {
-      lent = site.sparks();
-      it.sparks(lent).lay(lent.things, lent.camera, at.value, W / H, it.canvas.height);
-    }
     if (how.streets) it.town().lay(W / H);
     if (how.bang) {
       shout(it.word.image, W / H);
@@ -309,9 +303,14 @@ export function change(theme, site, from) {
       T = t - how.H;
       if (t >= how.end) return end();
       site.set(Math.max(0, T - how.wake), how.motion(T), T);
+      if (left === null && T >= how.clear) {
+        left = T;
+        it.canvas.style.opacity = 0;
+        it.canvas.style.pointerEvents = 'none';
+      }
     },
     after() {
-      if (!it?.running || over || how === PLAN) return;
+      if (!it?.running || over || how === PLAN || (left !== null && T > left + FADE)) return;
       if (T >= 0) {
         now.live();
         show(it.B, now.canvas);
@@ -325,5 +324,9 @@ export function change(theme, site, from) {
       }
     },
     skip: () => now && end(),
+    /** True once you can use the page again; what is still moving is the page itself. */
+    get free() {
+      return left !== null;
+    },
   };
 }
