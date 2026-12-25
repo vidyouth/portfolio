@@ -56,14 +56,19 @@ test('project pages keep their size while you scroll, and each one stands still 
   }
 });
 
-test('the colours you choose stay after a reload', async ({ page, isMobile }) => {
+/** Picks a look in the building that opens from the running head. */
+async function pick(page: Page, name: string) {
+  await page.locator('#wearing').click();
+  await page.locator('#looks').getByRole('button', { name, exact: true }).click();
+}
+
+test('the colours you choose stay after a reload', async ({ page }) => {
   await page.goto('/');
-  const place = page.locator(isMobile ? '#foot' : '#bar');
-  await place.getByRole('button', { name: 'Red' }).click();
+  await pick(page, 'Red');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'red');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'red');
-  await place.getByRole('button', { name: 'Paper' }).click();
+  await pick(page, 'Paper');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme');
 });
 
@@ -306,6 +311,7 @@ test('the cover leads to the resumes', async ({ page, isMobile }) => {
 });
 
 test('the building on the cover turns when you drag it', async ({ browser }) => {
+  test.setTimeout(90_000); // drawn by the processor here
   // reduced motion keeps the rest of the picture still
   const context = await browser.newContext({ viewport: { width: 1100, height: 600 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
@@ -359,36 +365,44 @@ test('the building beside the skills is part of the page, so it scrolls with it'
   await expect(page.locator('body.project > #stage')).toHaveCount(1);
 });
 
-test('the calm mode has no lightning until you ask for it', async ({ page }) => {
+test('Original has no lightning', async ({ page }) => {
   await page.goto('/');
-  const bolts = () => page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>('#sky')!; return c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0); });
-  await page.waitForTimeout(3000);
-  expect(await bolts()).toBe(false);
-  await page.locator('[data-strike]').click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'tesla');
+  await expect(page.locator('html')).not.toHaveAttribute('data-struck', /./);
+  await expect(page.locator('#sky')).toHaveCount(0);
 });
 
-test('every strike brings the next outfit, and the last one a clear sky', async ({ page }) => {
+test('every look can be picked, and it stays on', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const html = page.locator('html');
-  const call = page.locator('.call:visible').first();
-  for (const { id } of OUTFITS) {
-    await call.click();
+  for (const { id, name } of OUTFITS) {
+    await pick(page, name);
     await expect(html).toHaveAttribute('data-theme', id);
+    await expect(page.locator('#wearing')).toContainText(name);
   }
-  await page.reload(); // it stays on
+  await page.reload();
   await expect(html).toHaveAttribute('data-theme', OUTFITS.at(-1)!.id);
-  await expect(call).toHaveText('Clear the sky');
-  await call.click();
+  await pick(page, 'Original');
   await expect(html).not.toHaveAttribute('data-theme', /./);
-  // clearing the sky halfway doesn't start again from the first one
-  await call.click();
-  await expect(html).toHaveAttribute('data-theme', 'tesla');
-  await page.locator('[data-clear]').click();
-  await expect(html).not.toHaveAttribute('data-theme', /./);
-  await call.click();
-  await expect(html).toHaveAttribute('data-theme', 'stardust');
+});
+
+test('the building of looks works from the keyboard', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/projects/quill/');
+  await ready(page);
+  const wearing = page.locator('#wearing');
+  await wearing.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Original', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(wearing).toBeFocused();
+  await expect(wearing).toHaveAttribute('aria-expanded', 'false');
+  await expect(page).toHaveURL(/quill/); // Escape closed the building, not the project
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'stardust');
 });
 
 /** Pretends that there is a graphics card, so that the 3D runs, and starts in an outfit. */
@@ -423,10 +437,11 @@ test('City and Posters take the place of the cover, and their projects are still
   await page.evaluate(() => document.querySelector('#skills')!.scrollIntoView());
   await expect(page.locator('canvas.world:visible')).toHaveCount(0, { timeout: 20_000 });
 
-  await page.locator('[data-next]').first().click();
-  await expect(html).toHaveAttribute('data-world', 'posters', { timeout: 20_000 });
-  await page.evaluate(() => scrollTo(0, 0));
-  await page.locator('#tour .step h2 a').nth(6).evaluate((a: HTMLElement) => a.click());
+  await pick(page, 'Posters');
+  await expect(html).toHaveAttribute('data-world', 'posters', { timeout: 30_000 });
+  await expect(page.locator('#change')).toHaveCount(0, { timeout: 60_000 });
+  await page.locator('#hooks [data-hang="7"]').press('Enter');
+  await page.locator('.step.on .btn').click();
   await expect(page).toHaveURL(/projects\/quill/);
   await expect(page.locator('canvas.world:visible')).toHaveCount(0, { timeout: 20_000 });
   expect(found).toEqual([]);
@@ -458,7 +473,7 @@ test('Comic and Pinball: the project is in front of you, and the flippers move',
   await page.evaluate(() => localStorage.setItem('theme', 'pinball'));
   await page.goto('/');
   await expect(html).toHaveAttribute('data-world', 'pinball', { timeout: 20_000 });
-  // a click on the table flips and doesn't strike; the score counts from your first flip
+  // a click on the table flips; the score counts from your first flip
   await expect
     .poll(
       async () => {
@@ -469,5 +484,60 @@ test('Comic and Pinball: the project is in front of you, and the flippers move',
     )
     .toMatch(/^Score /);
   await expect(html).toHaveAttribute('data-theme', 'pinball');
+  expect(found).toEqual([]);
+});
+
+test('a look picked on a project page plays its transition and ends at the top of the homepage', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'drawn by the processor here, so once is enough');
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await wearing(page, '');
+  const found = problems(page);
+  await page.goto('/projects/quill/');
+  await ready(page);
+  await page.evaluate(() => scrollTo(0, innerHeight));
+  await pick(page, 'Comic');
+  await expect(page.locator('#change')).toHaveCount(1, { timeout: 30_000 });
+  await page.keyboard.press('Escape'); // skips it
+  await expect(page.locator('#change')).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'comic');
+  await expect(page).toHaveURL('/');
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(found).toEqual([]);
+});
+
+test('a project opened before the pictures are ready is not an empty page', async ({ page }) => {
+  await wearing(page, '');
+  await page.route('**/models/*.bin', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  await page.waitForFunction(() => document.querySelector('#wearing[data-look]') && document.readyState !== 'loading');
+  await page.evaluate(() => document.querySelector<HTMLAnchorElement>("#grid a[href='/projects/quill/']")!.click());
+  await expect(page.locator('#hero h1')).toBeVisible();
+});
+
+test('the wall of posters: every project, and one poster for the rest', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'drawn by the processor here, so once is enough');
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await wearing(page, 'posters');
+  const found = problems(page);
+  await page.goto('/');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-wall', 'wall', { timeout: 20_000 });
+  await page.locator('#hooks [data-hang="2"]').press('Enter');
+  await expect(html).toHaveAttribute('data-wall', '2');
+  await expect(page.locator('.step.on')).toHaveAttribute('data-slug', SLUGS[1]!);
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(html).toHaveAttribute('data-wall', '3');
+  await page.keyboard.press('Escape');
+  await expect(html).toHaveAttribute('data-wall', 'wall');
+  await page.locator('#bar [data-go="end"]').click();
+  await expect(html).toHaveAttribute('data-wall', 'me');
+  await expect(page.locator('#end form')).toBeInViewport();
+  await page.getByRole('button', { name: 'Back to the wall' }).click();
+  await expect(html).toHaveAttribute('data-wall', 'wall');
   expect(found).toEqual([]);
 });

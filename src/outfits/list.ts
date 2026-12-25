@@ -13,7 +13,7 @@ export interface Outfit {
   world?: boolean;
 }
 /** What the site is called without one. */
-export const CLEAR_SKY = 'Clear Sky';
+export const ORIGINAL = 'Original';
 export const OUTFITS: Outfit[] = [
   { id: 'tesla', name: 'Tesla', live: true },
   { id: 'stardust', name: 'Stardust', live: false, sky: 'stars' },

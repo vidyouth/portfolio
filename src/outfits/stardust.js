@@ -1,4 +1,4 @@
-// Stardust: the strike blows the building into light, and the light remembers its shape.
+// Stardust: its arrival blows the building into light, and the light remembers its shape.
 import * as THREE from 'three';
 import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js';
 import { GLOW, edges, free, mat } from './kit';

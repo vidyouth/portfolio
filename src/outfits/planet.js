@@ -16,7 +16,6 @@ export function sunAt(age, wide) {
 }
 const shader = `${NOISE}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
-float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+7.1;a*=.5;}return s;}
 varying vec2 vUv;uniform float asp,time,low,dim;uniform vec2 sun;uniform vec3 globe;
 void main(){vec3 c;float R=globe.z;vec2 p=(vUv-.5)*vec2(asp,1.)-globe.xy+vec2(0.,low);float r=length(p),h=r-R;vec2 S=sun-globe.xy;float near=length(p-S);
  vec2 g=(vUv-.5)*vec2(asp,1.)*340.;float s=h21(floor(g));vec2 q0=fract(g)-.5;c=vec3(.6,.72,1.)*step(.9975,s)*(.25+fract(s*577.)*.8)*smoothstep(.62,.30,length(q0))*smoothstep(0.,.05,h);
@@ -38,7 +37,7 @@ void main(){vec3 c;float R=globe.z;vec2 p=(vUv-.5)*vec2(asp,1.)-globe.xy+vec2(0.
  #include <colorspace_fragment>
  gl_FragColor.rgb+=(h21(vUv*913.)-.5)*.008;}`;
 
-/** `struck` when it comes with a strike, so that the sun rises. Returns { draw(now, depth), stop } or null. `depth` is 0 where the planet is the picture, and 1 behind text; `away` is 1 when you have left the cover. */
+/** `struck` when it has just been chosen, so that the sun rises. Returns { draw(now, depth), stop } or null. `depth` is 0 where the planet is the picture, and 1 behind text; `away` is 1 when you have left the cover. */
 export function mountPlanet({ calm, struck }) {
   let gl;
   try {

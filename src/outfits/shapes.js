@@ -30,8 +30,8 @@ export function standing(mesh) {
   return g;
 }
 
-/** The letters of the name, one unit tall. `font` holds the outlines of a bold Helvetica. */
-export function letterShapes(word, { depth = 0.26, bevel = 0.035, segments = 3 } = {}) {
+/** The outline of every letter of the name, one unit tall: the ring round it, and the holes in it. */
+export function outlines(word) {
   return [...word].map((ch) => {
     const path = new THREE.ShapePath(),
       { p, w } = font[ch];
@@ -41,8 +41,15 @@ export function letterShapes(word, { depth = 0.26, bevel = 0.035, segments = 3 }
       else if (op === 'curveTo') path.bezierCurveTo(...a);
     }
     // the ring inside the D is a hole
-    const [outer, ...holes] = path.subPaths.map((s) => s.getPoints(14)).sort((a, b) => Math.abs(THREE.ShapeUtils.area(b)) - Math.abs(THREE.ShapeUtils.area(a))),
-      shape = new THREE.Shape(outer);
+    const [outer, ...holes] = path.subPaths.map((s) => s.getPoints(14)).sort((a, b) => Math.abs(THREE.ShapeUtils.area(b)) - Math.abs(THREE.ShapeUtils.area(a)));
+    return { outer, holes, w };
+  });
+}
+
+/** The letters of the name, one unit tall. `font` holds the outlines of a bold Helvetica. */
+export function letterShapes(word, { depth = 0.26, bevel = 0.035, segments = 3 } = {}) {
+  return outlines(word).map(({ outer, holes, w }) => {
+    const shape = new THREE.Shape(outer);
     shape.holes = holes.map((s) => new THREE.Path(s));
     let g = new THREE.ExtrudeGeometry(shape, {
       depth,

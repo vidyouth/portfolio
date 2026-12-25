@@ -1,4 +1,4 @@
-// Posters: an endless wall of posters that you can drag. The project you scroll to comes off the wall.
+// Posters: an endless wall of posters that moves in every direction. The one you pick comes off the wall.
 import * as THREE from 'three';
 import { clamp, mix } from './kit';
 import { press } from './print';
@@ -9,28 +9,33 @@ const GX = 3.14, // from one poster to the next
   GY = 4.14;
 const plain = (c) => new THREE.Color().setStyle(c, THREE.LinearSRGBColorSpace);
 
-/** `area` is the part of the page you can drag, `choose(n)` is called with the poster you pick: 1 is the first project. */
-export default function posters({ projects, meshes, calm: still, area, choose }) {
+/**
+ * `area` is the part of the page you can drag. `choose(n)` is called with the poster you pick: 1 is the first
+ * project, 0 is everything about you, and null puts a poster back. `enter(n)` is called when you pick it once more.
+ */
+export default function posters({ projects, meshes, calm: still, area, choose, enter }) {
   const gl = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   gl.outputColorSpace = THREE.LinearSRGBColorSpace;
   const scene = new THREE.Scene(),
     cam = new THREE.PerspectiveCamera(40, 1, 0.1, 60),
     draws = sheets(projects),
     N = projects.length,
-    COUNT = draws.length;
+    COUNT = draws.length,
+    FINE = Math.min(innerWidth, innerHeight) < 600 ? 1.3 : 1.7; // how many dots a poster has for each of its own
   scene.background = plain('#0b0a0a');
   const maps = draws.map(() => {
     const el = document.createElement('canvas');
-    [el.width, el.height] = SIZE;
-    return Object.assign(new THREE.CanvasTexture(el), { anisotropy: 8 });
+    [el.width, el.height] = SIZE.map((v) => v * FINE);
+    return Object.assign(new THREE.CanvasTexture(el), { anisotropy: gl.capabilities.getMaxAnisotropy() });
   });
   function paint() {
     const machine = press(),
       shapes = {},
-      print = (slug, ...rest) => machine.print((shapes[slug] ??= standing(meshes[projects.findIndex((p) => p.slug === slug)])), ...rest);
+      print = (slug, size, options) => machine.print((shapes[slug] ??= standing(meshes[projects.findIndex((p) => p.slug === slug)])), Math.round(size * FINE), options);
     draws.forEach((draw, i) => {
       const c = maps[i].image.getContext('2d');
       c.reset?.();
+      c.setTransform(FINE, 0, 0, FINE, 0, 0);
       draw(c, projects[i - 1], print);
       maps[i].needsUpdate = true;
     });
@@ -39,6 +44,7 @@ export default function posters({ projects, meshes, calm: still, area, choose })
   }
   /** Which poster hangs where; neighbours are never the same. */
   const at = (cx, cy) => (((cx * 3 + cy) % COUNT) + COUNT) % COUNT;
+  const up = () => (phone ? vh * 0.19 : 0); // on a phone the words cover the lower half
   const low = (cx) => (cx & 1) * GY * 0.42; // every second column hangs lower
 
   const geo = new THREE.PlaneGeometry(3, 4, 18, 24),
@@ -69,6 +75,7 @@ void main(){vec3 c=texture2D(map,vUv).rgb;float n=fract(sin(dot(floor(vUv*vec2(9
   let W = 1,
     H = 1,
     phone = false,
+    first = true,
     vh = 9, // the size of the screen on the wall
     vw = 14,
     x = 0, // where you want to be on the wall, and where you are
@@ -84,7 +91,10 @@ void main(){vec3 c=texture2D(map,vUv).rgb;float n=fract(sin(dot(floor(vUv*vec2(9
     idle = 0,
     hover = null,
     held = null, // the poster that is off the wall
+    frame = null, // where it hangs on the screen: left, top, right, bottom
+    rolled = 0, // how far you scrolled since a poster came off
     chosen = null,
+    whole = 0, // 1 when it fills the screen
     open = 0;
   /** The poster under a point on the screen. */
   function cell(mx, my) {
@@ -113,8 +123,9 @@ void main(){vec3 c=texture2D(map,vUv).rgb;float n=fract(sin(dot(floor(vUv*vec2(9
   const ear = new AbortController(),
     on = (type, f) => area.addEventListener(type, f, { signal: ear.signal, passive: true });
   let live = false;
+  const over = (ev) => frame && ev.clientX > frame[0] && ev.clientX < frame[2] && ev.clientY > frame[1] && ev.clientY < frame[3];
   on('pointerdown', (ev) => {
-    if (!live || ev.button || ev.target.closest('a, button')) return;
+    if (!live || ev.button || ev.target.closest('a, button, .cover > *')) return;
     grip = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
     moved = 0;
   });
@@ -128,29 +139,51 @@ void main(){vec3 c=texture2D(map,vUv).rgb;float n=fract(sin(dot(floor(vUv*vec2(9
     moved += Math.abs(dx) + Math.abs(dy);
     if (moved < 6) return;
     if (!area.hasPointerCapture(grip.id)) area.setPointerCapture(grip.id);
+    if (held) choose(null);
     x -= vx = (dx / W) * vw * 1.25;
     y -= vy = (-dy / H) * vh * 1.25;
     idle = 0;
   });
   for (const type of ['pointerup', 'pointercancel']) on(type, () => (grip = null));
   on('pointerleave', () => (hover = null));
-  on('wheel', (ev) => {
-    if (!live || Math.abs(ev.deltaX) < Math.abs(ev.deltaY)) return;
-    x += ev.deltaX * 0.011;
-    idle = 0;
-  });
+  area.addEventListener(
+    'wheel',
+    (ev) => {
+      if (!live || ev.ctrlKey) return;
+      ev.preventDefault();
+      const k = [1, 24, H][ev.deltaMode],
+        side = ev.shiftKey && !ev.deltaX;
+      if (held) {
+        // a poster goes back once you have clearly scrolled on
+        rolled += (Math.abs(ev.deltaX) + Math.abs(ev.deltaY)) * k;
+        if (rolled < 90) return;
+        choose(null);
+      }
+      x += clamp((side ? ev.deltaY : ev.deltaX) * k, -160, 160) * 0.011;
+      y -= side ? 0 : clamp(ev.deltaY * k, -160, 160) * 0.011;
+      vx = vy = idle = 0;
+    },
+    { signal: ear.signal, passive: false },
+  );
   on('click', (ev) => {
     if (!live || moved > 6 || ev.target.closest('a, button, .cover > *')) return;
+    if (held) return over(ev) ? enter(at(...held)) : choose(null);
     const c = cell(ev.clientX, ev.clientY),
       n = at(...c);
-    if (n > 0 && n <= N) chosen = [...c];
-    choose(n > 0 && n <= N ? n : 0);
+    chosen = c;
+    choose(n <= N ? n : 0);
   });
 
   return {
     canvas: gl.domElement,
     fonts: FONTS,
     refresh: paint,
+    /** Moves the wall by so many posters. */
+    nudge(a, b) {
+      x += a * GX;
+      y += b * GY;
+      vx = vy = idle = 0;
+    },
     set live(v) {
       live = v;
       if (!v) grip = hover = null;
@@ -162,27 +195,34 @@ void main(){vec3 c=texture2D(map,vUv).rgb;float n=fract(sin(dot(floor(vUv*vec2(9
       cam.aspect = W / H;
       vh = phone ? 8.6 : 7.6;
       vw = vh * cam.aspect;
+      if (first) y = sy = py = -up();
+      first = false;
       cam.position.z = vh / 2 / Math.tan((cam.fov * Math.PI) / 360);
       cam.updateProjectionMatrix();
     },
-    /** `p` is how far down the projects you are: 0 is the cover, 1 the first project. */
+    /** `p` is the poster that is off the wall: 1 is the first project, 0 none, and -1 the one with the name, which fills the screen. */
     frame({ p, dt, age, mouse }) {
       const f = (r) => (still ? 1 : 1 - Math.exp(-dt * r));
       // the poster of the project you are at comes off, once the one before it is back
-      const want = Math.min(N, Math.round(p)),
-        near = want ? clamp((0.5 - Math.abs(p - want)) / 0.34) : 0;
-      if (held && at(...held) !== want && open < 0.03) held = null;
-      if (!held && near > 0) {
+      const all = p < 0,
+        want = all ? 0 : Math.min(N, Math.round(p)),
+        near = p !== 0,
+        mine = near && held && at(...held) === want;
+      if (held && !mine && open < (near ? 0.25 : 0.03)) held = null;
+      if (!held && near) {
         held = chosen && at(...chosen) === want ? chosen : find(want);
         chosen = null;
+        rolled = 0;
         x = held[0] * GX;
-        y = held[1] * GY + low(held[0]);
+        y = held[1] * GY + low(held[0]) - up();
         vx = vy = 0;
       }
-      const goal = held && at(...held) === want ? near * near * (3 - 2 * near) : 0;
-      open += (goal - open) * f(goal ? 5 : 11);
+      const goal = near && held && at(...held) === want ? 1 : 0;
+      open += (goal - open) * f(goal ? 5.5 : 9);
+      whole += ((all ? 1 : 0) - whole) * (open < 0.03 ? 1 : f(6));
       if (Math.abs(goal - open) < 0.0005) open = goal;
-      this.at = held && goal ? want + (p < want ? -1 : 1) * (1 - open) * 0.5 : 0.5;
+      this.at = goal && !all ? want + (1 - open) * 0.5 : 0.5;
+      this.open = open;
       const e = open;
       shared.away.value = e;
       idle += dt;
@@ -214,6 +254,7 @@ void main(){vec3 c=texture2D(map,vUv).rgb;float n=fract(sin(dot(floor(vUv*vec2(9
         nx = Math.ceil(vw / GX / 2) + 1,
         ny = Math.ceil(vh / GY / 2) + 1,
         hot = hover && !held && !grip ? cell(...hover) : null;
+      area.style.cursor = grip && moved > 6 ? 'grabbing' : hot || (held && hover && over({ clientX: hover[0], clientY: hover[1] })) ? 'pointer' : '';
       let n = 0;
       for (let a = -nx; a <= nx; a++)
         for (let b = -ny; b <= ny; b++) {
@@ -243,9 +284,14 @@ void main(){vec3 c=texture2D(map,vUv).rgb;float n=fract(sin(dot(floor(vUv*vec2(9
           Z += u.lift.value * 0.3;
           if (me) {
             const d = 1.4,
-              fit = phone ? Math.min((vh * 0.4) / 4, (vw * 0.9) / 3) : Math.min((vh * 0.82) / 4, (vw * 0.4) / 3);
-            X = mix(X, (phone ? 0 : -vw * 0.24) * 0.86, e);
-            Y = mix(Y, (phone ? vh * 0.215 : -vh * 0.035) * 0.86, e);
+              small = phone ? Math.min((vh * 0.4) / 4, (vw * 0.9) / 3) : Math.min((vh * 0.82) / 4, (vw * 0.4) / 3),
+              fit = mix(small, Math.max(vh / 4, vw / 3) * 1.3, whole),
+              tx = (phone ? 0 : -vw * 0.24) * (1 - whole),
+              ty = (phone ? vh * 0.215 : -vh * 0.035) * (1 - whole);
+            frame = [tx - fit * 1.5, ty - fit * 2, tx + fit * 1.5, ty + fit * 2];
+            frame = [(frame[0] / vw + 0.5) * W, (0.5 - frame[3] / vh) * H, (frame[2] / vw + 0.5) * W, (0.5 - frame[1] / vh) * H];
+            X = mix(X, tx * 0.86, e);
+            Y = mix(Y, ty * 0.86, e);
             Z = mix(Z, d, e);
             s = mix(1, fit * (1 - d / cam.position.z), e);
           }

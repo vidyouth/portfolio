@@ -1,4 +1,4 @@
-/* What a strike dresses the page in. An outfit gives a handful of colours and a typeface (first part);
+/* What a look dresses the page in. An outfit gives a handful of colours and a typeface (first part);
    the second part cuts every page from them. src/outfits/ makes its building and models. See design/MODES.md. */
 @font-face {
   /* wide letters, made small enough to fit where Helvetica stands */
@@ -667,7 +667,7 @@
 [data-theme='orbit'] body canvas.lines {
   opacity: 0.14;
 }
-/* the figures and long titles of each typeface, against those of Clear Sky */
+/* the figures and long titles of each typeface, against those of Original */
 [data-struck] .number {
   --broad: 1.07;
 }
@@ -763,6 +763,92 @@
 @media (prefers-reduced-motion: reduce) {
   .tip.pinball.pinball.pinball {
     display: none; /* the ball lies still */
+  }
+}
+/* Posters is one wall that moves in every direction; `data-wall` is hang() in src/site/main.js */
+#ways,
+#hooks {
+  display: none;
+}
+:root[data-wall] body {
+  & #count {
+    display: none;
+  }
+  & #open {
+    touch-action: none;
+  }
+  & #hooks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    position: fixed;
+    z-index: 7;
+    top: calc(var(--bar) + 8px);
+    left: var(--pad);
+    right: var(--pad);
+    opacity: 0;
+    pointer-events: none;
+    &:focus-within {
+      opacity: 1;
+    }
+  }
+  & :is(#hooks, #ways) button {
+    min-height: 44px;
+    padding: 0 16px;
+    background: #121110;
+    color: #f5eddb;
+    font: 700 16px/1.2 var(--helvetica);
+    box-shadow: inset 0 0 0 1.5px #f5eddb;
+  }
+  & #ways button:hover {
+    background: #f5eddb;
+    color: #121110;
+  }
+}
+:root[data-wall]:not([data-wall='me']) #home > :not(#open, #tour, #ways),
+:root[data-wall='wall'] #tour,
+:root[data-wall='me'] #home > :is(#open, #tour, #all),
+:root[data-wall] #tour .step:not(.on) {
+  display: none;
+}
+:root[data-wall]:not([data-wall='wall'], [data-wall='me']) body {
+  & .cover {
+    visibility: hidden;
+  }
+  & #tour {
+    position: fixed;
+    z-index: 4;
+    inset: 0;
+    pointer-events: none;
+    & .step {
+      height: 100vh;
+    }
+  }
+  & .home #open {
+    cursor: default;
+  }
+}
+:root[data-wall]:not([data-wall='wall']) #ways {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  left: 54%;
+  bottom: 4vh;
+}
+:root[data-wall='me'] #ways {
+  left: auto;
+  right: var(--pad);
+  bottom: 20px;
+  & button + button {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 19/20) {
+  :root[data-wall]:not([data-wall='wall'], [data-wall='me']) #ways {
+    left: 20px;
+    bottom: 14px;
   }
 }
 /* the screen in the street says the name and the figure, and all of it is the link */
@@ -963,7 +1049,7 @@
   & #tour .step h2 {
     display: grid;
     align-content: end;
-    height: 47vh;
+    height: 40vh;
     padding: 0 4vw 0 54%;
     text-align: left;
     pointer-events: none;
@@ -983,7 +1069,7 @@
     font-size: min(4.6vw, 8.6vh);
   }
   & #tour .step .what {
-    inset: 50vh 4vw auto 54%;
+    inset: 43vh 4vw auto 54%;
     width: auto;
     max-width: 34em;
     display: block;
@@ -1157,14 +1243,14 @@
   }
   :root[data-world='posters'] body #tour .step {
     & h2 {
-      height: 61vh;
+      height: 55vh;
       padding: 0 20px;
     }
     & .name.name {
       font-size: 10.5vw;
     }
     & .what {
-      inset: 62.5vh 20px auto;
+      inset: 56vh 20px auto;
     }
     & .figure {
       margin-bottom: 8px;
@@ -1181,6 +1267,55 @@
     & .tag {
       font-size: 15px;
       margin-bottom: 10px;
+    }
+  }
+}
+/* a low window keeps room for the buttons under the words */
+@media (min-aspect-ratio: 19/20) and (max-height: 760px) {
+  :root[data-world='posters'] body #tour .step {
+    & h2 {
+      height: 33vh;
+    }
+    & .what {
+      top: 35vh;
+    }
+    & .figure {
+      margin-bottom: 1.6vh;
+    }
+  }
+}
+@media (min-aspect-ratio: 19/20) and (max-height: 660px) {
+  :root[data-world='posters'] body #tour .step .meta {
+    display: none;
+  }
+  :root[data-wall]:not([data-wall='wall'], [data-wall='me']) #ways {
+    bottom: 2vh;
+  }
+}
+@media (min-aspect-ratio: 19/20) and (max-height: 540px) {
+  :root[data-world='posters'] body #tour .step {
+    & h2 {
+      height: 36vh;
+    }
+    & .what {
+      top: 38vh;
+    }
+    & .name.name {
+      font-size: 7vh;
+    }
+    & .tag {
+      display: none;
+    }
+  }
+}
+/* and so does a short phone */
+@media (max-aspect-ratio: 19/20) and (max-height: 700px) {
+  :root[data-world='posters'] body #tour .step {
+    & .meta {
+      display: none;
+    }
+    & .figure b {
+      font-size: 32px;
     }
   }
 }

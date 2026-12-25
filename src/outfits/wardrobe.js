@@ -91,7 +91,7 @@ void main(){
     get on() {
       return on;
     },
-    /** Puts an outfit on, or takes it off. `hit` is where the strike landed. */
+    /** Puts an outfit on, or takes it off. `hit` is where it begins. */
     wear(id, hit) {
       if (id) sew(id, true);
       on = id ? rail[id] : null;
@@ -130,6 +130,8 @@ void main(){
       all.forEach(([o, was]) => (o.visible = was));
       return renderer.domElement;
     },
+    /** The floors as shapes, and the letters and floors as they stand. */
+    sparks: () => ({ floors: shapes, things: [...on.letters, ...on.parts.map((p) => p.g)] }),
     render({ dt, now, still, cover, building, dock, w, h }) {
       const { renderer } = gl,
         size = renderer.getDrawingBufferSize(U.res.value),

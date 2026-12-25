@@ -3,7 +3,7 @@
  * every page, and the browser uses it to move between pages without a reload.
  */
 import { about } from '../data/about';
-import { CLEAR_SKY, OUTFITS } from '../outfits/list';
+import { ORIGINAL, OUTFITS } from '../outfits/list';
 import type { Profile, SiteProject } from '../lib/site';
 import { playHtml } from '../storm/projects';
 import { art, name, poster } from './art';
@@ -65,12 +65,12 @@ const COLOURS = [
   ['dark', 'Dark'],
   ['red', 'Red'],
 ];
-/** Always in the running head: what the site wears now, and everything else it can wear. */
-export const pickerHtml = `<div id="picker"><button type="button" id="wearing" aria-expanded="false" aria-controls="looks" title="Change the look"><i></i><span class="unseen">Change the look, now </span><span data-look-name>${CLEAR_SKY}</span></button>
-<div id="looks" role="group" aria-label="Looks" hidden><ul><li><button type="button" data-theme-is="" data-look="clear" aria-pressed="true"><i></i>${CLEAR_SKY}</button>
-<span class="colours" role="group" aria-label="Colours of ${CLEAR_SKY}">${COLOURS.map(([id, label]) => `<button type="button" data-theme-is="${id}" aria-pressed="${!id}" title="${label}"><span class="unseen">${label}</span></button>`).join('')}</span></li>${OUTFITS.map(
-  (o) => `<li><button type="button" data-theme-is="${o.id}" data-look="${o.id}" aria-pressed="false"><i></i>${o.name}</button></li>`,
-).join('')}</ul></div></div>`;
+const floor = (theme: string, look: string, label: string, n: number) =>
+  `<li><button type="button" class="floor" data-theme-is="${theme}" data-look="${look}" style="--n:${n}" aria-pressed="${!theme}"><span class="slab"></span><span class="front"><i class="pic"></i><b>${label}</b></span><span class="side"><i class="pic"></i></span></button></li>`;
+/** Always in the running head: a button that says what the site wears, and the building it opens, with a look on every floor. */
+export const pickerHtml = `<div id="picker"><button type="button" id="wearing" data-look="original" aria-expanded="false" aria-controls="looks" title="Change the look"><i></i><span class="unseen">Change the look, now </span><span data-look-name>${ORIGINAL}</span></button>
+<div id="looks" role="group" aria-label="Looks" hidden><ul class="block">${floor('', 'original', ORIGINAL, 0)}${OUTFITS.map((o, i) => floor(o.id, o.id, o.name, i + 1)).join('')}<li class="shaft" role="presentation" aria-hidden="true"><i class="car"></i></li></ul>
+<span class="colours" role="group" aria-label="Colours of ${ORIGINAL}">${COLOURS.map(([id, label]) => `<button type="button" data-theme-is="${id}" aria-pressed="${!id}" title="${label}"><span class="unseen">${label}</span></button>`).join('')}</span></div></div>`;
 
 const external = 'target="_blank" rel="noopener"';
 
@@ -82,13 +82,14 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
   <div class="cover pad">
     <h1>I build intelligent things. <span>I care about how they’re designed.</span></h1>
     <p>${esc(person.title)}. I build AI that checks its own work, from research to full products.</p>
-    <p class="tip posters">Drag the wall. Pick a poster to read it.</p>
+    <p class="tip posters">Drag anywhere. Pick a poster to read it.</p>
     <p class="tip pinball">Click or tap left and right to flip. <b class="score" aria-hidden="true"></b></p>
     <p class="cv"><b>Resume</b>${me.resumes.map((r) => `<a href="${esc(r.href)}" ${external}>${esc(r.label)}</a>`).join('')}</p>
     <div class="calls"><button class="call" type="button" data-open-looks><b>Change the look</b></button></div>
     <div class="row"><button class="btn" data-go="tour">See the projects</button><button class="btn line" data-go="resume">Resume</button></div>
   </div>
   <span class="slot" id="tower"></span>
+  <p id="hooks" class="tip posters">${projects.map((p, i) => `<button type="button" data-hang="${i + 1}">${esc(short(p))}</button>`).join('')}<button type="button" data-hang="me">About, experience and contact</button></p>
   <ul id="plan" class="plan" aria-label="Projects in this building">${projects.map((p, i) => `<li style="--i:${i}"><a href="${projectPath(p)}">${esc(short(p))}</a><i></i></li>`).join('')}</ul>
   <p class="mast" aria-hidden="true">${esc(first)}</p>
 </section>
@@ -103,6 +104,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
   <div class="inside">${slot(p.slug, 'tour')}<div class="what"><p class="figure"><b>${esc(art(p.slug).figure[0])}</b>${esc(art(p.slug).figure[1])}</p><p class="meta">${esc(p.category)}, ${esc(p.when)}</p><p class="tag">${dash(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div></div></li>`;
     })
     .join('')}</ol></section>
+<nav id="ways" aria-label="Posters"><button type="button" data-hang="back">Back to the wall</button><button type="button" data-hang="prev">Previous</button><button type="button" data-hang="next">Next</button></nav>
 <section id="all"><h2 class="unseen">All projects</h2><ul id="grid">${projects
     .map(
       (p) =>

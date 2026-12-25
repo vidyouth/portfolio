@@ -9,7 +9,7 @@ import { clamp } from './kit';
 
 const MAKE = { city, posters, comic, pinball };
 
-/** `about` is what a world needs to know: { projects, meshes, word, calm, area, bar, choose }. `before` is where its canvas goes in the page. */
+/** `about` is what a world needs to know: { projects, meshes, word, calm, area, bar, choose, enter }. `before` is where its canvas goes in the page. */
 export function worlds(about, before) {
   const made = {};
   let on = null,

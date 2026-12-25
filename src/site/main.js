@@ -9,12 +9,14 @@ import { mountLines } from './lines.js';
 import { mountThread } from './thread.js';
 import { mountTerrain } from './terrain.js';
 import { mountPlay } from '../storm/play';
-import { CLEAR_SKY, OUTFITS } from '../outfits/list';
+import { ORIGINAL, OUTFITS } from '../outfits/list';
 import { starry } from '../outfits/stars';
 import { globe, mountPlanet } from '../outfits/planet';
 import { wardrobe } from '../outfits/wardrobe';
 import { worlds } from '../outfits/worlds';
+import { picker } from './picker.js';
 import { change } from '../change/stage';
+import { plan } from '../change/plan';
 import { COLOURS } from './models.js';
 import { beat, hush, least, sharpness } from './pace.js';
 import { art } from './art';
@@ -45,7 +47,16 @@ document.addEventListener('click', (ev) => {
   if (home.hidden) visit('/');
   go(b.dataset.go);
 });
-const go = (id) => $('#' + id).scrollIntoView({ behavior: 'auto' });
+const go = (id) => {
+  if (root.dataset.wall) {
+    if (id === 'tour') return hang(root.dataset.wall === 'wall' ? 1 : null);
+    hang('me', { at: once });
+  }
+  once();
+  function once() {
+    $('#' + id).scrollIntoView({ behavior: 'instant' });
+  }
+};
 $$('#groups button').forEach(
   (b) =>
     (b.onclick = () => {
@@ -77,7 +88,7 @@ if (PREVIEW) {
 /** Runs a change of the page as one movement, where the browser can. */
 const move = (change) => (calm || document.hidden || !document.startViewTransition ? (change(), null) : document.startViewTransition(change));
 
-/* ---------- colours, and what a strike dresses the page in ---------- */
+/* ---------- colours, and what a look dresses the page in ---------- */
 const root = document.documentElement;
 const outfit = (id = root.dataset.theme) => OUTFITS.find((o) => o.id === id);
 /** A value that outlives the visit. Private windows may refuse to keep it. */
@@ -90,8 +101,9 @@ const keep = (key, value) => {
 };
 function pressed() {
   const on = root.dataset.theme ?? '';
-  $$('[data-theme-is]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === 'clear' ? !outfit() : b.dataset.themeIs === on));
-  $$('[data-look-name]').forEach((el) => (el.textContent = outfit()?.name ?? CLEAR_SKY));
+  $$('[data-theme-is]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === 'original' ? !outfit() : b.dataset.themeIs === on));
+  looks.show(outfit()?.id);
+  $$('[data-look-name]').forEach((el) => (el.textContent = outfit()?.name ?? ORIGINAL));
 }
 /** Dresses the page. `struck` when it comes with an entrance of its own. */
 function wear(theme, struck) {
@@ -109,6 +121,7 @@ function wear(theme, struck) {
 }
 /** To the top of the homepage, at once. */
 function goHome() {
+  if (root.dataset.wall) hang(null, { now: true });
   if (home.hidden) {
     kept = 0;
     history.pushState(PREVIEW ? { path: '/' } : null, '', PREVIEW ? '' : '/');
@@ -117,9 +130,10 @@ function goHome() {
   scrollTo({ top: 0, behavior: 'instant' });
   ys = 0;
 }
+let laid = null; // the old page, while it becomes a floor of the building
 let changing = null; // the change of outfit that is playing
 /** Puts on a look from anywhere on the site. A new outfit makes its entrance on the cover; new colours stay where you are. */
-function changeTo(theme) {
+function changeTo(theme, from) {
   if (changing || (theme === (root.dataset.theme ?? '') && !outfit())) return;
   const enters = !!outfit(theme) || !!outfit();
   if (theme === (root.dataset.theme ?? '')) return goHome();
@@ -133,12 +147,21 @@ function changeTo(theme) {
     return;
   }
   root.classList.add('changing');
+  const floor = OUTFITS.indexOf(outfit()) + 1; // of the look that is on, in the picker
   changing = change(theme, {
     redraw,
+    sparks: () => ({ word: $('.mast').textContent.toUpperCase(), ...closet.sparks(), camera: gl.camera }),
+    plan(picture) {
+      laid?.remove();
+      laid = picture && plan(gl, bodies, picture, Math.min(floor, N - 1));
+      root.classList.toggle('landing', !!laid);
+      root.style.setProperty('--words', 0);
+    },
     outline: () => closet.outline(),
     globe: () => globe(innerWidth / innerHeight > 0.95),
     pose: tower,
-    set(age, motion) {
+    set(age, motion, T) {
+      if (laid && T !== undefined) root.style.setProperty('--words', laid.at(T).toFixed(3));
       whirl = motion?.spin ?? 0;
       closet.motion = motion;
       if (age === null) return;
@@ -154,34 +177,17 @@ function changeTo(theme) {
       const heavy = css.getPropertyValue('--heavy').trim() || '400';
       await Promise.race([Promise.all([places.ready, ...faces.map((f) => document.fonts.load(`${heavy} 1em ${f}`))]), new Promise((done) => setTimeout(done, 900))]);
     },
-  });
+  }, from);
   changing.done.then(() => {
     changing = null;
     root.classList.remove('changing');
   });
 }
-/* the list of looks, which opens from the running head on every page */
-const looks = $('#looks'),
-  wearing = $('#wearing');
-function offer(open, focus) {
-  looks.hidden = !open;
-  wearing.setAttribute('aria-expanded', open);
-  if (focus) (open ? $('[aria-pressed="true"]', looks) : wearing).focus({ preventScroll: true });
-}
+const looks = picker($('#picker'), changeTo);
 document.addEventListener('click', (ev) => {
-  if (ev.target.closest('#wearing')) return offer(looks.hidden, looks.hidden);
-  if (ev.target.closest('[data-open-looks]')) return offer(true, true);
-  const b = ev.target.closest('[data-theme-is]');
-  if (b) {
-    if (!b.closest('.colours')) offer(false, true);
-    if (b.dataset.look !== 'clear' || outfit()) changeTo(b.dataset.themeIs);
-  } else if (!looks.hidden && !ev.target.closest('#looks')) offer(false);
-});
-addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape' && !looks.hidden) {
-    offer(false, true);
-    ev.stopImmediatePropagation(); // Escape also leaves a project
-  }
+  if (ev.target.closest('[data-open-looks]')) return looks.offer(true);
+  const b = ev.target.closest('.colours [data-theme-is]');
+  if (b) changeTo(b.dataset.themeIs);
 });
 // while it plays the page stands still, and a click or Escape goes straight to the end
 for (const type of ['wheel', 'touchmove']) addEventListener(type, (ev) => changing && ev.preventDefault(), { passive: false });
@@ -277,12 +283,63 @@ async function build() {
   const word = $('.mast').textContent.toUpperCase();
   closet = wardrobe(gl, bodies, VIEW, word);
   const projects = P.map((p) => ({ slug: p.slug, name: BRIEF[p.slug] ?? short(p), figure: art(p.slug).figure[0], kind: p.category, when: p.when }));
-  places = worlds({ projects, meshes: bodies.map((o) => o.mesh), word, calm, area: $('#open'), bar: $('#bar'), choose }, berth);
+  places = worlds({ projects, meshes: bodies.map((o) => o.mesh), word, calm, area: $('#open'), bar: $('#bar'), choose, enter: (n) => visit(projectPath(P[n - 1])) }, berth);
 }
-/** A poster on the wall was picked: `n` counts the projects from 1. The others are only posters. */
-function choose(n) {
-  if (n) steps[n - 1].scrollIntoView({ behavior: 'instant' });
+/* In Posters the homepage is one wall that you move over in every direction. It doesn't scroll: a poster comes off
+   the wall with its words beside it, and the one with the name opens into the pages about me. `data-wall` on the
+   root says which: 'wall', the number of a project, or 'me'. */
+const choose = (n) => hang(n === 0 ? 'me' : n);
+let turning = 0; // the wait while the poster with the name fills the screen
+/** Hangs everything back on the wall (null), or takes down a project (from 1) or the poster with the name ('me'). `at` runs once its page can be seen. */
+function hang(what, { now = calm, at, push = true } = {}) {
+  const to = String(what ?? 'wall'),
+    was = root.dataset.wall;
+  clearTimeout(turning);
+  turning = 0;
+  if (!was || was === to) return at?.();
+  if (push) history.pushState({ ...history.state, wall: to }, '');
+  const turn = () => {
+    turning = 0;
+    if (!root.dataset.wall) return;
+    root.dataset.wall = to;
+    steps.forEach((el, i) => el.classList.toggle('on', String(i + 1) === to));
+    scrollTo({ top: 0, behavior: 'instant' });
+    ys = 0;
+    measure();
+    here();
+    compose();
+    at?.();
+  };
+  if (now || (to !== 'me' && was !== 'me')) return turn();
+  if (was === 'me') return void move(turn);
+  turning = setTimeout(() => move(turn), 620);
 }
+/** Puts the homepage on the wall, or back into one long page. */
+function wall(on) {
+  if (!on) delete root.dataset.wall;
+  else root.dataset.wall ??= 'wall';
+  if (!on || root.dataset.wall === 'wall') steps.forEach((el) => el.classList.remove('on'));
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-hang]');
+  if (!b) return;
+  const k = b.dataset.hang,
+    n = +root.dataset.wall || 0;
+  if (k === 'back') {
+    hang(null);
+    $('#open [data-go]').focus({ preventScroll: true });
+  } else hang(k === 'next' ? (n % N) + 1 : k === 'prev' ? ((n + N - 2) % N) + 1 : k);
+});
+addEventListener('keydown', (ev) => {
+  if (!root.dataset.wall || home.hidden || changing || ev.altKey || ev.metaKey || ev.ctrlKey || ev.target.closest('input, textarea, #picker')) return;
+  if (ev.key === 'Escape' && root.dataset.wall !== 'wall') return hang(null);
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[ev.key],
+    n = +root.dataset.wall;
+  if (!step || root.dataset.wall === 'me') return;
+  ev.preventDefault();
+  if (n) hang(((n - 1 + (step[0] || -step[1]) + N) % N) + 1);
+  else places.on?.nudge?.(...step);
+});
 let places = null; // the outfits that take the place of the cover and the project pages
 /** How far down the projects you are: 0 on the cover, 1 while the first one stands still, 1.5 halfway to the second. */
 function along() {
@@ -303,8 +360,10 @@ function visitWorld(dt, now) {
   if (!places.on) return;
   let p = null;
   if (!home.hidden && !open && M) {
-    const seen = ({ top, bottom }) => top < M.H && bottom > 0;
-    if (seen($('#open').getBoundingClientRect()) || seen($('#tour').getBoundingClientRect())) p = along();
+    const seen = ({ top, bottom }) => top < M.H && bottom > 0,
+      { wall } = root.dataset;
+    if (wall) p = wall === 'me' ? null : turning ? -1 : +wall || 0;
+    else if (seen($('#open').getBoundingClientRect()) || seen($('#tour').getBoundingClientRect())) p = along();
   }
   places.draw({ p, dt, now, mouse: calm ? { x: 0, y: 0 } : hand });
   if (p === null) return;
@@ -341,6 +400,7 @@ function tone(struck) {
   const o = M?.stops[0][0]; // the building on the cover
   const on = outfit();
   places.wear(on?.world && on.id, struck && !calm);
+  wall(on?.id === 'posters');
   if (on?.world) visitWorld(0.016, performance.now() / 1000);
   closet.wear(on?.world ? null : on?.id, struck && !calm && new THREE.Vector3(o ? ((o.x - M.W / 2) * VIEW) / M.H : 0, 0, 0.6));
   if (closet.on) return;
@@ -575,7 +635,7 @@ function where(o, y, ys, t, u, r) {
 }
 
 /** False on stretches of the homepage that have no model, so nothing is drawn there. */
-const near = (y) => M.stops.some((S) => S.some((s) => (!places.on || s.kind === 'used') && y > s.a - M.H * 1.1 && y < s.b + M.H * 1.1));
+const near = (y) => M.stops.some((S) => S.some((s) => (!places.on || (s.kind === 'used' && s.b > s.a)) && y > s.a - M.H * 1.1 && y < s.b + M.H * 1.1));
 
 let lines = null;
 let ys = 0,
@@ -711,6 +771,7 @@ function draw(dt, now) {
     o.lift += (T.out - o.lift) * f(isOpen ? 1.8 : 3.4);
     o.mesh.scale.z = 4 * Math.max(0.01, o.lift);
   }
+  laid?.move(vw, vh);
   settled = !!M && !open && scrollY > M.stops[0].at(-1).a;
   shade(u, h);
   if (!open && !home.hidden) {
@@ -752,8 +813,9 @@ addEventListener('scroll', compose, { passive: true });
 const heads = $$('#bar [data-go]');
 function here() {
   const line = innerHeight * 0.4;
-  let on = page.hidden ? null : 'tour';
-  if (page.hidden)
+  const { wall } = root.dataset;
+  let on = !page.hidden || +wall ? 'tour' : null;
+  if (page.hidden && (!wall || wall === 'me'))
     for (const [id, name] of [
       ['about', 'about'],
       ['tour', 'tour'],
@@ -762,7 +824,7 @@ function here() {
       ['skills', null],
       ['end', 'end'],
     ])
-      if (document.getElementById(id).getBoundingClientRect().top < line) on = name;
+      if (!(wall && name === 'tour') && document.getElementById(id).getBoundingClientRect().top < line) on = name;
   for (const a of heads) a.dataset.go === on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
 }
 addEventListener('scroll', here, { passive: true });
@@ -908,12 +970,13 @@ function show() {
   leave = null;
   const i = P.findIndex((p) => projectPath(p) === path),
     p = P[i],
-    was = !page.hidden;
+    was = !page.hidden,
+    served = first && (p ? page.dataset.slug === p.slug : page.hidden); // not when a link was used before the pictures were ready
   age = 0;
   document.body.classList.toggle('project', !!p);
   document.body.classList.toggle('home', !p);
   spin = tilt = 0;
-  if (!first) {
+  if (!served) {
     document.title = p ? `${p.title} · ${ME.person.name}` : ME.person.name;
     $('link[rel=canonical]')?.setAttribute('href', new URL(path, $('link[rel=canonical]').href).href);
   }
@@ -923,15 +986,15 @@ function show() {
     moor(); // while its place on the homepage can still be measured
     home.hidden = true;
     page.hidden = false;
-    render(p, first);
-    if (!first) scrollTo(0, 0);
+    render(p, served);
+    if (!served) scrollTo(0, 0);
   } else {
     page.hidden = true;
     home.hidden = false;
     open = null;
     effects = enter(home, first);
     leave = () => effects?.();
-    if (was) {
+    if (was && !served) {
       scrollTo(0, from ?? 0);
       measure();
       ys = scrollY;
@@ -996,7 +1059,11 @@ function render(p, ready) {
   else if (r.demo === 'blend') mountBlend(el);
   else mountResults(el, r, { calm });
 }
-addEventListener('popstate', () => travel($('#hero'), () => (home.hidden || current() < 0 ? null : $('.field', steps[current()]))));
+addEventListener('popstate', () => {
+  if (root.dataset.wall && !home.hidden && clean(PREVIEW ? (history.state?.path ?? '/') : location.pathname) === address) return hang(history.state?.wall === 'wall' ? null : history.state?.wall, { push: false });
+  travel($('#hero'), () => (home.hidden || current() < 0 ? null : $('.field', steps[current()])));
+  if (root.dataset.wall && !home.hidden) hang(history.state?.wall === 'wall' ? null : history.state?.wall, { now: true, push: false, at: () => scrollTo(0, from ?? 0) });
+});
 
 await Promise.race([Promise.all(['700 1em Heros', '400 1em Heros'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
 try {
@@ -1009,16 +1076,17 @@ try {
   for (const el of [$('#tower'), $('#used'), $('.room')]) el.innerHTML = still('tower');
 }
 show();
-if (location.hash && !home.hidden) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 age = 9;
 if (gl) {
   measure();
   tone();
   behind(false);
+  if (root.dataset.wall) hang(history.state?.wall, { now: true, push: false });
   running = true;
   last = performance.now();
   requestAnimationFrame(frame);
 }
+if (location.hash && !home.hidden && document.getElementById(location.hash.slice(1))) go(location.hash.slice(1));
 /* An outfit is made ready while you look at its name, so that the change doesn't wait for it. */
 let eyed = 0;
 for (const type of ['pointerover', 'focusin'])

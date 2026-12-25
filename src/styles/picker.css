@@ -1,0 +1,321 @@
+/* The outfit picker: one button in the running head, on every page, and the building it opens. src/site/picker.js */
+#picker {
+  position: relative;
+  display: flex;
+  margin-left: clamp(18px, 2.4vw, 36px);
+}
+#wearing {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  font-weight: 700;
+}
+/* eight floors, and the one that is on slides out in its colour */
+#wearing i {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 26px;
+  transition: transform 0.2s;
+  background: repeating-linear-gradient(currentColor 0 2px, transparent 2px 3.35px);
+}
+#wearing i::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  width: 28px;
+  height: 4px;
+  top: calc(var(--n, 0) * 3.35px - 1px);
+  background: var(--c);
+  box-shadow: 0 0 0 1px var(--bg);
+  transition: top 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+#wearing:hover i,
+#wearing[aria-expanded='true'] i {
+  transform: translateY(-1px) scale(1.08);
+}
+[data-look='original'] {
+  --c: #b94b32;
+  --pic: url('../looks/original.webp');
+}
+[data-look='tesla'] {
+  --c: #5a78ff;
+  --pic: url('../looks/tesla.webp');
+}
+[data-look='stardust'] {
+  --c: #9db8ff;
+  --pic: url('../looks/stardust.webp');
+}
+[data-look='city'] {
+  --c: #ff3d8b;
+  --pic: url('../looks/city.webp');
+}
+[data-look='posters'] {
+  --c: #ff3a1c;
+  --pic: url('../looks/posters.webp');
+}
+[data-look='comic'] {
+  --c: #ffe100;
+  --pic: url('../looks/comic.webp');
+}
+[data-look='orbit'] {
+  --c: #4aa3ff;
+  --pic: url('../looks/orbit.webp');
+}
+[data-look='pinball'] {
+  --c: #ffb81c;
+  --pic: url('../looks/pinball.webp');
+}
+
+#looks {
+  --dark: #141312;
+  --pale: #f1eee7;
+  --w: 340px;
+  --h: min(58px, calc((100vh - 200px) / 8.6));
+  --deep: 120px;
+  position: fixed;
+  top: calc(var(--bar) + 14px);
+  right: 2.6vw;
+  width: calc(var(--w) + 96px);
+  height: calc(var(--h) * 8 + 122px);
+  font: 400 16px/1.2 var(--helvetica);
+  letter-spacing: 0;
+  text-shadow: none;
+  color: var(--pale);
+  perspective: 1500px;
+  perspective-origin: 20% 30%;
+  pointer-events: none;
+  & :focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 7px #2f6bff;
+  }
+  & .block {
+    position: absolute;
+    top: 26px;
+    right: 26px;
+    width: var(--w);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    transform-style: preserve-3d;
+    transform: translateY(-14px) rotateX(-9deg) rotateY(0deg) scale(0.9);
+    opacity: 0;
+    transition:
+      transform 0.55s cubic-bezier(0.2, 0.9, 0.2, 1),
+      opacity 0.25s;
+  }
+  &.open .block {
+    transform: rotateX(-9deg) rotateY(26deg);
+    opacity: 1;
+  }
+  & li {
+    transform-style: preserve-3d;
+  }
+  & .floor {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: var(--h);
+    text-align: left;
+    transform-style: preserve-3d;
+    transition: transform 0.35s cubic-bezier(0.2, 1.2, 0.3, 1);
+    touch-action: manipulation;
+  }
+  &.open .floor {
+    pointer-events: auto;
+  }
+  /* they fall into place, the top one from the highest */
+  &:not(.open) .floor {
+    transform: translateY(calc((var(--n) - 7) * -9px - 60px));
+  }
+  & :is(.front, .side, .slab) {
+    position: absolute;
+    display: block;
+    backface-visibility: hidden;
+  }
+  & .front {
+    inset: 7px 0 0;
+    overflow: hidden;
+    background: #222;
+    transform: translateZ(1px);
+  }
+  & .side {
+    top: 7px;
+    bottom: 0;
+    left: 0;
+    width: var(--deep);
+    overflow: hidden;
+    filter: brightness(0.42);
+    transform-origin: 0 0;
+    transform: rotateY(-90deg) translateX(calc(var(--deep) * -1));
+  }
+  & .slab {
+    top: 0;
+    right: -5px;
+    left: -5px;
+    height: 7px;
+    background: #e9e4d8;
+    transform: translateZ(5px);
+  }
+  & .slab::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 100%;
+    height: calc(var(--deep) + 10px);
+    background: #cfc8b8;
+    transform-origin: 50% 100%;
+    transform: rotateX(90deg);
+  }
+  & .slab::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(var(--deep) + 10px);
+    height: 100%;
+    background: #a49d8d;
+    transform-origin: 0 0;
+    transform: rotateY(90deg);
+  }
+  & .pic {
+    position: absolute;
+    inset: 0;
+    background: var(--pic) 50% 50% / cover;
+  }
+  & .front .pic {
+    background-size: 112%;
+    filter: brightness(0.62) saturate(0.9);
+    transition:
+      filter 0.25s,
+      transform 0.5s;
+  }
+  & .floor b {
+    position: absolute;
+    bottom: 9px;
+    left: 14px;
+    font-size: 19px;
+    letter-spacing: -0.01em;
+    text-shadow:
+      0 1px 8px #000,
+      0 0 2px #000;
+  }
+  & .floor[aria-pressed='true'] b::after {
+    content: '';
+    display: inline-block;
+    width: 0.5em;
+    height: 0.5em;
+    margin-left: 0.5em;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: 0.12em;
+  }
+  & .floor.on {
+    transform: translateZ(46px);
+  }
+  & .floor.on .front .pic {
+    filter: none;
+    transform: scale(1.05);
+  }
+  & .floor.on .slab {
+    background: var(--c);
+  }
+  & .floor.on b {
+    bottom: 8px;
+    left: 10px;
+    padding: 6px 10px;
+    background: var(--dark);
+    text-shadow: none;
+  }
+  /* the lift follows you */
+  & .shaft {
+    position: absolute;
+    top: 7px;
+    right: -20px;
+    bottom: 0;
+    width: 12px;
+    background: #0009;
+    transform: translateZ(1px);
+  }
+  & .car {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--h) - 7px);
+    background: #ffe9b8;
+    box-shadow: 0 0 14px #ffcf70;
+    transform: translateY(calc(var(--at, 0) * var(--h)));
+    transition: transform 0.4s cubic-bezier(0.3, 1.1, 0.4, 1);
+  }
+  /* Original comes in three colours */
+  & .colours {
+    position: absolute;
+    right: 26px;
+    bottom: 0;
+    width: max-content;
+    margin: 0;
+    padding: 0 8px 0 14px;
+    background: var(--dark);
+    opacity: 0;
+    transition: opacity 0.25s 0.2s;
+  }
+  &.open .colours {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+#looks[hidden],
+[data-struck] #looks .colours {
+  display: none;
+}
+@media (max-width: 760px) {
+  #picker {
+    margin-left: 12px;
+  }
+  #wearing {
+    justify-content: center;
+  }
+  #wearing [data-look-name] {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  #picker {
+    margin-left: 0;
+  }
+}
+@media (max-aspect-ratio: 19/20) {
+  #looks {
+    --w: min(236px, 60vw);
+    --deep: 84px;
+    --h: min(56px, calc((100vh - 220px) / 8.6));
+    right: 4px;
+    width: calc(var(--w) + 84px);
+  }
+}
+/* a phone on its side */
+@media (max-height: 460px) {
+  #looks {
+    --h: calc((100vh - 128px) / 8.4);
+    top: calc(var(--bar) - 6px);
+    height: calc(var(--h) * 8 + 30px);
+    & .floor b,
+    & .floor.on b {
+      bottom: 3px;
+      font-size: 14px;
+      line-height: 1;
+    }
+    & .floor.on b {
+      padding: 4px 8px;
+    }
+    & .colours {
+      right: calc(var(--w) + 60px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #picker * {
+    transition: none !important;
+  }
+}

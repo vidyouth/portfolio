@@ -24,7 +24,7 @@ html = local(html)
   .replace(/<link rel="(?:canonical|icon|stylesheet|modulepreload)"[^>]*>/g, '')
   .replace(/<meta (?:property|name)="(?:og|twitter):[^>]*>/g, '')
   .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
-  .replace(/<title>[^<]*<\/title>/, `<title>${title}</title><meta name="claude:search" content="A preview of a portfolio website for an AI engineer. The cover has a building of project models that you can turn by dragging, and a strike of lightning that dresses the whole site in a new look. Eight projects follow, each with a picture you can play with.">`)
+  .replace(/<title>[^<]*<\/title>/, `<title>${title}</title><meta name="claude:search" content="A preview of a portfolio website for an AI engineer. The cover has a building of project models that you can turn by dragging, and a small building of eight floors, one for each look the site can wear. Eight projects follow, each with a picture you can play with.">`)
   .replace(src ? src[0] : inline[0], '')
   .replace('</head>', '<link rel="stylesheet" href="site.css"></head>')
   .replace('</body>', '<script type="module" src="site.js"></script></body>');
@@ -32,5 +32,5 @@ if (/<style/.test(html)) console.warn('The page has inline styles');
 writeFileSync(`${to}/index.html`, html);
 writeFileSync(`${to}/site.js`, js);
 writeFileSync(`${to}/site.css`, css.replace(/url\((["']?)\/_astro\//g, 'url($1'));
-for (const f of only('.woff2')) if (css.includes(f)) cpSync(`${from}/_astro/${f}`, `${to}/${f}`);
+for (const f of [...only('.woff2'), ...only('.webp')]) if (css.includes(f)) cpSync(`${from}/_astro/${f}`, `${to}/${f}`);
 for (const d of ['models', 'art']) cpSync(`${from}/${d}`, `${to}/${d}`, { recursive: true, filter: (f) => !f.endsWith('.bin') });

@@ -3,14 +3,13 @@
 import * as THREE from 'three';
 import { hush, sharpness } from '../site/pace.js';
 import { picture } from './picture';
-import { shout, streets } from './sets';
-import { HEAD, OPEN, WAYS, clamp } from './ways';
+import { shout, sparkler, streets } from './sets';
+import { HEAD, PLAN, WAYS, clamp, smooth } from './ways';
 
 /** The light each look brings. */
 const HOT = { '': '#ffe2b0', dark: '#ffe2b0', red: '#ffb59a', tesla: '#4a66ff', stardust: '#7ea6ff', city: '#ff4a8c', posters: '#fff0d8', comic: '#ffe100', orbit: '#8cc0ff', pinball: '#ffb04a' };
-/** How each look arrives. The ones that are not here open in a ring of light. */
-const WAY = { tesla: 'toe', city: 'skyline', posters: 'press', comic: 'krakoom', orbit: 'liftoff', pinball: 'ricochet' };
-const LEAD = 0.3; // how long the bolt feels its way down
+/** How each look arrives. Original comes back as a floor plan. */
+const WAY = { tesla: 'toe', stardust: 'sparkler', city: 'skyline', posters: 'press', comic: 'krakoom', orbit: 'planet', pinball: 'ricochet' };
 const lerp = THREE.MathUtils.lerp;
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -21,6 +20,8 @@ function make() {
   canvas.id = 'change';
   canvas.setAttribute('aria-hidden', 'true');
   const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const bad = { shader: false }; // a shader that this graphics card refuses
+  gl.debug.onShaderError = () => (bad.shader = true);
   const target = () => new THREE.WebGLRenderTarget(4, 4, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const page = () => Object.assign(new THREE.CanvasTexture(document.createElement('canvas')), { colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const M = target(),
@@ -28,19 +29,15 @@ function make() {
     B = page(),
     outline = new THREE.CanvasTexture(document.createElement('canvas')),
     word = new THREE.CanvasTexture(document.createElement('canvas')),
-    sky = new THREE.CanvasTexture(document.createElement('canvas')),
     seam = new THREE.DataTexture(new Float32Array(512), 512, 1, THREE.RedFormat, THREE.FloatType);
   outline.generateMipmaps = word.generateMipmaps = false;
   outline.minFilter = word.minFilter = THREE.LinearFilter;
   word.premultiplyAlpha = true;
-  sky.generateMipmaps = true;
-  sky.minFilter = THREE.LinearMipmapLinearFilter;
   seam.minFilter = seam.magFilter = THREE.NearestFilter;
   const P = Object.fromEntries(
     Object.entries({
       a: A,
       b: B,
-      bolt: sky,
       mask: M.texture,
       seam,
       bang: word,
@@ -49,7 +46,6 @@ function make() {
       t: 0,
       seed: 0,
       dark: 0,
-      flash: 0,
       clock: 0,
       at: new THREE.Vector2(),
       shake: new THREE.Vector2(),
@@ -69,79 +65,18 @@ function make() {
       fragmentShader: `${HEAD}
 float tri(float x){return abs(fract(x/6.283185)-.5)*4.-1.;}
 ${frag}
-void main(){vec2 u=vUv+shake;vec3 c=scene(u);vec2 q=(vUv-at)*vec2(asp,1.);c+=(hot*.35+.65)*flash*.3*exp(-length(q)*3.);c+=(h21(gl_FragCoord.xy+fract(clock)*170.)-.5)*.004;gl_FragColor=vec4(max(c,0.),1.);
+void main(){vec2 u=vUv+shake;vec3 c=scene(u);c+=(h21(gl_FragCoord.xy+fract(clock)*170.)-.5)*.004;gl_FragColor=vec4(max(c,0.),1.);
 #include <colorspace_fragment>
 }`,
     });
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)),
     looks = {};
   screen.frustumCulled = false;
-  const it = { canvas, gl, M, A, B, outline, word, sky, pen: sky.image.getContext('2d'), seam, P, screen, scene: new THREE.Scene().add(screen), flat: new THREE.Camera(), legs: 0 };
-  it.look = (way) => (looks[way] ??= full((WAYS[way] ?? OPEN).frag));
+  const it = { canvas, gl, M, A, B, outline, word, seam, P, screen, scene: new THREE.Scene().add(screen), flat: new THREE.Camera(), legs: 0, bad };
+  it.look = (way) => (looks[way] ??= full((WAYS[way] ?? PLAN).frag));
+  it.sparks = (about) => (it.fire ??= sparkler(P, about));
   it.town = () => (it.streets ??= streets(P));
   return it;
-}
-
-/* ---- the bolt ---- */
-function split(a, b, rough, into) {
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  if (len < 7) return into.push(b);
-  const m = [(a[0] + b[0]) / 2 + (Math.random() - 0.5) * len * rough, (a[1] + b[1]) / 2 + (Math.random() - 0.5) * len * rough * 0.4];
-  split(a, m, rough, into);
-  split(m, b, rough, into);
-}
-/** The channel down to `x`, `y` (in pixels) and its branches: { w: width, l: points, at: when it starts to grow }. */
-function forge(x, y, W, H) {
-  const main = [[x + (Math.random() - 0.5) * W * 0.3, -20]],
-    bolt = [{ w: 1, l: main, at: 0 }];
-  split(main[0], [x, y], 0.4, main);
-  const grow = (from, w, len, side, at, deep) => {
-    const l = [from];
-    split(from, [from[0] + side * len * (0.5 + Math.random() * 0.6), from[1] + len * (0.45 + Math.random() * 0.6)], 0.36, l);
-    bolt.push({ w, l, at });
-    if (deep)
-      for (let i = 0; i < 2; i++) grow(l[Math.floor((0.25 + Math.random() * 0.6) * l.length)], w * 0.5, len * 0.45, Math.random() < 0.7 ? side : -side, at + 0.15, deep - 1);
-  };
-  for (let i = 0; i < 7; i++) {
-    const n = 0.06 + ((i + Math.random()) / 7) * 0.84;
-    grow(main[Math.floor(n * main.length)], 0.22 + Math.random() * 0.2, (90 + Math.random() * 230) * Math.min(1, W / 900 + 0.25), i % 2 ? 1 : -1, n * 0.75, 2);
-  }
-  return bolt;
-}
-/** First faint feelers find the way down. When they touch, the whole channel lights at once and the side branches die first. */
-function drawBolt(it, bolt, T, W, H) {
-  const { pen, sky } = it,
-    on = bolt && T > -LEAD && T < 0.75;
-  if (!on && !it.lit) return;
-  it.lit = on;
-  sky.needsUpdate = true;
-  pen.clearRect(0, 0, W, H);
-  if (!on) return;
-  const u = Math.max(1, H / 700),
-    reach = clamp((T + LEAD) / LEAD) ** 1.5;
-  const line = (l, w, a) => {
-    if (l.length < 2 || a < 0.01) return;
-    pen.globalAlpha = Math.min(1, a);
-    pen.lineWidth = Math.max(0.5, w);
-    pen.beginPath();
-    for (const p of l) pen.lineTo(p[0], p[1]);
-    pen.stroke();
-  };
-  pen.strokeStyle = '#fff';
-  pen.lineJoin = pen.lineCap = 'round';
-  // one bright stroke and one weaker echo down the same path
-  const main = T < 0 ? 0 : Math.max(Math.exp(-T * 7), T > 0.17 ? 0.5 * Math.exp(-(T - 0.17) * 8) : 0);
-  for (const { w, l, at } of bolt) {
-    if (T < 0) {
-      const g = clamp((reach - at) / (at ? 0.3 : 1)),
-        n = Math.floor(l.length * g);
-      line(l.slice(0, n), u * 0.9, 0.4 * (at ? 0.7 : 1));
-      if (g > 0 && g < 1) line(l.slice(Math.max(0, n - 7), n), u * 2, 0.8);
-    } else {
-      const life = at ? Math.exp(-T * 13) : main;
-      line(l, u * (w === 1 ? 6.5 * (0.35 + 0.65 * life) : 5 * w * life), (life - 0.06) * 1.6);
-    }
-  }
 }
 
 /* ---- the ball ---- */
@@ -155,7 +90,7 @@ function rack(it, x, y, asp) {
     speed = wide ? 3.1 : 2.3,
     stop = 1.32,
     path = P.path.value,
-    side = Math.random() < 0.5 ? -1 : 1,
+    side = x > 0.6 ? -1 : x < 0.4 || Math.random() < 0.5 ? 1 : -1,
     p = [x * asp, y],
     v = wide ? [0.82 * side, -0.57] : [0.5 * side, -0.87],
     most = [asp, 1];
@@ -208,17 +143,18 @@ function ballAt({ P, legs }, T) {
 }
 
 /**
- * Changes the page to `theme`. `site` is what main.js lends: redraw() draws its moving canvases now; swap() changes the page
+ * Changes the page to `theme`, starting from the place `from` where it was chosen. `site` is what main.js lends: redraw() draws its moving canvases now; swap() changes the page
  * underneath; pose() says where the building stands on the new cover; set(age, motion) sets the clock of the new outfit
  * and moves its building and letters; outline() draws them flat in the 3D canvas and returns that canvas.
+ * sparks() lends the name and the floors for the sparks to draw, plan() lets the old page lie down in the 3D scene.
  * Returns { before(dt), after(), skip(), done }: call the first two before and after the site draws each frame.
  */
-export function change(theme, site) {
-  const way = WAY[theme] ?? 'open',
-    how = WAYS[way] ?? OPEN;
+export function change(theme, site, from) {
+  const way = WAY[theme] ?? 'plan',
+    how = WAYS[way] ?? PLAN;
   let it = null,
     now = null, // the new page
-    bolt = null,
+    lent = null, // what the sparks draw
     t = -1, // not yet running
     T = -9,
     W = 1,
@@ -235,12 +171,6 @@ export function change(theme, site) {
     it.gl.setSize(W, H, false);
     it.M.setSize(Math.round(W * d), Math.round(H * d));
     it.P.asp.value = W / H;
-    const s = Math.min(1.25, devicePixelRatio);
-    it.sky.dispose();
-    it.sky.image.width = Math.round(W * s);
-    it.sky.image.height = Math.round(H * s);
-    it.pen.setTransform(s, 0, 0, s, 0, 0);
-    it.lit = true;
     return d;
   };
   const show = (texture, canvas) => {
@@ -254,15 +184,13 @@ export function change(theme, site) {
     const { P, gl } = it,
       after = Math.max(0, T),
       knocks = how.ball ? P.path.value.slice(1, it.legs - 1).map((q) => q.z) : (how.knocks ?? []),
-      jolt = (T > 0 && T < 0.5 && how.H ? Math.exp(-T * 9) * 0.011 : 0) + knocks.reduce((s, at) => s + (T > at ? Math.exp(-(T - at) * 16) * 0.0035 : 0), 0);
+      jolt = knocks.reduce((s, at) => s + (T > at ? Math.exp(-(T - at) * 16) * 0.0035 : 0), 0);
     P.T.value = T;
     P.t.value = Math.max(0, t);
     P.clock.value = clock;
-    P.dark.value = how.H ? how.dark(after) * clamp(t / Math.max(0.01, how.H - 0.1)) ** 1.3 : 0;
+    P.dark.value = how.H ? how.dark(after) * smooth(clamp(t / how.H)) : 0;
     P.k.value.set(...(T < 0 && how.H ? [0, 0, 0, 0] : how.k(T, t, how.ball && ballAt(it, T))));
     P.shake.value.set(Math.sin(t * 91) * jolt, Math.cos(t * 77) * jolt);
-    P.flash.value = how.H && T >= 0 ? Math.exp(-T * 11) * 0.9 : 0;
-    drawBolt(it, bolt, T, W, H);
     it.screen.material = it.look(way);
     if (how.streets && T >= 0 && P.k.value.y < 1) {
       const town = it.town();
@@ -272,13 +200,22 @@ export function change(theme, site) {
       gl.setRenderTarget(null);
     }
     gl.render(it.scene, it.flat);
+    if (lent && T > 0 && T < 2.8) {
+      it.fire.move(lent.things, T);
+      gl.autoClear = false;
+      gl.render(it.fire.scene, lent.camera);
+      gl.autoClear = true;
+    }
+    if (it.bad.shader) throw new Error('A shader failed');
   }
   async function begin() {
     hush(9000);
     it = kit ??= make();
+    it.bad.shader = false;
     const d = size(),
       old = await picture(d, site.redraw),
       { P } = it;
+    it.canvas.style.transition = '';
     show(it.A, old.canvas);
     show(it.B, old.canvas);
     P.hot.value.set(HOT[theme] ?? HOT['']);
@@ -298,14 +235,35 @@ export function change(theme, site) {
     await nextFrame();
     site.set(Math.max(0, -how.wake), how.motion(0));
     await nextFrame();
+    if (how === PLAN) {
+      // from here on the page itself shows it
+      site.plan(old.canvas);
+      await nextFrame();
+      await nextFrame();
+      now = old;
+      it.canvas.style.transition = 'none';
+      it.canvas.style.opacity = 0;
+      return (it.running = !over);
+    }
     now = await picture(d, site.redraw);
     show(it.B, now.canvas);
     const { x, y, up, half } = site.pose(),
-      land = way === 'toe' ? y + up * 0.86 : y;
-    P.at.value.set(x, land);
+      { at } = P;
+    if (way === 'toe') at.value.set(x, y + up * 0.86);
+    else if (from) at.value.set(from.x / W, 1 - from.y / H);
+    else at.value.set(x, y);
+    if (how.bang) {
+      // the lettering is as wide as the screen, so it stays near the middle
+      const room = W > H ? 0.06 : 0.015;
+      at.value.x = Math.min(0.5 + room, Math.max(0.5 - room, at.value.x));
+      at.value.y = Math.min(0.58, Math.max(0.42, at.value.y));
+    }
     P.box.value.set(x, y + up, y - up, half);
-    if (how.H) bolt = forge(x * W, (1 - land) * H, W, H);
-    if (how.ball) rack(it, x, land, W / H);
+    if (how.ball) rack(it, at.value.x, at.value.y, W / H);
+    if (how.sparks) {
+      lent = site.sparks();
+      it.sparks(lent).lay(lent.things, lent.camera, at.value, W / H, it.canvas.height);
+    }
     if (how.streets) it.town().lay(W / H);
     if (how.bang) {
       shout(it.word.image, W / H);
@@ -324,6 +282,7 @@ export function change(theme, site) {
     if (over) return;
     over = true;
     site.set(null, null);
+    if (how === PLAN) site.plan(null);
     hush(1200);
     if (!it) return finish();
     it.running = false;
@@ -331,7 +290,7 @@ export function change(theme, site) {
     setTimeout(() => {
       it.canvas.remove();
       // nothing big is kept between two changes
-      for (const x of [it.A, it.B, it.outline, it.word, it.sky, it.M]) x.dispose();
+      for (const x of [it.A, it.B, it.outline, it.word, it.M]) x.dispose();
       for (const x of [it.A, it.B]) x.image = document.createElement('canvas');
       finish();
     }, 260);
@@ -349,16 +308,21 @@ export function change(theme, site) {
       clock += dt;
       T = t - how.H;
       if (t >= how.end) return end();
-      site.set(Math.max(0, T - how.wake), how.motion(T));
+      site.set(Math.max(0, T - how.wake), how.motion(T), T);
     },
     after() {
-      if (!it?.running || over) return;
+      if (!it?.running || over || how === PLAN) return;
       if (T >= 0) {
         now.live();
         show(it.B, now.canvas);
         if (how.mask) show(it.outline, site.outline());
       }
-      draw();
+      try {
+        draw();
+      } catch (err) {
+        console.warn('The change was cut short', err);
+        end();
+      }
     },
     skip: () => now && end(),
   };
