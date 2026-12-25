@@ -793,6 +793,9 @@ body:not(.flat) :is(#tower, #used).drag {
   background: var(--field);
 }
 /* the title lies on the page, so the model can pass over it; the words stay in front */
+.step {
+  scroll-margin-top: calc(var(--bar) * -1);
+}
 .step h2 {
   z-index: 1;
   height: var(--tall);

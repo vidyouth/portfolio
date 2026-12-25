@@ -89,7 +89,7 @@ export function mountTerrain(host, { calm = false } = {}) {
     gl.vertexAttribPointer(l, k, gl.FLOAT, false, 12, o);
   }
   gl.uniform1f(uni.rows, ROWS);
-  const css = getComputedStyle(document.documentElement);
+  const css = getComputedStyle(host);
   gl.uniform3f(uni.line, ...rgb(hex6(css.getPropertyValue('--paper').trim())));
   const ground = rgb(hex6(css.getPropertyValue('--ink').trim()));
   gl.uniform3f(uni.ground, ...ground);

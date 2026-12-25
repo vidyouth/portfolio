@@ -1,0 +1,57 @@
+// Orbit: the ground drops away. The building comes apart into eight rooms that float above a planet while the sun comes up.
+import * as THREE from 'three';
+import { U, free, mat } from './kit';
+import { sunAt } from './planet';
+import { row, twoRows } from './shapes';
+
+export default function orbit() {
+  const scene = new THREE.Scene(),
+    sun = { value: new THREE.Vector3() };
+  const hull = (letter) =>
+    mat(
+      'varying vec3 vN,vW,vP;varying float vT;attribute float tint;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vP=position;vN=facing(normal);vT=tint;gl_Position=projectionMatrix*viewMatrix*w;}',
+      `varying vec3 vN,vW,vP;varying float vT;uniform vec3 sun,mouse;uniform float age,letter;
+void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(vN);if(dot(n,v)<0.)n=-n;vec3 L=normalize(sun-vW);float f=1.-max(dot(n,v),0.),up=smoothstep(.2,2.4,age);
+ vec3 base=vT>1.5&&vT<2.5?vec3(.05,.052,.06):vT<.5&&letter<.5?vec3(.62,.20,.07):vec3(.78,.78,.76);
+ // thin joints between the plates
+ float seam=smoothstep(.0,.012,abs(fract(vP.x*3.+.02)-.5))*smoothstep(.0,.012,abs(fract(vP.y*3.+.13)-.5));
+ vec3 c=base*(vec3(.02,.027,.05)+vec3(.05,.13,.36)*pow(max(0.,-n.y*.85+.18),1.4)*.8+vec3(1.,.88,.74)*max(0.,dot(n,L))*1.55*up)*mix(.72,1.,seam);
+ c+=base*vec3(.30,.40,.62)*max(0.,dot(n,normalize(vec3(.5,.7,.9))))*.42;
+ c+=vec3(1.,.80,.60)*pow(f,3.)*max(0.,dot(-v,L)*.5+.5)*1.25*up+vec3(.10,.32,1.)*pow(f,2.5)*max(0.,-n.y+.25)*.75;c+=vec3(1.,.95,.9)*pow(max(0.,dot(reflect(-v,n),L)),60.)*1.7*up;
+ vec2 m=vW.xy-mouse.xy;c+=base*vec3(.5,.65,1.)*exp(-dot(m,m)*1.1)*.18;gl_FragColor=vec4(c,1.);}`,
+      { sun, letter: { value: letter } },
+      { side: THREE.DoubleSide },
+    );
+  const model = hull(0),
+    plate = hull(1);
+  let still = [];
+  return {
+    scene,
+    bloom: 0.5,
+    fov: 30,
+    letter: { depth: 0.3, bevel: 0.02 },
+    apart: 0.42, // how far the floors of the building on the cover have come from each other
+    spin: 0.16,
+    dress: (geo, kind) => free(new THREE.Mesh(geo, kind === 'letter' ? plate : model)),
+    name({ W, V, wide, shapes }) {
+      if (!wide) return (still = twoRows(shapes, W, W * 0.25).map(([x, y, s]) => ({ p: [x, y - V * 0.33, 0.2], r: [0, 0, 0], s })));
+      // the building stands between VID and YUTH
+      const gap = W * 0.2;
+      return (still = row(shapes, W * 0.93 - gap, V, 1.08).map(([x, s], i) => ({
+        p: [x + (i < 3 ? -gap / 2 : gap / 2), V * [0.09, 0.13, 0.07, 0.12, 0.06, 0.14, 0.09][i], [-0.4, 0.2, -0.1, 0.3, -0.5, 0, 0.2][i]],
+        r: [[0.1, -0.12, 0.06, -0.08, 0.14, -0.1, 0.05][i], [0.22, -0.3, 0.16, 0.26, -0.2, 0.18, -0.3][i], [-0.06, 0.08, 0.03, -0.07, 0.05, -0.06, 0.08][i]],
+        s,
+      })));
+    },
+    update({ letters, W }) {
+      const t = U.time.value,
+        [x, y] = sunAt(U.age.value);
+      sun.value.set(x * 6.3, y * 6.3 + 0.5, -3.2);
+      if (W > 6)
+        letters.forEach((l, i) => {
+          const [a, b, c] = still[i].r;
+          l.rotation.set(a + Math.sin(t * 0.31 + i * 1.7) * 0.1, b, c + Math.sin(t * 0.23 + i * 2.9) * 0.05);
+        });
+    },
+  };
+}

@@ -42,6 +42,7 @@ export async function loadModels() {
     mesh.scale.setScalar(4); // positions are stored as a quarter of their size
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.frustumCulled = false;
+    mesh.userData.colours = m.groups.map(([colour]) => colour);
     return { mesh, mats, height: m.height };
   };
   return Object.assign(model, { warm, tints });

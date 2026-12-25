@@ -42,6 +42,89 @@
   --track-by: -0.02em;
 }
 
+/* ---------- City ---------- */
+:root[data-theme='city'] {
+  --night: #0b070e;
+  --lume: #ffffff;
+  --spark: #ff7d92;
+  --bolt: #ff2a4d;
+  --lilac: #ffc2cd;
+  --deep: #1f0f1c;
+  --mid: #ff2a4d;
+  --air: linear-gradient(#0b070e, #14080f 60%, #2b0a17);
+  --big: 'Anybody Variable', Heros, sans-serif;
+  --heavy: 900;
+  --wide: 75%;
+  --track-by: -0.02em;
+  --m-warm: #ff2a4d;
+  --m-paper: #ffffff;
+  --m-ink: #17151b;
+  --m-stone: #c9c5cc;
+  --m-sand: #f1edf2;
+}
+/* every project has the light of its own screen in the street: LIGHT in src/outfits/street.js */
+[data-theme='city'] {
+  & [data-slug='referrai'] { --glow: #ff2a4d; }
+  & [data-slug='rectifyclip'] { --glow: #2a6bff; --ink-on: #fff; }
+  & [data-slug='logpulse'] { --glow: #ffab0a; }
+  & [data-slug='vuln-triage'] { --glow: #8a3dff; --ink-on: #fff; }
+  & [data-slug='intentbridge'] { --glow: #ff5a14; }
+  & [data-slug='floorplan-rlvr'] { --glow: #00b8d9; }
+  & [data-slug='quill'] { --glow: #ff3d9a; }
+  & [data-slug='hackforge'] { --glow: #2ad16b; }
+}
+[data-theme='city'] body [data-slug] {
+  --mid: var(--glow);
+  --pale: color-mix(in srgb, var(--glow) 40%, #fff);
+  --stone: var(--glow);
+  --spark: color-mix(in srgb, var(--glow) 72%, #fff);
+  --terracotta: var(--spark);
+  --warm: var(--spark);
+  --mark-terracotta: var(--spark);
+  --mark-stone: var(--spark);
+  --thread: var(--spark);
+  --bolt: var(--glow);
+  --lilac: var(--pale);
+  --deep: color-mix(in srgb, var(--glow) 14%, #0b070e);
+  --sheet: var(--deep);
+  --sand: var(--deep);
+  --s-lil: var(--lilac);
+  --s-deep: var(--deep);
+}
+:root[data-theme='city'] body :is(.step.step, #hero, #next .big) {
+  --field: var(--glow) !important;
+  --on: var(--ink-on, #0a0a0c) !important;
+  --mark: var(--on) !important;
+  --btn: var(--on) !important;
+  --btn-text: var(--glow) !important;
+  color: var(--on);
+}
+:root[data-theme='city'] body.flat #tour .step.step {
+  background: var(--glow);
+}
+[data-theme='city'] #main :is(#hero, #next .big) {
+  --terracotta: #fff; /* the one letter that stands out */
+  background: repeating-radial-gradient(circle at 70% 62%, #0000001a 0 14vh, transparent 14vh 28vh) var(--glow);
+}
+:root[data-theme='city'] body .number b {
+  color: var(--glow);
+}
+/* ---------- Posters ---------- */
+:root[data-theme='posters'] {
+  --night: #121110;
+  --lume: #f5eddb;
+  --spark: #ff3a1c;
+  --lilac: #ffb1c6;
+  --deep: #26231f;
+  --mid: #ff3a1c;
+  --air: #f5eddb;
+  --big: 'Anybody Variable', Heros, sans-serif;
+  --heavy: 900;
+  --wide: 75%;
+  --track-by: -0.03em;
+  --number: 'Abril Fatface', Heros, serif;
+}
+
 /* ---------- every outfit ---------- */
 :root[data-struck] {
   color-scheme: dark;
@@ -88,18 +171,80 @@
   --s-wht: var(--lume);
   --s-deep: var(--deep);
 }
-[data-struck] body [data-scene] {
+/* ink on paper, and flat sheets of colour */
+:root[data-theme='posters'][data-struck] {
+  color-scheme: light;
+  --terracotta: #ff3a1c;
+  --ink: #121110;
+  --paper: #f5eddb;
+  --stone: #ffb1c6;
+  --sand: #ffc21a;
+  --bg: #f5eddb;
+  --fg: #121110;
+  --sheet: #fff8e8;
+  --tint: #ffc21a;
+  --head: #121110fc;
+  --accent: #ff3a1c;
+  --on-accent: #121110;
+  --warm: #b8260d;
+  --quiet: #57524a;
+  --rule: #12111040;
+  --hatch: #12111014;
+  --thread: #12111066;
+  --track: #e2d8c1;
+  --ink-rgb: 18, 17, 16;
+  --shade: #2c1208;
+  --f-terracotta: #ff3a1c;
+  --f-sand: #ffc21a;
+  --f-stone: #ffb1c6;
+  --f-ink: #121110;
+  --f-paper: #f5eddb;
+  --on-terracotta: #121110;
+  --on-sand: #121110;
+  --on-stone: #121110;
+  --on-ink: #f5eddb;
+  --on-paper: #121110;
+  --mark-terracotta: #121110;
+  --mark-stone: #b8260d;
+  --btn-terracotta: #121110;
+  --btn-text-terracotta: #f5eddb;
+  --btn-text-stone: #f5eddb;
+}
+[data-theme='posters'] :is(#bar, #count) {
+  color: #f5eddb;
+  border-color: #121110;
+}
+[data-theme='posters'] body :is(#about, #skills) {
+  --bg: #2140ff;
+  --fg: #f5eddb;
+  --quiet: #e3dcf0;
+  --rule: #f5eddb66;
+  --accent: #ffc21a;
+  --warm: #ffc21a;
+  background: var(--bg);
+  color: var(--fg);
+}
+/* ink on red, the hills too */
+[data-theme='posters'] body #end {
+  --ink: #ff3a1c;
+  --paper: #121110;
+  --terracotta: #121110;
+  --focus: #121110;
+  --stone: #121110;
+  color-scheme: light;
+}
+[data-struck]:not([data-theme='posters']) body [data-scene] {
   --s-yel: var(--bolt, var(--spark));
   --s-mag: var(--mid);
   --s-card-on: var(--lume);
 }
-[data-struck] body [data-scene='referrai'] {
+[data-struck]:not([data-theme='posters']) body [data-scene='referrai'] {
   --s-mag: var(--lume);
 }
 [data-struck] body :is(.stat b, .figure b, .facts b, .number b) {
   letter-spacing: 0.01em; /* so that a decimal point is seen */
 }
-[data-struck] body {
+[data-struck]:not([data-theme='posters']) body {
   background: var(--night);
 }
 /* one sky behind the whole page */
@@ -128,7 +273,7 @@
     opacity: 0.25;
   }
 }
-[data-struck] body :is(.step, .field, #hero, .band, .number, .outcome, #next, #next .big, #end, #foot) {
+[data-struck]:not([data-theme='posters']) body :is(.step, .field, #hero, .band, .number, .outcome, #next, #next .big, #end, #foot) {
   background: none;
 }
 [data-struck] body canvas.lines {
@@ -139,7 +284,8 @@
 }
 [data-struck] body :is(.name, .say h2, .sec h2, .band h2, #end h2, .number b, .lost h1, .lost .big, .cover h1, .play .line, .stat b, .figure b, .dialog [data-out], .facts b, .sub) {
   font-family: var(--big);
-  font-weight: 400;
+  font-weight: var(--heavy, 400);
+  font-stretch: var(--wide, 100%);
   letter-spacing: var(--track-by);
 }
 [data-struck] body :is(.back .name, .step .name) {
@@ -147,10 +293,11 @@
 }
 [data-struck] body .pt {
   font-family: var(--big);
-  font-weight: 400;
+  font-weight: var(--heavy, 400);
+  font-stretch: var(--wide, 100%);
   letter-spacing: var(--track-by);
 }
-[data-struck] body .poster {
+[data-struck]:not([data-theme='posters']) body .poster {
   & [fill='#b94b32'], & [fill='#B94B32'] { fill: var(--mid); }
   & [stroke='#b94b32'] { stroke: var(--spark); }
   & [fill='#d8d0c1'] { fill: var(--pale); }
@@ -163,8 +310,43 @@
   & [stroke='#f1eee7'] { stroke: var(--lume); }
 }
 /* white letters are lost on the pale sheets */
-[data-struck] body .poster:has(> rect:first-child[fill='#d8d0c1']) .pt[fill='#f1eee7'] {
+[data-struck]:not([data-theme='posters']) body .poster:has(> rect:first-child[fill='#d8d0c1']) .pt[fill='#f1eee7'] {
   fill: var(--night);
+}
+[data-theme='posters'] body .poster {
+  & [fill='#b94b32'], & [fill='#B94B32'] { fill: #ff3a1c; }
+  & [stroke='#b94b32'] { stroke: #ff3a1c; }
+  & [fill='#d8d0c1'] { fill: #ffc21a; }
+  & [stroke='#d8d0c1'] { stroke: #ffc21a; }
+  & [fill='#a7a69b'] { fill: #ffb1c6; }
+  & [stroke='#a7a69b'] { stroke: #ffb1c6; }
+  & [fill='#20201e'] { fill: #121110; }
+  & [stroke='#20201e'] { stroke: #121110; }
+  & [fill='#f1eee7'] { fill: #f5eddb; }
+  & [stroke='#f1eee7'] { stroke: #f5eddb; }
+}
+/* these letters are made for large sizes, and need more room in small ones */
+:is([data-theme='posters'], [data-theme='city']) body :is(.sub, .play .line, .story h2) {
+  --wide: 100%;
+  --track-by: 0;
+  --heavy: 800;
+}
+:root:is([data-theme='city'], [data-theme='posters'], [data-theme='stardust'], [data-theme='orbit']) body [data-scene='hackforge'] {
+  --s-card-on: var(--night);
+}
+[data-theme='posters'] body [data-scene='floorplan-rlvr'] {
+  --s-yel: #ffc21a;
+}
+/* cream is lost on yellow and on pink */
+[data-theme='posters'] body .poster:has(> rect:first-child:is([fill='#d8d0c1'], [fill='#a7a69b'])) .pt[fill='#f1eee7'] {
+  fill: #121110;
+}
+[data-theme='posters'] body :is(.stat b, .figure b, .facts b, .number b) {
+  --big: var(--number);
+  --heavy: 400;
+}
+[data-struck] body .cover h1 span {
+  font-weight: inherit;
 }
 /* photographs and still pictures take the colour of the light */
 [data-struck] body :is(#about figure, #grid a) {
@@ -185,7 +367,8 @@
 }
 [data-struck] body .mast {
   font-family: var(--big);
-  font-weight: 400;
+  font-weight: var(--heavy, 400);
+  font-stretch: var(--wide, 100%);
 }
 @media (min-width: 761px) {
   [data-struck] body .cover {
@@ -247,8 +430,10 @@
 [data-struck] .flat #plan {
   display: none;
 }
-[data-struck] .flat .slot img,
-[data-struck] .flat .room img {
+:is([data-theme='city'], [data-theme='posters']) .flat :is(.slot, .room) img {
+  filter: grayscale(1) contrast(1.15);
+}
+:is([data-theme='tesla'], [data-theme='stardust'], [data-theme='orbit']) .flat :is(.slot, .room) img {
   filter: grayscale(1) brightness(0.8) sepia(1) hue-rotate(188deg) saturate(3.2);
 }
 @media (min-width: 761px) {
@@ -259,5 +444,398 @@
 }
 [data-struck] body .lost {
   background: none;
-  color: var(--lume);
+  color: var(--fg);
+}
+
+/* ---------- the planet of Orbit ---------- */
+:root[data-theme='orbit'] {
+  --night: #050914;
+  --lume: #eef5ff;
+  --spark: #ffc58a;
+  --bolt: #8fc2ff;
+  --lilac: #bcd6ff;
+  --deep: #0d1830;
+  --mid: #4f8fe6;
+  --air: linear-gradient(#04060d 55%, #0b1c3d);
+  --big: 'Kumbh Sans Variable', Heros, sans-serif;
+  --heavy: 300;
+  --track-by: -0.05em;
+}
+.sky {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+[data-theme='orbit'] body canvas.lines {
+  opacity: 0.14;
+}
+@media (min-width: 761px) {
+  [data-theme='orbit'] #open #tower {
+    inset: calc(var(--bar) + 3vh) 49% 35vh 32%;
+  }
+}
+
+/* ---------- City and Posters: a place instead of a cover and project pages (src/outfits/worlds.js) ---------- */
+.world {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  pointer-events: none;
+}
+.tip {
+  display: none;
+}
+:root[data-world] body {
+  & #about {
+    background: var(--world, var(--night));
+  }
+  & #tour .step {
+    --on: #fff !important;
+    background: none;
+    color: #fff;
+  }
+  & #tour .field {
+    background: none;
+  }
+  & #tour :is(h2, .what) {
+    opacity: var(--show, 0);
+  }
+  & #tour .name,
+  & #tour .name * {
+    --t: 1;
+    transform: none;
+  }
+  & #tour .btn {
+    background: #fff;
+    color: #0a0a0c;
+    box-shadow: inset 0 0 0 1.5px #fff;
+  }
+  & #tour .btn:hover {
+    background: none;
+    color: #fff;
+  }
+  & #tour .figure {
+    display: block;
+  }
+}
+:root[data-world='posters'] body #about {
+  background: #2140ff;
+}
+/* the screen in the street says the name and the figure, and all of it is the link */
+:root[data-world='city'] body {
+  & .cover::before,
+  & #tour .inside::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 0;
+    height: 52vh;
+    background: linear-gradient(transparent, #050308d9 70%);
+    pointer-events: none;
+  }
+  & .cover::before {
+    bottom: -4.5vh;
+  }
+  & #tour .inside::before {
+    opacity: var(--show, 0);
+  }
+  & #tour .step h2 {
+    z-index: 4;
+    display: block;
+    padding: var(--bar) 0 0;
+    pointer-events: none;
+  }
+  & #tour .step h2 a {
+    display: block;
+    height: 64vh;
+    margin-inline: 8vw;
+    padding: 0;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    font-size: 16px;
+    outline-color: #fff;
+  }
+  & #tour .step h2 .name {
+    opacity: 0;
+  }
+  & #tour .step .what {
+    inset: auto 0 0;
+    width: auto;
+    padding: 0 3vw 4.5vh;
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 24em);
+    align-items: end;
+    justify-items: start;
+  }
+  & #tour .step .figure {
+    grid-row: 1 / 4;
+    margin: 0;
+    max-width: 18em;
+    font-weight: 700;
+    font-size: clamp(16px, 1.3vw, 20px);
+  }
+  & #tour .figure b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  & #open .cover h1 {
+    font-weight: 800;
+    font-stretch: 110%;
+    letter-spacing: -0.02em;
+  }
+}
+/* a poster on the left, its words on the right */
+:root[data-world='posters'] body {
+  & #open {
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  & #open:active {
+    cursor: grabbing;
+  }
+  & #tower {
+    pointer-events: none;
+  }
+  & .tip {
+    display: block;
+    font-weight: 700;
+  }
+  & #tour .step {
+    color: #f5eddb;
+  }
+  & #tour .step h2 {
+    display: grid;
+    align-content: end;
+    height: 47vh;
+    padding: 0 4vw 0 54%;
+    text-align: left;
+    pointer-events: none;
+  }
+  & #tour .step h2 a {
+    padding: 0;
+    pointer-events: auto;
+  }
+  & #tour .step .name {
+    width: auto;
+    font-size: min(6.4vw, 11.5vh);
+    line-height: 0.92;
+    margin: 0;
+    white-space: normal;
+  }
+  & #tour .step.m .name {
+    font-size: min(4.6vw, 8.6vh);
+  }
+  & #tour .step .what {
+    inset: 50vh 4vw auto 54%;
+    width: auto;
+    max-width: 34em;
+    display: block;
+  }
+  & #tour .figure {
+    font-weight: 700;
+    margin-bottom: 2.6vh;
+  }
+  & #tour .figure b {
+    color: #ff3a1c;
+    font-size: min(6.4vw, 11vh);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  & #tour .btn {
+    background: #ff3a1c;
+    color: #121110;
+    box-shadow: inset 0 0 0 1.5px #ff3a1c;
+  }
+  & #tour .btn:hover {
+    background: none;
+    color: #f5eddb;
+  }
+}
+@media (min-width: 761px) {
+  :root[data-world='posters'] body {
+    & .cover {
+      bottom: 0;
+      padding: 0;
+      grid-template-columns: max-content 1fr minmax(0, 30em);
+      gap: 0;
+      color: #f5eddb;
+    }
+    & .cover::before {
+      content: '';
+      grid-area: 1 / 3 / 7 / 4;
+      align-self: stretch;
+      background: #121110;
+    }
+    & #open .cover h1 {
+      grid-area: 1 / 1 / 7 / 2;
+      padding: 18px 26px 22px var(--pad);
+      background: #f5eddb;
+      color: #121110;
+      font-size: min(3vw, 6.4vh);
+      font-weight: 900;
+      font-stretch: 75%;
+      line-height: 0.98;
+    }
+    & .cover > :not(h1) {
+      grid-column: 3;
+      padding-inline: 26px var(--pad);
+    }
+    & .cover p:first-of-type {
+      grid-row: 1;
+      padding-top: 22px;
+    }
+    & .tip {
+      grid-row: 2;
+    }
+    & .cv {
+      grid-row: 3;
+    }
+    & .cover .row {
+      grid-row: 4;
+    }
+    & .calls {
+      grid-row: 5;
+      padding-bottom: 24px;
+    }
+  }
+}
+@media (max-aspect-ratio: 19/20) {
+  :root[data-world='city'] body #tour .step {
+    & h2 a {
+      height: 58vh;
+      margin-inline: 0;
+    }
+    & .what {
+      display: block;
+      padding: 0 20px 20px;
+    }
+    & .figure {
+      margin-bottom: 10px;
+    }
+    & .tag {
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+  }
+  :root[data-world='posters'] body #tour .step {
+    & h2 {
+      height: 61vh;
+      padding: 0 20px;
+    }
+    & .name.name {
+      font-size: 10.5vw;
+    }
+    & .what {
+      inset: 62.5vh 20px auto;
+    }
+    & .figure {
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+    & .figure b {
+      font-size: 42px;
+      margin: 0;
+    }
+    & .meta {
+      margin-bottom: 2px;
+      font-size: 15px;
+    }
+    & .tag {
+      font-size: 15px;
+      margin-bottom: 10px;
+    }
+  }
+}
+/* on a phone the words of the cover move to the foot of the page, clear of the name */
+@media (max-width: 760px) {
+  :root[data-world] body {
+    & .cover {
+      top: auto;
+      bottom: 0;
+      width: 100%;
+      padding-block: 16px 18px;
+      row-gap: 6px;
+    }
+    & #open .cover h1 {
+      font-size: min(5.6vw, 26px);
+      line-height: 1.08;
+      white-space: normal;
+    }
+    & .cover p {
+      margin: 4px 0 6px;
+      font-size: 16px;
+      line-height: 1.36;
+    }
+  }
+  :root[data-world='city'] body {
+    & .cover::before {
+      bottom: 0;
+      height: 130%;
+    }
+    & #open .cover h1 {
+      font-stretch: 100%;
+    }
+  }
+  :root[data-world='posters'] body {
+    & .cover {
+      background: #121110;
+      color: #f5eddb;
+    }
+    & #open .cover h1 {
+      font-size: min(8vw, 36px);
+      line-height: 0.98;
+    }
+    & .cover .btn {
+      background: #f5eddb;
+      color: #121110;
+      box-shadow: inset 0 0 0 1.5px #f5eddb;
+    }
+    & .cover .btn.line {
+      background: none;
+      color: #f5eddb;
+    }
+  }
+}
+/* a tablet held upright has a name in two rows too */
+@media (min-width: 761px) and (max-aspect-ratio: 19/20) {
+  :root[data-world] body #tour .step .what {
+    max-width: 40em;
+  }
+}
+/* a small laptop, or a tablet: the links instead of the two buttons, so that the words stay below the name */
+@media (min-width: 761px) and (max-width: 1099px) {
+  [data-struck] body .cover {
+    & .row {
+      display: none;
+    }
+    & .cv {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1em;
+      max-width: none;
+    }
+  }
+}
+@media (min-width: 761px) and (max-height: 640px) {
+  :root[data-world='posters'] body #tour .step {
+    & h2 {
+      height: 39vh;
+    }
+    & .what {
+      inset-block-start: 42vh;
+    }
+  }
 }

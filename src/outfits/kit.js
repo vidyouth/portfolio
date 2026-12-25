@@ -42,3 +42,9 @@ export function edges(geo, angle = 25, shortest = 0) {
   for (let i = 0; i < p.length; i += 6) if (Math.hypot(p[i] - p[i + 3], p[i + 1] - p[i + 4], p[i + 2] - p[i + 5]) >= shortest) out.push(p.slice(i, i + 6));
   return out;
 }
+export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export const mix = (a, b, k) => a + (b - a) * k;
+export const hash = (n) => {
+  const x = Math.sin(n * 127.1 + 11.7) * 43758.5453;
+  return x - Math.floor(x);
+};

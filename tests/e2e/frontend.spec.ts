@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { OUTFITS } from '../../src/outfits/list';
 
 const SLUGS = ['referrai', 'rectifyclip', 'logpulse', 'vuln-triage', 'intentbridge', 'floorplan-rlvr', 'quill', 'hackforge'];
 
@@ -250,7 +251,7 @@ test('without a graphics card the page falls back to still pictures', async ({ p
 
 test('project buttons are readable in every colour', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const theme of ['light', 'dark', 'red', 'tesla', 'stardust']) {
+  for (const theme of ['light', 'dark', 'red', ...OUTFITS.map((o) => o.id)]) {
     await page.goto('/');
     await page.evaluate((t) => localStorage.setItem('theme', t), theme);
     await page.reload();
@@ -372,12 +373,12 @@ test('every strike brings the next outfit, and the last one a clear sky', async 
   await page.goto('/');
   const html = page.locator('html');
   const call = page.locator('.call:visible').first();
-  for (const id of ['tesla', 'stardust']) {
+  for (const { id } of OUTFITS) {
     await call.click();
     await expect(html).toHaveAttribute('data-theme', id);
   }
   await page.reload(); // it stays on
-  await expect(html).toHaveAttribute('data-theme', 'stardust');
+  await expect(html).toHaveAttribute('data-theme', OUTFITS.at(-1)!.id);
   await expect(call).toHaveText('Clear the sky');
   await call.click();
   await expect(html).not.toHaveAttribute('data-theme', /./);
@@ -388,4 +389,42 @@ test('every strike brings the next outfit, and the last one a clear sky', async 
   await expect(html).not.toHaveAttribute('data-theme', /./);
   await call.click();
   await expect(html).toHaveAttribute('data-theme', 'stardust');
+});
+
+test('City and Posters take the place of the cover, and their projects are still links', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'drawn by the processor here, so once is enough');
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await page.addInitScript(() => {
+    // pretend that there is a graphics card, so that the 3D runs
+    const original = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (name: number) {
+      return name === 0x9246 || name === 0x1f01 ? 'Test GPU' : original.call(this, name);
+    };
+    const context = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: WebGLContextAttributes) {
+      if (options) delete options.failIfMajorPerformanceCaveat;
+      return context.call(this, type, options);
+    } as typeof context;
+    if (!localStorage.getItem('theme')) localStorage.setItem('theme', 'city');
+  });
+  const found = problems(page);
+  await page.goto('/');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-world', 'city', { timeout: 20_000 });
+  await expect(page.locator('canvas.world:visible')).toHaveCount(1);
+  // the words of the first project show when you stand in front of its screen
+  await page.evaluate(() => document.querySelector('#tour')!.scrollIntoView());
+  await expect(page.locator('.step').first().locator('.what')).toHaveCSS('opacity', '1', { timeout: 20_000 });
+  // away from the street nothing of it is drawn
+  await page.evaluate(() => document.querySelector('#skills')!.scrollIntoView());
+  await expect(page.locator('canvas.world:visible')).toHaveCount(0, { timeout: 20_000 });
+
+  await page.locator('[data-next]').first().click();
+  await expect(html).toHaveAttribute('data-world', 'posters', { timeout: 20_000 });
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.locator('#tour .step h2 a').nth(6).evaluate((a: HTMLElement) => a.click());
+  await expect(page).toHaveURL(/projects\/quill/);
+  await expect(page.locator('canvas.world:visible')).toHaveCount(0, { timeout: 20_000 });
+  expect(found).toEqual([]);
 });

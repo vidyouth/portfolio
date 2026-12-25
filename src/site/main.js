@@ -11,9 +11,12 @@ import { mountTerrain } from './terrain.js';
 import { canDraw, mountPlay, mountSky } from '../storm/play';
 import { OUTFITS } from '../outfits/list';
 import { starry } from '../outfits/stars';
+import { mountPlanet } from '../outfits/planet';
 import { wardrobe } from '../outfits/wardrobe';
+import { worlds } from '../outfits/worlds';
 import { COLOURS } from './models.js';
-import { PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
+import { art } from './art';
+import { BRIEF, PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -117,6 +120,7 @@ function repaint(theme) {
     else delete root.dataset.struck;
     pressed();
     if (gl) tone(struck);
+    behind(struck);
     effects?.();
     effects = enter(page.hidden ? home : page, false);
   });
@@ -202,19 +206,73 @@ async function build() {
   });
   bodies.forEach((o, i) => (o.i = i));
   gl = { renderer, scene, camera, sun, sky, wall, warm: model.warm, tints: model.tints, tall: z, W: 0, H: 0 };
-  closet = wardrobe(gl, bodies, VIEW, $('.mast').textContent.toUpperCase());
+  const word = $('.mast').textContent.toUpperCase();
+  closet = wardrobe(gl, bodies, VIEW, word);
+  const projects = P.map((p) => ({ slug: p.slug, name: BRIEF[p.slug] ?? short(p), figure: art(p.slug).figure[0], kind: p.category, when: p.when }));
+  places = worlds({ projects, meshes: bodies.map((o) => o.mesh), word, calm, area: $('#open'), choose }, berth);
 }
+/** A poster on the wall was picked: `n` counts the projects from 1. The others strike. */
+function choose(n) {
+  if (n) steps[n - 1].scrollIntoView({ behavior: 'instant' });
+  else strike();
+}
+let places = null; // the outfits that take the place of the cover and the project pages
+/** How far down the projects you are: 0 on the cover, 1 while the first one stands still, 1.5 halfway to the second. */
+function along() {
+  const H = M.H,
+    y = scrollY,
+    at = M.stops.map((s) => s[1].top);
+  if (y >= at[N - 1]) return N;
+  if (y >= at[0]) {
+    const i = at.findLastIndex((a) => y >= a),
+      from = at[i] + (calm ? 0 : HOLD * H);
+    return i + 1 + ease((y - from) / (at[i + 1] - from));
+  }
+  // a little way down the street with the cover, the rest while the first project comes in
+  return 0.3 * ease(y / H) + 0.7 * ease((y - at[0] + H) / H);
+}
+/** Draws the world that is on, wherever it can be seen: behind the cover and behind the projects. */
+function visitWorld(dt, now) {
+  if (!places.on) return;
+  let p = null;
+  if (!home.hidden && !open && M) {
+    const seen = ({ top, bottom }) => top < M.H && bottom > 0;
+    if (seen($('#open').getBoundingClientRect()) || seen($('#tour').getBoundingClientRect())) p = along();
+  }
+  places.draw({ p, dt, now, mouse: calm ? { x: 0, y: 0 } : hand });
+  if (p === null) return;
+  // the words of a project show while you stand in front of it
+  const at = places.on.at ?? p;
+  steps.forEach((el, i) => {
+    const show = calm ? '1' : clamp(1.28 - Math.abs(at - i - 1) * 6, 0, 1).toFixed(2);
+    if (el.dataset.show !== show) el.style.setProperty('--show', (el.dataset.show = show));
+  });
+}
+const hand = { x: 0, y: 0 }; // follows the pointer
+let planet = null;
+/** Puts the planet behind the page, or takes it away. */
+function behind(struck) {
+  const wanted = outfit()?.sky === 'planet';
+  if (!wanted) planet = planet?.stop() ?? null;
+  else if (gl) planet ??= mountPlanet({ calm, struck });
+  planet?.draw(performance.now() / 1000, depth());
+}
+/** How far you are from the cover, in screens. */
+const depth = () => (home.hidden ? 1 : scrollY / innerHeight);
 
 let closet = null; // the outfits for the 3D scene
 /** Gives the 3D scene the colours of the page, or its outfit. */
 function tone(struck) {
   const o = M?.stops[0][0]; // the building on the cover, where the strike lands
-  closet.wear(outfit()?.id, struck && !calm && new THREE.Vector3(o ? ((o.x - M.W / 2) * VIEW) / M.H : 0, 0, 0.6));
+  const on = outfit();
+  places.wear(on?.world && on.id, upcoming(), struck && !calm);
+  if (on?.world) visitWorld(0.016, performance.now() / 1000);
+  closet.wear(on?.world ? null : on?.id, struck && !calm && new THREE.Vector3(o ? ((o.x - M.W / 2) * VIEW) / M.H : 0, 0, 0.6));
   if (closet.on) return;
   const css = getComputedStyle(document.documentElement),
     colour = (name) => css.getPropertyValue(name).trim(),
-    night = css.colorScheme === 'dark'; // one hard lamp in a dark room
-  gl.warm.set(colour('--terracotta'));
+    night = css.colorScheme === 'dark' && !on?.world; // one hard lamp in a dark room
+  gl.warm.set(colour('--m-warm') || colour('--terracotta'));
   for (const [k, v] of Object.entries(COLOURS)) gl.tints[k].set(colour(`--m-${k}`) || v);
   gl.sky.intensity = night ? 0.5 : 1.3;
   gl.sun.intensity = night ? 2.7 : 2.35;
@@ -306,7 +364,7 @@ const berth = document.createComment('the canvas'); // its own place
 canvas.before(berth);
 function moor() {
   if (!gl) return;
-  const a = !M || open || home.hidden ? null : ys > M.stops[0].at(-1).a ? $('.shelf') : ys < M.H * 0.9 ? $('#open') : null;
+  const a = !M || open || home.hidden ? null : ys > M.stops[0].at(-1).a ? $('.shelf') : ys < M.H * 0.9 && !places.on ? $('#open') : null;
   if (a !== dock.at) {
     const was = canvas.getBoundingClientRect();
     dock.at = a;
@@ -355,8 +413,11 @@ function pose(o, s, y, t, u, r) {
   // u: pixels to world units; y: scroll
   const { H, W } = M,
     flat = (x, py) => r.p.set((x - W / 2) * u, (H / 2 - py) * u, 0);
-  if (s.kind === 'open') {
-    floor(o, s, y + dock.y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7 + jolt * 0.5, 0.16 * Math.sin(t * 0.22));
+  if (places.on && s.kind !== 'used') {
+    flat(W / 2, H / 2);
+    r.s = 0; // it stands in the street, or on a poster
+  } else if (s.kind === 'open') {
+    floor(o, s, y + dock.y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7 + jolt * 0.5 + (closet.on?.apart ?? 0), 0.16 * Math.sin(t * 0.22));
     if (pick === o.i) r.p.x += r.s * 0.7;
     const back = closet.on?.back;
     if (back) {
@@ -439,7 +500,7 @@ function where(o, y, ys, t, u, r) {
 }
 
 /** False on stretches of the homepage that have no model, so nothing is drawn there. */
-const near = (y) => M.stops.some((S) => S.some((s) => y > s.a - M.H * 1.1 && y < s.b + M.H * 1.1));
+const near = (y) => M.stops.some((S) => S.some((s) => (!places.on || s.kind === 'used') && y > s.a - M.H * 1.1 && y < s.b + M.H * 1.1));
 
 let lines = null;
 let ys = 0,
@@ -451,6 +512,13 @@ let ys = 0,
 function frame(now) {
   if (!running) return;
   requestAnimationFrame(frame);
+  if (!document.hidden) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    hand.x += (clamp(aim.x * 2, -1, 1) - hand.x) * (1 - Math.exp(-dt * 5));
+    hand.y += (clamp(aim.y * 2, -1, 1) - hand.y) * (1 - Math.exp(-dt * 5));
+    visitWorld(dt, now / 1000);
+    planet?.draw(now / 1000, depth());
+  }
   if (!document.hidden) lines?.draw(Math.min((now - last) / 1000, 0.05), now / 1000);
   ahead = open ? upNext() : null;
   document.body.classList.toggle('ahead', !!ahead);
@@ -766,7 +834,7 @@ function show() {
 }
 /** Starts the scroll effects and line drawings of the page that is now showing. */
 function enter(root, first) {
-  const stop = [mountMotion(root, { calm }), outfit()?.stars && starry()];
+  const stop = [mountMotion(root, { calm }), outfit()?.sky === 'stars' && starry()];
   const mast = $('.mast', root),
     room = $('.room', root);
   if (mast) {
@@ -790,7 +858,7 @@ function enter(root, first) {
     stop.push(sky?.stop, typeof field === 'function' ? field : field?.stop, gl && mountTerrain(room, { calm }), mountThread(root, { calm }));
   }
   if (gl) {
-    const spreads = $$('.step, #hero, .number, #next .big', root).map((el) => ({
+    const spreads = $$(places.on || outfit()?.world ? '#hero, .number, #next .big' : '.step, #hero, .number, #next .big', root).map((el) => ({
       el,
       settle: el.matches('.step'),
       id: P.findIndex((p) => p.slug === el.dataset.slug),
@@ -803,7 +871,7 @@ function enter(root, first) {
     });
   }
   if (!mast) stop.push(mountPlay(root, calm));
-  return () => stop.forEach((f) => f?.());
+  return () => stop.forEach((f) => f && f());
 }
 const LINE = (box) => clamp(box.width / 180, 4, 11); // pixels between two lines of the cover
 let sky = null;
@@ -811,21 +879,26 @@ let sky = null;
 let down = 0;
 $('#open').addEventListener('pointerdown', (ev) => (down = ev.clientX));
 $('#open').addEventListener('click', (ev) => {
-  if (ev.detail && Math.abs(ev.clientX - down) > 6) return; // you were turning the building
   const call = ev.target.closest('[data-strike], [data-clear]');
-  if ((!call && ev.target.closest('a, button')) || !sky) return;
+  if (call) return strike(null, call.matches('[data-clear]') ? '' : undefined);
+  if (outfit()?.id === 'posters' && places?.on) return; // there you pick a poster
+  if (ev.detail && Math.abs(ev.clientX - down) > 6) return; // you were turning the building
+  if (ev.target.closest('a, button')) return;
   const b = $('#sky').getBoundingClientRect();
-  if (call) sky.fire();
-  else sky.fire(ev.clientX - b.left, ev.clientY - b.top);
-  const to = call?.matches('[data-clear]') ? '' : upcoming();
-  setTimeout(() => repaint(to), calm ? 0 : 260);
+  strike([ev.clientX - b.left, ev.clientY - b.top]);
 });
+function strike(at, to = upcoming()) {
+  if (!sky) return;
+  sky.fire(...(at ?? []));
+  setTimeout(() => repaint(to), calm ? 0 : 260);
+}
 let effects = null; // stops the effects of the page that is showing
 let leave = null; // stops the effects and the open diagram when you leave their page
 function render(p, ready) {
   if (!ready) {
     page.style.cssText = pageColours(p);
     page.innerHTML = projectHtml(P, p);
+    page.dataset.slug = p.slug;
   }
   $('#toarch').onclick = (ev) => {
     ev.preventDefault();
@@ -862,8 +935,9 @@ show();
 if (location.hash && !home.hidden) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 age = 9;
 if (gl) {
-  tone();
   measure();
+  tone();
+  behind(false);
   running = true;
   last = performance.now();
   requestAnimationFrame(frame);
@@ -874,7 +948,8 @@ if (gl) {
   const sew = () => {
     if (scrollY > innerHeight || document.hidden) return setTimeout(sew, 1500);
     const id = upcoming() || OUTFITS[0].id;
-    if (closet.sew(id)) setTimeout(sew, 2500); // look again: a strike may have changed what comes next
+    if (outfit(id).world) places.prepare(id).finally(() => setTimeout(sew, 2500));
+    else if (closet.sew(id)) setTimeout(sew, 2500); // look again: a strike may have changed what comes next
     else idle(sew);
   };
   setTimeout(sew, 1800);

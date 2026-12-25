@@ -6,6 +6,9 @@
  */
 import '../styles/site.css';
 import '@fontsource-variable/anybody/standard.css';
+import '@fontsource-variable/kumbh-sans';
+import '@fontsource/abril-fatface/latin-400.css';
+import '@fontsource/anton/latin-400.css';
 import '../styles/storm.css';
 import '../styles/outfits.css';
 import Base from './Base.astro';
@@ -41,7 +44,7 @@ const data = JSON.stringify({ projects, profile }).replaceAll('<', '\\u003c');
   <canvas id="stage" aria-hidden="true"></canvas>
   <div id="main" tabindex="-1">
   <main id="home" hidden={!!project} set:html={project ? '' : homeHtml(projects, profile)} />
-  <article id="page" hidden={!project} style={project && pageColours(project)} set:html={project ? projectHtml(projects, project) : ''} />
+  <article id="page" hidden={!project} data-slug={slug} style={project && pageColours(project)} set:html={project ? projectHtml(projects, project) : ''} />
   </div>
   <script type="application/json" id="site-data" is:inline set:html={data} />
   <script>

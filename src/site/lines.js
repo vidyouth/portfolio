@@ -203,7 +203,7 @@ export function mountLines(before, list, { calm, live = false }) {
   };
   if (!calm) addEventListener('pointermove', move, { passive: true });
   let W = 0,
-    H = 0,
+    H = innerHeight, // never 0: the first drawing divides by it
     was = '',
     shown = false;
   /** The drawing follows the scroll a moment later, so a fast scroll doesn't rush it. */

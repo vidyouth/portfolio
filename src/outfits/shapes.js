@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import font from './letters.json';
 
-/** A model of the site at its full size: x and y along its base, z up. */
+const TINTS = ['terracotta', 'paper', 'ink', 'stone', 'sand'];
+/** A model of the site at its full size: x and y along its base, z up. `tint` is the colour of each corner, as its place in TINTS. */
 export function modelShape(mesh) {
   const from = mesh.geometry.toNonIndexed(),
     g = new THREE.BufferGeometry();
@@ -13,6 +14,18 @@ export function modelShape(mesh) {
     for (let i = 0; i < a.count; i++) out.set([a.getX(i) * k, a.getY(i) * k, a.getZ(i) * k], i * 3);
     g.setAttribute(name, new THREE.BufferAttribute(out, 3));
   }
+  const tint = new Float32Array(from.attributes.position.count);
+  mesh.geometry.groups.forEach(({ start, count }, i) => tint.fill(TINTS.indexOf(mesh.userData.colours[i]), start, start + count));
+  g.setAttribute('tint', new THREE.BufferAttribute(tint, 1));
+  return g;
+}
+
+/** The same with y up. */
+export function standing(mesh) {
+  const g = modelShape(mesh);
+  g.rotateX(-Math.PI / 2);
+  g.computeBoundingBox();
+  g.height = g.boundingBox.max.y;
   return g;
 }
 
@@ -30,7 +43,14 @@ export function letterShapes(word, { depth = 0.26, bevel = 0.035, segments = 3 }
     const [outer, ...holes] = path.subPaths.map((s) => s.getPoints(14)).sort((a, b) => Math.abs(THREE.ShapeUtils.area(b)) - Math.abs(THREE.ShapeUtils.area(a))),
       shape = new THREE.Shape(outer);
     shape.holes = holes.map((s) => new THREE.Path(s));
-    let g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: segments });
+    let g = new THREE.ExtrudeGeometry(shape, {
+      depth,
+      bevelEnabled: bevel > 0,
+      bevelThickness: bevel,
+      bevelSize: bevel,
+      bevelOffset: -bevel,
+      bevelSegments: segments,
+    });
     g.translate(-w / 2, -0.5, -depth / 2);
     if (g.index) g = g.toNonIndexed();
     g.clearGroups();

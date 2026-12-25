@@ -5,8 +5,9 @@ import { NOISE, U } from './kit';
 import { letterShapes, modelShape } from './shapes';
 import tesla from './tesla';
 import stardust from './stardust';
+import orbit from './orbit';
 
-const MAKE = { tesla, stardust };
+const MAKE = { tesla, stardust, orbit };
 const lens = (fov, V) => V / 2 / Math.tan((fov * Math.PI) / 360); // how far away the camera sees V units
 
 /** `gl` is the 3D scene of main.js, `V` the height of the screen in its units, `word` the name on the cover. */

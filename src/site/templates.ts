@@ -52,9 +52,11 @@ const opening = (text: string) => {
 const picture = (name: string, alt: string, w: number, h: number, sizes: string) =>
   `<img src="/art/${name}-800.webp" srcset="/art/${name}-800.webp 800w, /art/${name}-1400.webp ${Math.min(w, 1400)}w" sizes="${sizes}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 
-/** What the skills section says until you choose one. */
 /** What the two long titles are called on their posters, where space is short. */
 const NICK: Record<string, string> = { 'vuln-triage': 'Vulnerability Triage', 'floorplan-rlvr': 'Floor Plans' };
+/** And on a screen in the street, where it is shorter still. */
+export const BRIEF: Record<string, string> = { ...NICK, 'vuln-triage': 'Vuln Triage' };
+/** What the skills section says until you choose one. */
 export const PROOF = 'Choose a skill to see the projects that use it.';
 
 /** Small squares: three change the colours of the site, the last one strikes it. */
@@ -76,6 +78,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
   <div class="cover pad">
     <h1>I build intelligent things. <span>I care about how they’re designed.</span></h1>
     <p>${esc(person.title)}. I build AI that checks its own work, from research to full products.</p>
+    <p class="tip">Drag the wall. Pick a poster to read it.</p>
     <p class="cv"><b>Resume</b>${me.resumes.map((r) => `<a href="${esc(r.href)}" ${external}>${esc(r.label)}</a>`).join('')}</p>
     <div class="calls"><button class="call" type="button" data-strike><b class="day">Strike it</b><b class="night">Strike again</b></button><button class="call clear" type="button" data-clear><b>Clear the sky</b></button></div>
     <div class="row"><button class="btn" data-go="tour">See the projects</button><button class="btn line" data-go="resume">Resume</button></div>
@@ -99,7 +102,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
 <section id="all"><h2 class="unseen">All projects</h2><ul id="grid">${projects
     .map(
       (p) =>
-        `<li><a href="${projectPath(p)}"><img src="/models/${p.slug}-800.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span class="title">${esc(short(p))}<small>${esc(p.category)}, ${esc(p.when)}</small></span>${poster(p.slug, 'wall')}</a></li>`,
+        `<li data-slug="${p.slug}"><a href="${projectPath(p)}"><img src="/models/${p.slug}-800.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span class="title">${esc(short(p))}<small>${esc(p.category)}, ${esc(p.when)}</small></span>${poster(p.slug, 'wall')}</a></li>`,
     )
     .join('')}</ul></section>
 <section id="work" class="sec pad"><h2 data-split>Experience</h2>

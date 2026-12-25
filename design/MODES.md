@@ -9,7 +9,9 @@ and the next strike then carries on with the outfit after the one you left.
 | Clear Sky | The redesign (19.0): paper, ink and terracotta. The dark and red squares recolour it. |
 | Tesla | Black steel, live arcs, wide lettering. The building stands behind the name. |
 | Stardust | Everything is points of light on a night sky, with a fine high-contrast typeface. |
-| four more | To come. |
+| City | A wet street at night. Every project has its own giant screen, and scrolling drives you from one to the next. |
+| Posters | An endless wall of posters that you can drag. The project you scroll to comes off the wall. |
+| Orbit | The building floats apart above a planet while the sun comes up. Stands sixth; the fifth is still to be chosen. |
 
 ## Rules for Clear Sky
 
@@ -28,10 +30,25 @@ and the next strike then carries on with the outfit after the one you left.
 
    Light that is added must use `GLOW` from `kit.js`, because the picture is see-through and lies over the page.
    Then add it to `MAKE` in `src/outfits/wardrobe.js`.
+   `apart` keeps the floors of the building away from each other. `sky` in the list puts stars or the planet behind every page.
 3. `src/styles/outfits.css`: its colours and typeface (first part), and where the building stands on its cover (last part).
    The rest of every page follows from those.
 
 `main.js` decides where everything stands, in every mode, so an outfit can't break the scrolling.
+
+## Outfits that are a place: City and Posters
+
+`world: true` in the list. `src/outfits/worlds.js` gives such an outfit a canvas of its own behind the homepage, which takes the place
+of the cover and of the project pages. The words and links of the page stay where they are, in front of it, so search engines, screen
+readers and the keyboard see no difference. The next one is built and drawn once out of sight while you look at the cover, and one
+that is no longer needed is put away with its memory.
+
+- `street.js` (City): `LIGHT` is the colour of each project's screen. `outfits.css` repeats them as `--glow` for the project pages.
+- `wall.js` (Posters): the wall, the hand and the poster that comes off. `sheets.js` draws the posters; a new project gets a plain
+  one until it has its own.
+- A world has `resize`, `frame({ p, dt, t, age, mouse })`, `refresh` (draws lettering again once the typefaces are here) and `destroy`.
+  `p` is how far down the projects you are: 0 is the cover, 1 the first project, 1.5 halfway to the second.
+- Without a graphics card the site shows its usual pages in the outfit's colours.
 
 ## The pictures you can play with
 
