@@ -186,11 +186,11 @@ export function mountLines(before, list, { calm, live = false }) {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   before.before(canvas);
 
-  const spreads = list.map(({ el, id, words }) => {
+  const spreads = list.map(({ el, id, words, settle }) => {
     const css = getComputedStyle(el),
       on = css.getPropertyValue('--on').trim(),
       mark = css.getPropertyValue('--mark').trim();
-    return { el, id, words, on: rgb(on), hero: rgb(mark) };
+    return { el, id, words, settle, on: rgb(on), hero: rgb(mark) };
   });
   const hand = { x: 0, y: 0, press: 0, ring: 0, want: 0, moved: 0 };
   const move = (ev) => {
@@ -206,9 +206,10 @@ export function mountLines(before, list, { calm, live = false }) {
     H = 0,
     was = '',
     shown = false;
-  const progress = (r) => {
+  // a spread that settles is finished when it reaches the top of the screen, and then stands still
+  const progress = (r, settle) => {
     if (calm) return 1;
-    const t = Math.min(1, Math.max(0, (H * 0.55 - r.top) / (H * 0.95)));
+    const t = Math.min(1, Math.max(0, settle ? 1 - r.top / H : (H * 0.55 - r.top) / (H * 0.95)));
     return t * t * (3 - 2 * t);
   };
   function draw(dt, now) {
@@ -253,7 +254,7 @@ export function mountLines(before, list, { calm, live = false }) {
     );
     gl.uniform4fv(uni.words, words);
     gl.uniform2i(uni.which, a.id, touching ? b.id : a.id);
-    gl.uniform2f(uni.prog, progress(boxes[i]), progress(boxes[j]));
+    gl.uniform2f(uni.prog, progress(boxes[i], a.settle), progress(boxes[j], b.settle));
     gl.uniform1f(uni.mixed, !touching ? 0 : Math.min(1, Math.max(0, 1 - edge / h)));
     gl.uniform1f(uni.time, now);
     gl.uniform1f(uni.live, live ? 1 : 0);

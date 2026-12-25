@@ -762,7 +762,7 @@ body:not(.flat) :is(#tower, #used).drag {
 }
 
 /* ---------- the projects: a page each ----------
-   A page stands still for a moment while its model lands, then it scrolls away at its full size. */
+   A page is finished when it reaches the top, stands still for most of a screen of scrolling, and then it scrolls away at its full size. */
 #tour {
   --bold: 27vh;
   scroll-margin-top: calc(var(--bar) * -1); /* a page starts under the running head */
@@ -779,7 +779,7 @@ body:not(.flat) :is(#tower, #used).drag {
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   overflow: clip;
-  height: calc(var(--tall) * 1.4); /* HOLD in main.js */
+  height: calc(var(--tall) * 1.9); /* HOLD in main.js */
   background: var(--field);
   color: var(--on);
 }

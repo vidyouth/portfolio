@@ -191,7 +191,7 @@ function tone() {
   gl.wall.material.opacity = night ? 0.42 : 0.27;
 }
 
-const HOLD = 0.4; // how long a project's page stands still, in screens. The stylesheet makes a page 1.4 screens long
+const HOLD = 0.9; // how long a project's page stands still, in screens. The stylesheet makes a page 1.9 screens long
 
 /* Every model has a list of stops down the page. Each stop holds for a stretch
    of scroll; between stops the model travels, or leaves the screen and returns. */
@@ -334,18 +334,19 @@ function pose(o, s, y, t, u, r) {
     if (using.has(P[o.i].slug)) r.p.x += r.s * 0.85;
   }
   else {
-    // it comes in over the title as a flat plan, lands beside the words and stands up,
-    // and folds flat again while its page leaves
+    // it comes in over the title as a flat plan and stands up beside the words. Everything is in place when
+    // the page reaches the top and stays so for the whole HOLD; it folds flat again while the page leaves
     const d = calm ? HOLD : (ys - s.top) / H, // screens scrolled since its page reached the top
-      go = 1 - ease((d + 0.65) / 0.95),
+      go = 1 - ease((d + 0.8) / 0.8),
       leave = ease((d - HOLD) / 0.9),
-      up = ease((d + 0.1) / 0.45) * (1 - leave * 0.9),
+      up = ease((d + 0.4) / 0.4) * (1 - leave * 0.9),
+      sway = clamp(go * 4 + leave * 4, 0, 1), // none at all while the page stands still
       b = s.el.getBoundingClientRect(),
       title = $('.name', s.name).getBoundingClientRect(),
       x = b.left + b.width / 2,
       py = b.top + b.height / 2;
     flat(x + (W * (s.side > 0 ? -0.2 : 1.2) - x) * go - s.side * W * 0.08 * leave, py + (title.top + title.height * 0.55 - py) * ease(go * 2.4) - H * 0.16 * leave);
-    r.q.setFromEuler(E.set(-0.14 - up * 0.84 + 0.015 * Math.sin(t * 0.7), 0, s.side * (go * 1.5 - 0.3 - leave * 0.7) + 0.02 * Math.sin(t * 0.5)));
+    r.q.setFromEuler(E.set(-0.14 - up * 0.84 + 0.015 * sway * Math.sin(t * 0.7), 0, s.side * (go * 1.5 - 0.3 - leave * 0.7) + 0.02 * sway * Math.sin(t * 0.5)));
     r.s = ((b.height + (Math.min(H * 0.45, b.height) - b.height) * ease(go * 2.4)) * u) / 1.95;
     r.out = 0.05 + up * 0.95;
     middle(o, r);
@@ -536,7 +537,7 @@ const current = () =>
     const r = el.getBoundingClientRect();
     return r.top < innerHeight * 0.5 && r.bottom > innerHeight * 0.5;
   });
-/** Each project's name finds its form while its page comes in. */
+/** Each project's name finds its form while its page comes in, and has it when the page reaches the top. */
 function compose() {
   const c = $('#count'),
     k = home.hidden ? -1 : current();
@@ -545,7 +546,7 @@ function compose() {
   if (calm || home.hidden) return;
   for (const el of steps) {
     const { top, bottom } = el.getBoundingClientRect();
-    if (bottom > 0 && top < innerHeight) el.style.setProperty('--t', ease((innerHeight * 0.55 - top) / (innerHeight * 0.85)).toFixed(4));
+    if (bottom > 0 && top < innerHeight) el.style.setProperty('--t', ease((innerHeight - top) / innerHeight).toFixed(4));
   }
 }
 $('#count button').onclick = () => {
@@ -760,6 +761,7 @@ function enter(root, first) {
   if (gl) {
     const spreads = $$('.step, #hero, .number, #next .big', root).map((el) => ({
       el,
+      settle: el.matches('.step'),
       id: P.findIndex((p) => p.slug === el.dataset.slug),
       words: $$('.name, .what, #intro, nav, small, .number p', el),
     }));

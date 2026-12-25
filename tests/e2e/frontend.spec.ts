@@ -46,6 +46,11 @@ test('project pages keep their size while you scroll, and each one stands still 
       await expect.poll(() => page.locator('.step .inside').nth(part).evaluate((el) => Math.abs(Math.round(el.getBoundingClientRect().top)))).toBeLessThan(2);
       await expect(page.locator('.step .btn').nth(part)).toBeInViewport({ ratio: 1 });
     }
+    // the title stands straight for the whole stretch
+    for (const more of [0.02, 0.45, 0.88]) {
+      await page.locator('.step').nth(part).evaluate((el, d) => scrollTo(0, scrollY + el.getBoundingClientRect().top + innerHeight * d), more);
+      await expect.poll(() => page.locator('.step').nth(part).evaluate((el) => el.style.getPropertyValue('--t'))).toBe('1.0000');
+    }
     expect(await sizes()).toEqual(before);
   }
 });
