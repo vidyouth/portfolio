@@ -1,6 +1,6 @@
 # After the strike
 
-Twelve ideas for what the site becomes when lightning hits it. `looks/set-aside` keeps the ones taken off the page.
+Thirteen ideas for what the site becomes when lightning hits it. `looks/set-aside` keeps the ones taken off the page.
 An experiment for choosing a direction. It is not part of the site's build.
 
     node labs/struck/build.mjs out.html

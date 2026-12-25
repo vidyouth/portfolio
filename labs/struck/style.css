@@ -13,7 +13,7 @@
 @font-face{font-family:Kumbh;font-weight:100 900;src:url(KUMBH) format("woff2")}
 *{box-sizing:border-box;margin:0}
 html{background:#f1eee7;color-scheme:light}
-html:not([data-look=calm],[data-look=glass],[data-look=mercury]){background:#030306}html[data-look=glass]{background:#fdeadb}html[data-look=mercury]{background:#cfcfd8}
+html:not([data-look=calm],[data-look=glass],[data-look=mercury],[data-look=quick]){background:#030306}html[data-look=glass]{background:#fdeadb}html:is([data-look=mercury],[data-look=quick]){background:#cfcfd8}
 body{font:400 17px/1.5 Heros,Helvetica,Arial,sans-serif;overflow-x:hidden}
 #stage,#bolt{position:fixed;inset:0;width:100%;height:100%;display:block}
 #bolt{display:none;pointer-events:none;z-index:4}
@@ -59,9 +59,13 @@ h1 b,h1 span{display:block}
 .page[data-look=show] h1{font-size:clamp(24px,4.3vw,84px);line-height:1.04}
 .page[data-look=show] h2{font-size:17vw;line-height:.95}
 .page[data-look=mercury]{--ink:#17171c;--on:#fff}
+.page[data-look=quick]{--ink:#17171c;--on:#fff}
 .page[data-look=mercury] :is(h1,h2,.num){font-family:Syne,sans-serif;font-weight:700;letter-spacing:-.05em;}
+.page[data-look=quick] :is(h1,h2,.num){font-family:Syne,sans-serif;font-weight:700;letter-spacing:-.05em;}
 .page[data-look=mercury] h1{font-size:clamp(24px,3.1vw,84px);line-height:1.04}
+.page[data-look=quick] h1{font-size:clamp(24px,3.1vw,84px);line-height:1.04}
 .page[data-look=mercury] h2{font-size:14vw;line-height:.95}
+.page[data-look=quick] h2{font-size:14vw;line-height:.95}
 .page[data-look=dust]{--ink:#eef2ff;--on:#070a16}
 .page[data-look=dust] :is(h1,h2,.num){font-family:Italiana,sans-serif;font-weight:400;letter-spacing:-.02em;}
 .page[data-look=dust] h1{font-size:clamp(24px,3.7vw,84px);line-height:1.04}
