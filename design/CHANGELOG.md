@@ -1,5 +1,12 @@
 # Changelog
 
+## 12.0
+- Project titles stand straight on one line. Each still does what its project does, but only while it arrives or when you point at it.
+- Larger text on the cover and in Experience, and a larger building beside the skills.
+- Phones: the choices above diagrams and results fill a neat grid. Tablets: the building fills the cover.
+- LogPulse's two repositories are named instead of "GitHub" and "GitHub 2".
+- Removed: the bar over IntentBridge, the dimension line over the floor plan project, the red block in "Explainable".
+
 ## 11.0
 - The building stands beside the skills. Choosing a skill slides out the floors of the projects that use it. Then it travels on to the contact section.
 - Experience, education and certifications are one table, with the poster of the project the job was about.

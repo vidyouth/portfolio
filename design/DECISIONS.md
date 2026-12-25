@@ -31,3 +31,6 @@
 ## Version 9
 - **One object from the cover to the contact form.** The models are the same eight objects all the way down: the building, the open project, the building again.
 - **One project per screen.** The poster wall right after it is the overview, so the list rows were a repeat.
+
+## Version 12
+- **Titles rest straight.** Movement explains a title, but a still page has to look set with care. This replaces the composed names of versions 5 to 11.

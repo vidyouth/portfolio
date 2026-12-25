@@ -41,6 +41,7 @@
   --on-terracotta: #fffdf9;
   --btn-terracotta: var(--ink);
   --btn-text-terracotta: var(--paper);
+  --btn-text-stone: var(--paper);
   --f-sand: var(--sand);
   --on-sand: var(--ink);
   --f-stone: var(--stone);
@@ -115,9 +116,6 @@
   --on-ink: var(--fg);
   --f-paper: #fbf5ea;
   --on-paper: #1b1412;
-}
-[data-theme='red'] .n-vuln-triage > span:first-child i:nth-child(8) {
-  color: color-mix(in srgb, #1b1412 calc(var(--t) * 100%), currentColor);
 }
 [data-theme='red'] .poster [fill='#b94b32'] {
   fill: var(--red);
@@ -488,7 +486,7 @@ body.project #stage.drag {
   height: 100%;
 }
 
-/* ---------- names: each one does what its project does, as --t goes from 0 to 1 ---------- */
+/* ---------- names: each one does what its project does while --t goes from 0 to 1, and stands straight at the end ---------- */
 @property --t {
   syntax: '<number>';
   inherits: true;
@@ -508,7 +506,7 @@ body.project #stage.drag {
 }
 /* the payout runs down the levels */
 .n-referrai i {
-  transform: translateY(calc(var(--i) * var(--t) * 0.06em));
+  transform: translateY(calc(var(--i) * var(--t) * (1 - var(--t)) * 4 * 0.06em));
 }
 /* seen from the street, then straightened */
 .n-rectifyclip {
@@ -518,7 +516,7 @@ body.project #stage.drag {
 /* the incident rises out of the noise */
 .n-logpulse i {
   transform-origin: 50% 13%;
-  transform: scaleY(calc(1 + var(--a) * var(--t)));
+  transform: scaleY(calc(1 + var(--a) * var(--t) * (1 - var(--t)) * 4));
 }
 .n-logpulse i:nth-child(6) {
   color: color-mix(in srgb, var(--terracotta) calc(var(--t) * 100%), currentColor);
@@ -535,9 +533,7 @@ body.project #stage.drag {
   margin-left: auto;
 }
 .n-vuln-triage > span:first-child i:nth-child(8) {
-  background: color-mix(in srgb, var(--mark) calc(var(--t) * 100%), transparent);
-  color: color-mix(in srgb, var(--paper) calc(var(--t) * 100%), currentColor);
-  transform: translateY(calc(var(--t) * -0.11em));
+  transform: translateY(calc(var(--t) * (1 - var(--t)) * 4 * -0.3em));
 }
 /* two halves meet under one deck */
 .n-intentbridge > span:first-child {
@@ -546,27 +542,7 @@ body.project #stage.drag {
 .n-intentbridge > span:last-child {
   transform: translate(calc((1 - var(--t)) * 0.5em), calc((1 - var(--t)) * -0.3em));
 }
-.n-intentbridge::before {
-  content: '';
-  display: block;
-  height: 0.075em;
-  margin: 0 0 0.06em 0.055em;
-  background: var(--fg);
-  transform: scaleX(var(--t));
-}
-/* set out along a dimension line */
-.n-floorplan-rlvr::before {
-  content: '';
-  display: block;
-  height: 0.16em;
-  margin-bottom: 0.1em;
-  background:
-    linear-gradient(currentColor 0 0) 0 50% / 100% 2px no-repeat,
-    linear-gradient(currentColor 0 0) 0 0 / 2px 100% no-repeat,
-    linear-gradient(currentColor 0 0) 100% 0 / 2px 100% no-repeat;
-  transform: scaleX(calc(0.2 + 0.8 * var(--t)));
-  transform-origin: 100% 0;
-}
+/* set out along a line */
 .n-floorplan-rlvr i {
   transform: translateX(calc((var(--n) - var(--i)) * (var(--t) - 1) * 0.12em));
 }
@@ -577,13 +553,16 @@ body.project #stage.drag {
 }
 /* every gate is smaller than the last */
 .n-hackforge i {
-  transform: translateX(calc((1 - var(--t)) * var(--i) * 0.16em));
+  transform-origin: 0 86%;
+  transform: scale(calc(1 - (1 - var(--s)) * var(--t) * (1 - var(--t)) * 4));
 }
-.n-hackforge i {
-  font-size: calc((1 - (1 - var(--s)) * var(--t)) * 1em);
-}
-.n-hackforge {
-  font-size: 1.22em;
+@media (hover: hover) {
+  .name {
+    transition: --t 0.7s var(--ease);
+  }
+  a:hover > .name {
+    --t: 0.5;
+  }
 }
 
 /* ---------- cover: the building stands on the name ---------- */
@@ -610,6 +589,11 @@ body.project #stage.drag {
 }
 #plan {
   display: none;
+}
+@media (min-width: 761px) and (max-width: 1199px) and (orientation: portrait) {
+  #open #tower {
+    inset: 25vh 12% calc(var(--name) * 0.7) 20%;
+  }
 }
 @media (min-width: 1200px) {
   #open #tower {
@@ -698,6 +682,8 @@ body.project #stage.drag {
   font-weight: 400;
 }
 .cover p {
+  font-size: clamp(17px, 1.3vw, 22px);
+  line-height: 1.42;
   margin: 2.6vh 0 3.2vh;
   max-width: 44ch;
 }
@@ -799,6 +785,9 @@ body.project #stage.drag {
   padding: 2.4vh var(--pad) 0;
   text-decoration: none;
 }
+.step.l {
+  --large: min(calc(80vw / var(--fit)), var(--bold) * 0.84);
+}
 .step.m h2 a {
   padding-top: 5vh;
 }
@@ -809,17 +798,8 @@ body.project #stage.drag {
 .step .name > span {
   display: inline-block;
 }
-.step .name::before {
-  display: none;
-}
 .step .n-rectifyclip {
   transform: none;
-}
-.step .n-floorplan-rlvr i {
-  transform: none;
-}
-.step .n-logpulse i {
-  transform: scaleY(calc(1 + var(--a) * var(--t) * 0.45));
 }
 /* these stay readable on a closed floor, and only move on the way */
 .step .n-intentbridge > span:first-child {
@@ -830,9 +810,6 @@ body.project #stage.drag {
 }
 .step .n-quill i {
   transform: rotate(calc(var(--o) * (1 - var(--o)) * var(--i) * -26deg));
-}
-.step .n-hackforge i {
-  transform: translateX(calc(var(--o) * (1 - var(--o)) * var(--i) * 0.4em));
 }
 .meta {
   font-weight: 700;
@@ -1000,6 +977,9 @@ body.project #stage.drag {
   margin-top: 22px;
 }
 /* what the job was, said first and large */
+.entry li {
+  font-size: clamp(17px, 1.2vw, 20px);
+}
 .entry .bullets li:first-child {
   grid-column: 1 / -1;
   font-size: clamp(24px, 2.5vw, 40px);
@@ -1018,7 +998,7 @@ body.project #stage.drag {
 }
 #skills {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 0 var(--gap);
   align-items: start;
   padding-top: 4vh;
@@ -1082,13 +1062,13 @@ body.project #stage.drag {
 }
 #used {
   aspect-ratio: auto;
-  width: 48%;
-  height: min(56vh, 460px);
+  width: 54%;
+  height: min(62vh, 560px);
 }
 #row {
   position: absolute;
-  inset: auto 0 auto 60%;
-  bottom: min(56vh, 460px); /* its top is the top of the building */
+  inset: auto 0 auto 64%;
+  bottom: min(62vh, 560px); /* its top is the top of the building */
 }
 #row li {
   --y: calc((var(--i) + 0.5) * min(7vh, 57px));
@@ -1298,12 +1278,6 @@ body.project #stage.drag {
 }
 #hero .back .l {
   font-size: min(13vw, 36vh);
-}
-#hero .n-hackforge {
-  font-size: 1em;
-}
-#hero .n-floorplan-rlvr::before {
-  transform-origin: 0 0;
 }
 #hero .back .m {
   font-size: min(8.4vw, 15vh);
@@ -1516,9 +1490,6 @@ body.project #stage.drag {
   margin: 2vh 0 0;
   font-size: min(calc(94vw / var(--fit)), 27vh);
   line-height: 1;
-}
-#next .name::before {
-  display: none;
 }
 #next small {
   position: relative;
@@ -2237,9 +2208,21 @@ body.project #stage.drag {
   .routes {
     position: static;
   }
-  .routes button {
-    padding: 0 13px;
+  .routes,
+  .pick {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .routes button,
+  .pick button {
+    padding: 0 10px;
     font-size: 15px;
+    border: 0;
+  }
+  .routes button:last-child:nth-child(odd),
+  .pick button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .routes button + button {
     border-left: 0;

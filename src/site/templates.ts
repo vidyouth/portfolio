@@ -22,7 +22,7 @@ export const pageColours = (p: Pick<SiteProject, 'slug'>) => {
 const slot = (slug: string, kind: string) => `<span class="slot" data-kind="${kind}" data-slug="${slug}"></span>`;
 
 /** Display sizes follow the length of the title, so long names stay inside the page. */
-const size = (title: string) => (title.length < 10 ? 'xl' : title.length < 14 ? 'l' : 'm');
+const size = (title: string) => (title.length < 9 ? 'xl' : title.length < 14 ? 'l' : 'm');
 
 /** About how wide a title is, in ems, so that it can fill a panel. */
 const fit = (title: string) => (title.length * 0.47).toFixed(2);
@@ -139,7 +139,7 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
   return `<header id="hero" data-slug="${p.slug}"><div class="back pad"><h1 class="${size(short(p))}" style="${longest(short(p))}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</h1></div>
   <div class="front pad"><nav><a class="btn line" href="/">All projects</a></nav>
   <div id="intro">${short(p) === p.title ? '' : `<p class="sub">${esc(p.title.slice(short(p).length + 3))}</p>`}<p class="tag">${dash(p.tagline)}</p>
-  <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${repos.map((u, n) => `<a class="btn line" href="${esc(u)}" ${external}>GitHub${n ? ` ${n + 1}` : ''}</a>`).join('')}</div></div></div></header>
+  <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${repos.map((u) => `<a class="btn line" href="${esc(u)}" ${external}>${repos.length > 1 ? esc(u.replace(/\/+$/, '').split('/').pop() ?? 'GitHub') : 'GitHub'}</a>`).join('')}</div></div></div></header>
   <section class="band pad facts-band"><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div><div><dt>Result</dt><dd>${esc(p.headline)}</dd></div></dl></section>
   <section class="band pad story"><h2>The problem</h2>${p.problem.map((x, n) => (n ? `<p>${dash(x)}</p>` : opening(x))).join('')}</section>
   <section class="band pad does"><span class="sheet" data-reveal>${poster(p.slug, 'page')}</span><div><h2>What it does</h2>${p.overview.map((x) => `<p>${dash(x)}</p>`).join('')}</div></section>

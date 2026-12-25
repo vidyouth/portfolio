@@ -72,3 +72,9 @@ Not taken: resetting the composed names (each one shows what the project does) a
 1. Below the projects the page turned into a plain résumé. Fixed: the building stays, and answers the question "where did you use this?".
 2. The left side of Experience was empty. Fixed: the project's poster.
 3. The résumé buttons were below the fold in Contact. Fixed.
+
+## Before 12.0
+
+Two critics in a row read the bent titles as mistakes, so they are straight now. The other fixes are in the changelog.
+
+Not taken: removing the small building beside each project, and cropping the poster wall to two rows. The posters are drawn for their full height.
