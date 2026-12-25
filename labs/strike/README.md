@@ -11,15 +11,15 @@ An experiment for choosing a direction. It is not part of the site's build, and 
 Each strike has one bright flash, and Comic adds a softer one of its own as its title lands. That stays under the limit of three a second (WCAG 2.3.1).
 With reduced motion the look changes at once, without a strike.
 
-| Strike | Outfit |
-| --- | --- |
-| Head to toe | Tesla |
-| Implode | Stardust |
-| Melt | City |
-| Tear away | Posters |
-| Shatter | Comic |
-| Lights out | Orbit |
-| Ricochet | Pinball |
+| Strike | Outfit | What happens |
+| --- | --- | --- |
+| Head to toe | Tesla | A ring of current dresses the building floor by floor |
+| Galaxy | Stardust | The page blows into dust, spins into a galaxy and bursts |
+| Skyline | City | The page is a street plan, and the city grows out of it |
+| Hot off the press | Posters | Three rollers print yellow, then red, then blue |
+| Krakoom | Comic | A drawn bolt and a giant sound effect burst the page open |
+| New planet | Orbit | The page curls into a planet, and the camera falls to its dawn |
+| Ricochet | Pinball | The bolt becomes the ball, and the page flips over behind it |
 
-City, Posters, Comic and Pinball draw their own whole screen, so a strike works on a copy of their picture. Head to toe and Lights out need a building
-to dress, so they suit the other outfits best.
+Each strike is made for its own outfit. City, Posters, Comic and Pinball draw their own whole screen, so a strike works on a copy of their picture.
+`sets.js` holds the pieces that are more than a flat picture: the grains of dust, the streets and the comic's big word.

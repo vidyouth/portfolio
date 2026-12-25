@@ -12,6 +12,7 @@ import city from '../worlds/worlds/city';
 import comic from '../worlds/worlds/comic';
 import pinball from '../worlds/worlds/pinball';
 import posters from '../worlds/worlds/posters';
+import { grains, shout, streets } from './sets';
 import { CLEAR, HEAD, STRIKES } from './strikes';
 import { copyWords } from './words';
 
@@ -124,13 +125,11 @@ function draw(name, into, { before, move, leaving, age = 99 } = {}) {
   gl.setRenderTarget(into); gl.render(w.scene, w.camera); gl.setRenderTarget(null);
 }
 // the outline of the building (red) and the letters (green), as the new look wears them
-const empty = Object.assign(new THREE.Scene(), { background: new THREE.Color() }), cutout = new THREE.Scene(), paint = (c) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, toneMapped: false });
+const cutout = new THREE.Scene(), paint = (c) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, toneMapped: false });
 const red = paint(new THREE.Color(1, 0, 0)), green = paint(new THREE.Color(0, 1, 0)), body = new THREE.Mesh(tower, red), names = Array.from({ length: 7 }, () => new THREE.Mesh(tower, green));
 cutout.background = new THREE.Color(0, 0, 0); cutout.add(body, ...names);
 for (const o of [body, ...names]) { o.matrixAutoUpdate = false; o.frustumCulled = false; }
 function drawMask(name) {
-  // a place has no building to dress, so the ring uncovers the whole width instead
-  if (PLACES[name]) { empty.background.setRGB(state.how === 'toe' ? 1 : 0, 0, 0); gl.setRenderTarget(M); gl.render(empty, flat); gl.setRenderTarget(null); return; }
   const w = world(name);
   w.scene.updateMatrixWorld();
   body.matrix.copy(w.parts.tower.matrixWorld);
@@ -140,10 +139,10 @@ function drawMask(name) {
 
 /* ---- the final picture ---- */
 const paper = () => { const c = document.createElement('canvas'), x = new THREE.CanvasTexture(c); x.premultiplyAlpha = true; x.generateMipmaps = false; x.minFilter = THREE.LinearFilter; return { c, x }; };
-const wordsA = paper(), wordsB = paper(), blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
+const wordsA = paper(), wordsB = paper(), word = paper(), blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
 const sky = document.createElement('canvas'), pen = sky.getContext('2d'), skyMap = new THREE.CanvasTexture(sky); skyMap.minFilter = THREE.LinearMipmapLinearFilter;
 const seam = new THREE.DataTexture(new Float32Array(512), 512, 1, THREE.RedFormat, THREE.FloatType); seam.minFilter = seam.magFilter = THREE.NearestFilter;
-const P = { a: { value: A.texture }, b: { value: B.texture }, wa: { value: blank }, wb: { value: blank }, bolt: { value: skyMap }, mask: { value: M.texture }, seam: { value: seam }, asp: { value: 1 }, T: { value: 0 }, t: { value: 0 }, seed: { value: 0 }, glowA: { value: 0 }, glowB: { value: 0 }, dark: { value: 0 }, flash: { value: 0 }, clock: { value: 0 }, grain: { value: 0 }, at: { value: new THREE.Vector2() }, shake: { value: new THREE.Vector2() }, hot: { value: new THREE.Color() }, k: { value: new THREE.Vector4() }, path: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) }, box: { value: new THREE.Vector4() } };
+const P = { bang: { value: word.x }, a: { value: A.texture }, b: { value: B.texture }, wa: { value: blank }, wb: { value: blank }, bolt: { value: skyMap }, mask: { value: M.texture }, seam: { value: seam }, asp: { value: 1 }, T: { value: 0 }, t: { value: 0 }, seed: { value: 0 }, glowA: { value: 0 }, glowB: { value: 0 }, dark: { value: 0 }, flash: { value: 0 }, clock: { value: 0 }, grain: { value: 0 }, at: { value: new THREE.Vector2() }, shake: { value: new THREE.Vector2() }, hot: { value: new THREE.Color() }, k: { value: new THREE.Vector4() }, path: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) }, box: { value: new THREE.Vector4() } };
 const FINISH = 'uniform float grain;float tri(float x){return abs(fract(x/6.283185)-.5)*4.-1.;}vec3 finish(vec3 c){return c+(h21(gl_FragCoord.xy+fract(clock)*170.)-.5)*(grain*sqrt(max(c.g,.02))+.004);}';
 const full = (frag) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: P, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `${NOISE}${HEAD}${FINISH}${frag}
 void main(){vec2 u=vUv+shake;vec3 c=scene(u);vec2 q=(vUv-at)*vec2(asp,1.);c+=(hot*.35+.65)*flash*.3*exp(-length(q)*3.);gl_FragColor=vec4(max(finish(c),0.),1.);
@@ -152,29 +151,7 @@ void main(){vec2 u=vUv+shake;vec3 c=scene(u);vec2 q=(vUv-at)*vec2(asp,1.);c+=(ho
 const LOOKS = { idle: full('vec3 scene(vec2 u){vec3 c=textureLod(b,u,0.).rgb;return glowB>0.?c+spill(b,u)*glowB:c;}'), ...Object.fromEntries(Object.entries(ALL).map(([k, s]) => [k, full(s.frag)])) };
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), LOOKS.idle), post = new THREE.Scene().add(screen), flat = new THREE.Camera(); screen.frustumCulled = false;
 
-/* ---- broken glass ---- */
-const glassMat = new THREE.ShaderMaterial({ uniforms: P, side: THREE.DoubleSide, transparent: true, vertexShader: STRIKES.shatter.shardVert, fragmentShader: `${NOISE}${HEAD}${FINISH}${STRIKES.shatter.shardFrag}` });
-const shards = new THREE.Mesh(new THREE.BufferGeometry(), glassMat), glassScene = new THREE.Scene().add(shards), glassCam = new THREE.PerspectiveCamera(36, 1, 0.05, 30); shards.frustumCulled = false;
-glassCam.position.z = 1 / Math.tan((18 * Math.PI) / 180);
-/** Cracks run out from where the bolt lands: long thin pieces near it, big ones further away. */
-function breakGlass(x, y, asp) {
-  const pos = [], mid = [], dice = [], rim = [], spokes = 17, rings = [0, 0.06, 0.16, 0.34, 0.62, 1.0, 1.55, 2.3, 4.6], R = Math.random, cx = (x * 2 - 1) * asp, cy = y * 2 - 1;
-  const angle = Array.from({ length: spokes }, (_, i) => ((i + (R() - 0.5) * 0.75) / spokes) * Math.PI * 2);
-  const grid = rings.map((r, j) => angle.map((a) => { const w = a + (j ? (R() - 0.5) * 0.16 : 0), d = r * (1 + (R() - 0.5) * 0.4); return [cx + Math.cos(w) * d, cy + Math.sin(w) * d]; }));
-  const clip = (poly) => { for (const [n, s, lim] of [[0, 1, asp], [0, -1, asp], [1, 1, 1], [1, -1, 1]]) { const o = []; poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length], a = lim - s * p[n], b = lim - s * q[n]; if (a >= 0) o.push(p); if (a * b < 0) { const t = a / (a - b); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }); poly = o; if (poly.length < 3) return null; } return poly; };
-  const add = (poly) => {
-    const c = clip(poly); if (!c) return;
-    const m = [0, 1].map((n) => c.reduce((s, p) => s + p[n], 0) / c.length), d = [R(), R(), R(), R()];
-    // an even border all the way round, so that every edge catches the same light
-    c.forEach((p, i) => { const q = c[(i + 1) % c.length], h = Math.abs((q[0] - p[0]) * (m[1] - p[1]) - (q[1] - p[1]) * (m[0] - p[0])) / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1); for (const [v, e] of [[m, h], [p, 0], [q, 0]]) { pos.push(...v, 0); mid.push(...m, 0); dice.push(...d); rim.push(e); } });
-  };
-  for (let j = 1; j < rings.length; j++) for (let i = 0; i < spokes; i++) {
-    const n = (i + 1) % spokes, q = j === 1 ? [grid[0][i], grid[1][i], grid[1][n]] : [grid[j - 1][i], grid[j][i], grid[j][n], grid[j - 1][n]];
-    if (j > 2 && R() < 0.65) { R() < 0.5 ? (add([q[0], q[1], q[2]]), add([q[0], q[2], q[3]])) : (add([q[0], q[1], q[3]]), add([q[1], q[2], q[3]])); } else add(q);
-  }
-  shards.geometry.dispose(); const g = (shards.geometry = new THREE.BufferGeometry());
-  for (const [k, v, n] of [['position', pos, 3], ['mid', mid, 3], ['dice', dice, 4], ['rim', rim, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
-}
+const dirt = grains(P), town = streets(P);
 
 /* ---- the ball ---- */
 /** Sends the ball off from `x`, `y`, bouncing off the edges, and works out when each tile of the page turns over. */
@@ -208,19 +185,16 @@ function split(a, b, rough, into) {
   const m = [(a[0] + b[0]) / 2 + (Math.random() - 0.5) * len * rough, (a[1] + b[1]) / 2 + (Math.random() - 0.5) * len * rough * 0.4];
   split(a, m, rough, into); split(m, b, rough, into);
 }
-/** `x`, `y` in pixels. A tear needs a bolt that crosses the whole page. */
-function forge(x, y, through) {
-  const W = innerWidth, H = innerHeight, start = [x + (Math.random() - 0.5) * W * (through ? 0.12 : 0.3), -20], main = [start], tilt = through ? 0.26 : 0.4;
-  split(start, [x, y], tilt, main); const land = main.length;
-  if (through) split([x, y], [x + (Math.random() - 0.5) * W * 0.14, H + 20], tilt, main);
+/** `x`, `y` in pixels. */
+function forge(x, y) {
+  const W = innerWidth, H = innerHeight, start = [x + (Math.random() - 0.5) * W * 0.3, -20], main = [start];
+  split(start, [x, y], 0.4, main);
   bolt = [{ w: 1, l: main, at: 0 }];
   const grow = (from, w, len, side, at, deep) => {
     const end = [from[0] + side * len * (0.5 + Math.random() * 0.6), from[1] + len * (0.45 + Math.random() * 0.6)], l = [from]; split(from, end, 0.36, l); bolt.push({ w, l, at });
     if (deep) for (let i = 0; i < 2; i++) { const n = Math.floor((0.25 + Math.random() * 0.6) * l.length); grow(l[n], w * 0.5, len * 0.45, Math.random() < 0.7 ? side : -side, at + 0.15, deep - 1); }
   };
   for (let i = 0; i < 7; i++) { const n = 0.06 + ((i + Math.random()) / 7) * 0.84; grow(main[Math.floor(n * main.length)], 0.22 + Math.random() * 0.2, (90 + Math.random() * 230) * Math.min(1, W / 900 + 0.25), i % 2 ? 1 : -1, n * 0.75, 2); }
-  if (through) { const d = seam.image.data; let j = 0; for (let i = 0; i < 512; i++) { const py = (1 - (i + 0.5) / 512) * H; j = main.findIndex((p) => p[1] >= py); const p = main[Math.max(0, j)], o = main[Math.max(0, j - 1)], k = p[1] === o[1] ? 0 : clamp((py - o[1]) / (p[1] - o[1])); d[i] = mix(o[0], p[0], k) / W; } seam.needsUpdate = true; }
-  return land;
 }
 /** First faint feelers find the way down. When they touch, the whole channel lights at once and the side branches die first. */
 function drawBolt(T) {
@@ -254,20 +228,18 @@ function render() {
   const trait = (n, k) => (PLACES[n] ? 0 : world(n)[k] ?? 0);
   P.glowA.value = trait(from, 'bloom'); P.glowB.value = trait(to, 'bloom'); P.grain.value = trait(to, 'grain');
   if (!busy) { P.flash.value = 0; P.shake.value.set(0, 0); if (PLACES[to]) return live(placeOf(to), state.t - state.woke); screen.material = LOOKS.idle; draw(to, B, { age: state.t - state.woke }); gl.render(post, flat); return; }
-  const after = Math.max(0, T), move = how.motion(T), knock = how.ball ? P.path.value.slice(1, state.legs - 1).reduce((s, q) => s + (T > q.z ? Math.exp(-(T - q.z) * 16) * 0.0035 : 0), 0) : 0, jolt = (T > 0 && T < 0.5 && how.H ? Math.exp(-T * 9) * 0.011 : 0) + knock;
+  const after = Math.max(0, T), move = how.motion(T), knock = (how.ball ? P.path.value.slice(1, state.legs - 1).map((q) => q.z) : how.knocks ?? []).reduce((s, at) => s + (T > at ? Math.exp(-(T - at) * 16) * 0.0035 : 0), 0), jolt = (T > 0 && T < 0.5 && how.H ? Math.exp(-T * 9) * 0.011 : 0) + knock;
   P.T.value = T; P.t.value = t; P.dark.value = how.H ? how.dark(after) * clamp(t / Math.max(0.01, how.H - 0.1)) ** 1.3 : 0;
-  P.k.value.set(...(T < 0 && how.H && state.how !== 'lights' ? [0, 0, 0, 0] : how.k(T, t, how.ball && ballAt(T)))); if (state.how === 'melt' && T < 0) P.k.value.w = 1;
+  P.k.value.set(...(T < 0 && how.H ? [0, 0, 0, 0] : how.k(T, t, how.ball && ballAt(T))));
   P.shake.value.set(Math.sin(t * 91) * jolt, Math.cos(t * 77) * jolt); P.hot.value.set(HOT[to]); P.seed.value = state.seed;
-  P.flash.value = how.H && T >= 0 ? Math.exp(-T * 11) * (how.unlit ? 0 : 0.9) : 0;
+  P.flash.value = how.H && T >= 0 ? Math.exp(-T * 11) * 0.9 : 0;
   if (how.live || !frozen) { draw(from, A, { move: how.live ? move : null, leaving: true }); frozen = true; }
   if (T >= 0) { draw(to, B, { before: from, move, age: Math.max(0, T - how.wake) }); if (how.mask) drawMask(to); }
   drawBolt(how.H ? T : 99);
   screen.material = LOOKS[state.how];
-  if (how.shards) {
-    // whole page until it cracks, then the new look with the pieces in front
-    gl.autoClear = false; gl.clear(); gl.render(post, flat); gl.clearDepth();
-    glassCam.aspect = P.asp.value; glassCam.updateProjectionMatrix(); gl.render(glassScene, glassCam); gl.autoClear = true;
-  } else gl.render(post, flat);
+  if (how.streets && T >= 0 && P.k.value.y < 1) { town.move(T, size.W / V); gl.setRenderTarget(M); gl.render(town.scene, town.camera); gl.setRenderTarget(null); }
+  gl.render(post, flat);
+  if (how.grains && T > 0 && T < 2.9) { gl.autoClear = false; gl.render(dirt.scene, dirt.camera); gl.autoClear = true; }
   if (T >= 0 && !landed) { landed = true; document.documentElement.dataset.look = to; if (how.H) thunder(); }
 }
 function resize() {
@@ -288,15 +260,18 @@ function prepare(how, to) {
   Object.assign(state, { how, from: state.to, to, t: 0, seed: Math.random() * 6 });
   for (const n of [state.from, to]) PLACES[n] ? placeOf(n) : world(n);
   showPages(); resize(); for (const n of [state.from, to]) if (PLACES[n]) live(placeOf(n), n === to ? 0 : 99);
-  const s = ALL[how], where = how === 'lights' && !PLACES[to] ? to : state.from, w = PLACES[where] ? { far: 20, eye: 0, at: { tower: MIDDLE() } } : world(where), o = w.at.tower, deep = 1 / (1 - o.p[2] / w.far), half = (tall * o.s * Math.cos(o.r[0]) * 0.5 + 1.15 * o.s * Math.sin(o.r[0])) * deep;
+  const s = ALL[how], where = state.from, w = PLACES[where] ? { far: 20, eye: 0, at: { tower: MIDDLE() } } : world(where), o = w.at.tower, deep = 1 / (1 - o.p[2] / w.far), half = (tall * o.s * Math.cos(o.r[0]) * 0.5 + 1.15 * o.s * Math.sin(o.r[0])) * deep;
   const x = 0.5 + (o.p[0] * deep) / size.W, y = 0.5 + ((o.p[1] - w.eye * 0.6) * deep) / V, up = half / V;
   state.hit = [...o.p]; U.hit.value.set(o.p[0], o.p[1], o.p[2] + 0.6);
   P.box.value.set(x, y + up, y - up, (1.32 * o.s * deep) / V);
-  const land = how === 'toe' ? y + up * 0.86 : how === 'melt' ? y + up * 0.7 : y;
+  const land = how === 'toe' ? y + up * 0.86 : y;
   P.at.value.set(x, land);
-  forge(x * innerWidth, (1 - land) * innerHeight, s.seam);
+  forge(x * innerWidth, (1 - land) * innerHeight);
   if (s.ball) rack(x, land, size.W / V);
-  if (s.shards) breakGlass(x, land, size.W / V);
+  if (s.grains) dirt.lay(size.W / V, gl.domElement.height);
+  if (s.streets) town.lay(size.W / V);
+  if (s.bang) { shout(word.c, size.W / V); word.x.dispose(); word.x.needsUpdate = true; }
+  if (s.globe) { const r = size.W > 6 ? 1.75 : 1.05; P.box.value.set(size.W > 6 ? 0.12 : 0.05, -r - 0.17, r, 0); state.hit = [0, 0, 0]; }
   landed = false; frozen = false;
 }
 let queue = [], step = 0;
@@ -334,18 +309,16 @@ function kick() { if (!running && !paused) { running = true; last = performance.
 addEventListener('pointermove', (e) => Object.assign(pointer, { x: (e.clientX / innerWidth - 0.5) * size.W, y: (0.5 - e.clientY / innerHeight) * V, seen: performance.now() }));
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', kick);
-const lookAfter = (l) => ORDER[(ORDER.indexOf(l) + 1) % ORDER.length];
-let chosen = 'toe';
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-strike],[data-do]'); if (!b || !idle()) return;
   queue = [];
   if (b.dataset.strike) {
-    // into its own outfit, or the next one if that's already on
-    chosen = b.dataset.strike; const own = STRIKES[chosen].look;
-    return strike(chosen, own === state.to ? lookAfter(own) : own);
+    // each strike belongs to one outfit, so step back to the one before if it's already on
+    const { look } = STRIKES[b.dataset.strike]; if (look === state.to) state.from = state.to = ORDER[ORDER.indexOf(look) - 1] ?? 'calm';
+    return strike(b.dataset.strike, look);
   }
   if (b.dataset.do === 'next') { const n = ORDER.indexOf(state.to) + 1; return n < ORDER.length ? strike(KEYS[n], ORDER[n]) : strike('clear', 'calm'); }
-  const run = ORDER.map((l, i) => [b.dataset.do === 'all' ? KEYS[i] : chosen, l]);
+  const run = ORDER.map((l, i) => [KEYS[i], l]);
   if (state.to !== 'calm') run.unshift(['clear', 'calm']);
   queue = run; next();
 });

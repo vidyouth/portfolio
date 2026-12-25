@@ -40,112 +40,117 @@ export const STRIKES = {
  float live=step(.001,k.z)*exp(-k.z*.9);c+=live*(hot*exp(-abs(room)*16.)*.9+vec3(1.6)*exp(-abs(room)*120.));
  return c+drawBolt(u,L);}`,
   },
-  /* ---- everything is pulled into one burning point, a breath of nothing, then it all comes out ---- */
-  implode: {
-    name: 'Implode', look: 'dust', H: 0.5, end: 3.3, wake: 0.45,
-    dark: (T) => 0.75, k: (T) => [span(T, 0.04, 0.66) ** 2.6, T < 1.12 ? 0 : 0.02 + 2.7 * out(span(T, 1.12, 1.95), 2.2), span(T, 0.0, 0.6) * (1 - span(T, 1.12, 1.5)), span(T, 1.12, 1.9)],
-    motion: (T) => ({ born: out(span(T, 1.1, 2.6), 5), spin: (1 - out(span(T, 1.1, 2.7), 4)) * -TAU, tower: 1, letters: () => 1, stagger: (i) => out(span(T, 1.12 + i * 0.03, 2.45 + i * 0.03), 5) }),
-    frag: `vec3 scene(vec2 u){vec2 q=(u-at)*vec2(asp,1.);float r=length(q),L=boltLight(u);vec3 c=vec3(0.);
- if(k.x<1.){float g=k.x*2.6;for(int i=0;i<7;i++){float n=(float(i)+h21(u*999.))/7.,gg=g*(1.+n*.22*k.x),tw=k.x*2.4*exp(-r*1.6),w=r*(1.+gg/(r+.09));vec2 d=q/max(r,1e-4);d=mat2(cos(tw),sin(tw),-sin(tw),cos(tw))*d;vec2 s=at+d*w/vec2(asp,1.);vec3 p=ink(textureLod(a,s,0.).rgb,wa,s)*in01(s);c+=p;}c/=7.;
-  float hotIn=exp(-r*(5.-3.*k.x))*k.x;c=night(c,L+k.x*.8*exp(-r*2.5))*(1.+hotIn*3.);c*=1.-smoothstep(.75,1.,k.x);}
- float pulse=1.+.25*sin(clock*70.)+.2*sin(clock*113.);
- float core=k.z*pulse;c+=core*(vec3(2.6)*exp(-r*(k.x<1.?46.:120.))+hot*exp(-r*(k.x<1.?9.:20.))*.9+(hot+.35)*exp(-abs(q.y)*330.)*exp(-abs(q.x)*3.6)*.9);
- if(k.y>0.){float e=k.y-r,n=exp(-abs(e)*11.)*(1.-k.w);vec2 s=u-q/max(r,1e-4)/vec2(asp,1.)*n*.10;
-  float seen=smoothstep(0.,.05,e);c=mix(c,pageB(s)*(1.+2.*(1.-k.w)*exp(-r*2.)),seen);
-  vec2 way=q/max(r,1e-4);float ray=pow(vn(way*5.+seed*3.),3.)+.6*pow(vn(way*15.+seed),4.);
-  c+=(1.-k.w)*(1.-k.w)*(hot*ray*3.*exp(-abs(r-k.y*.6)*2.2)+hot*n*1.3+vec3(1.5)*exp(-abs(e)*70.)+vec3(1.2,1.15,1.1)*exp(-r*5.)*(1.-k.w));}
+  /* ---- Stardust: the page blows into dust, the dust turns into a galaxy, the galaxy bursts ---- */
+  galaxy: {
+    name: 'Galaxy', look: 'dust', H: 0.5, end: 3.5, wake: 1.42, grains: true,
+    dark: (T) => 0.8, k: (T) => [T, span(T, 0.35, 1.2), Math.max(0, T - 1.42), 0],
+    motion: (T) => ({ spin: 0, tower: 1, letters: () => 1 }),
+    frag: `vec3 scene(vec2 u){float L=boltLight(u);vec2 q=(u-at)*vec2(asp,1.);
+ // the page goes grain by grain, from where it was hit outwards
+ float edge=k.x-box.x*length(q)-vn(u*vec2(asp,1.)*7.)*.16-h21(floor(gl_FragCoord.xy/2.))*.10;vec3 c=vec3(0.);
+ vec2 g=u*vec2(textureSize(b,0))/3.;float s=h21(floor(g));vec3 space=vec3(.004,.006,.014)+vec3(.010,.018,.05)*fbm(u*vec2(asp,1.)*2.2)*.6+step(.9985,s)*.35;
+ if(edge<0.){c=night(pageA(u),L);c+=(hot*1.6+.5)*exp(edge*48.)*step(.001,k.x)*.6;}else c=space;
+ vec2 o=(u-.5)*vec2(asp,1.)-(at-.5)*vec2(asp,1.)*.6;float t=.38;vec2 e=mat2(cos(t),sin(t),-sin(t),cos(t))*o;float r=length(e*vec2(1.,1.9));
+ float core=k.y*exp(-k.z*7.);c+=core*(vec3(1.,.72,.45)*exp(-r*13.)*.75+vec3(1.,.9,.8)*exp(-r*46.)*1.3+hot*exp(-r*4.6)*.20);
+ // the burst is a ring of light, then the new outfit gathers itself
+ if(k.z>0.){float R=1.9*(1.-exp(-k.z*3.4));c+=exp(-k.z*4.)*(hot*.8+.3)*(exp(-abs(length(o)-R)*22.)*.8+exp(-abs(length(o)-R)*120.)*.9);float seen=smoothstep(.05,.32,k.z-length(o)*.30);c=mix(c,pageB(u),seen);}
  return c+drawBolt(u,L);}`,
   },
-  /* ---- too hot to hold its shape ---- */
-  melt: {
-    name: 'Melt', look: 'city', H: 0.5, end: 3.2, wake: 0.35,
-    dark: (T) => 0.7 * (1 - span(T, 0.9, 1.6)), k: (T) => [T, span(T, 0, 0.5), span(T, 0.35, 1.5), 1 - span(T, 1.3, 1.9)],
-    motion: (T) => ({ spin: smooth(span(T, 0.2, 1.9)) * TAU, tower: out(span(T, 0.35, 2.0), 3), letters: (i) => out(span(T, 0.5 + i * 0.05, 2.1 + i * 0.03)) }),
-    frag: `float sag(float x){float d=abs(x-at.x)*asp,n=vn(vec2(x*asp*5.+seed*9.,2.))*.7+vn(vec2(x*asp*13.+seed,5.))*.3;float go=max(0.,k.x-.12-d*.30-n*.34);return go*go*(1.15+n*1.1);}
- vec3 scene(vec2 u){float L=boltLight(u);float s=sag(u.x),e=.004,slope=(sag(u.x+e)-sag(u.x-e))/(2.*e*asp);
- float heat=k.y*k.w*exp(-abs(u.x-at.x)*asp*1.1);
- vec2 p=u;p.y+=s;p.x+=(vn(vec2(u.x*22.,u.y*7.+k.x*3.))-.5)*.05*smoothstep(0.,.3,s)+(vn(vec2(u.x*60.,u.y*40.-clock*6.))-.5)*.006*heat;
- float d=1.-p.y; // how far below the melting edge
- float steep=inversesqrt(1.+slope*slope);d*=steep;
- vec3 c;if(d>0.){float lens=exp(-d*26.);p.y=min(.999,p.y-lens*.05);c=night(pageA(clamp(p,0.,1.)),L);float wet=smoothstep(0.02,.35,s);
-  c=mix(c,c*(vec3(.6)+hot*1.4),heat*.55);
-  // a thick wet lip with a line of light along it
-  float n=d/.034;float lip=step(n,1.)*wet;float bulge=sqrt(max(0.,1.-(1.-n)*(1.-n)));vec2 g=normalize(vec2(-slope,1.)*(1.-n)+1e-4);float spec=pow(max(0.,dot(normalize(vec3(g*(1.-min(n,1.)),bulge+.15)),normalize(vec3(-.35,.75,.55)))),22.);
-  c=mix(c,c*(.45+.75*bulge),lip);c+=lip*spec*2.2;c+=wet*(hot*.8)*exp(-d*30.)*k.w*.7;
-  float streak=vn(vec2(u.x*asp*42.,p.y*1.5));c*=1.+wet*(streak-.5)*.5;}
- else{c=pageB(u)*(1.-.45*exp(d*18.)*k.w);}
- vec2 q=(u-at)*vec2(asp,1.);c+=(hot*vec3(1.3,.8,.6))*exp(-length(q)*(9.-5.*k.y))*k.y*(1.-k.z)*1.1;
+  /* ---- City: the page is a street plan, and the city grows out of it ---- */
+  skyline: {
+    name: 'Skyline', look: 'city', H: 0.5, end: 3.6, wake: 1.3, streets: true,
+    dark: (T) => 0.62, k: (T) => [T, smooth(span(T, 1.36, 1.78)), 0, 0],
+    motion: (T) => ({ spin: 0, tower: 1, letters: () => 1 }),
+    frag: `vec3 grown(vec2 u,float l){vec3 c=textureLod(mask,u,l).rgb;return c*c*4.;}
+ vec3 scene(vec2 u){float L=boltLight(u);if(T<0.)return night(pageA(u),L)+drawBolt(u,L);
+ vec3 c=grown(u,0.),halo=vec3(0.);for(int i=0;i<4;i++){float n=float(i)*1.5708+.5;halo+=grown(u+vec2(cos(n)/asp,sin(n))*.012,4.)+grown(u+vec2(cos(n)/asp,sin(n))*.045,6.);}
+ c+=max(vec3(0.),halo*.125-.12)*.55*smoothstep(.2,.9,T);
+ // we come out of the haze already moving
+ if(k.y>0.){vec2 m=(u-.5)*(1.-.10*(1.-k.y))+.5;c=mix(c,pageB(m),k.y);}
  return c+drawBolt(u,L);}`,
   },
-  /* ---- the tear-away dress ---- */
-  tear: {
-    name: 'Tear away', look: 'posters', H: 0.55, end: 2.9, wake: 0.0, seam: true,
-    dark: (T) => 0.86 * (1 - span(T, 0.4, 0.75) * 0.75), k: (T) => [T, span(T, 0.03, 0.34), span(T, 0.36, 1.25), Math.max(0, T - 0.36)],
-    motion: (T) => ({ spin: smooth(span(T, 0.3, 1.7)) * TAU, tower: out(span(T, 0.4, 1.7), 3), letters: (i) => out(span(T, 0.4 + Math.abs(i - 3) * 0.06, 1.8)) }),
-    frag: `float cut(float y){return texture2D(seam,vec2(y,.5)).r;}
- vec3 scene(vec2 u){float L=boltLight(u);
- // it gives way at the top first, and the cloth lags behind the hand that pulls it
- float go=max(0.,k.w-(1.-u.y)*.30),pull=k.y*.004+go*go*2.1;vec3 c=vec3(0.);float shade=1.,cover=0.;
- for(int i=0;i<2;i++){float s=i==0?-1.:1.;float slack=pull*.10;vec2 p=u;p.x-=s*pull;p.y+=pull*.16;float d=s*(p.x-cut(clamp(p.y,0.,1.)));
-  float tight=smoothstep(0.,.25,go),fold=sin(d*34.+p.y*5.+seed)*.6+sin(d*71.-p.y*9.)*.4;p.x+=s*(fold*.0065*tight+d*tight*.25*min(1.,go*1.4));
-  float fibre=(fbm(vec2(p.y*60.,s*7.))-.5)*.012+(vn(vec2(p.y*900.,s*3.))-.5)*.0035;
-  float on=step(0.,d+fibre*tight);
-  if(on>0.&&p.x>-.02&&p.x<1.02&&p.y<1.02){vec3 A=night(pageA(clamp(p,0.,1.)),L);float lit=cos(d*34.+p.y*5.+seed);A*=1.+tight*(lit*.5-.12);A+=hot*tight*pow(max(0.,lit),8.)*.05;
-   float edge=1.-smoothstep(.0,.007+.006*tight,d+fibre);A=mix(A,vec3(.95,.92,.88)*(.25+.75*tight),edge*tight);c=A;cover=1.;}
-  else{float gap=-(d+fibre);shade*=1.-.75*exp(-max(gap,0.)*16.)*tight*step(p.y,1.);}}
- if(cover<.5){float open=smoothstep(0.,.55,go);c=pageB(u)*mix(.35,1.,open)*shade;}
- float x=abs(u.x-cut(u.y))*asp;float hold=k.y*exp(-k.w*16.);c+=hold*(vec3(2.4)*exp(-x*300.)+hot*exp(-x*26.)*.75)*(.8+.35*vn(vec2(u.y*30.,clock*24.)));
+  /* ---- Posters: three colours, three passes of the press ---- */
+  press: {
+    name: 'Hot off the press', look: 'posters', H: 0.5, end: 3.0, wake: 0.0, knocks: [0.54, 1.0, 1.44, 1.62],
+    dark: (T) => 0.6, k: (T) => [T, smooth(span(T, 1.52, 1.62)), 0, 0],
+    motion: (T) => ({ spin: 0, tower: 1, letters: () => 1 }),
+    frag: `vec3 when(int i){return i==0?vec3(.06,.54,1.):i==1?vec3(.58,1.,-1.):vec3(1.04,1.44,1.);}
+ float line(int i,float R){vec3 w=when(i);float e=clamp((k.x-w.x)/(w.y-w.x),0.,1.);e=mix(e,e*e*(3.-2.*e),.55);return w.z>0.?mix(1.+R*1.3,-R*1.3,e):mix(-R*1.3,1.+R*1.3,e);}
+ vec3 plate(vec2 u){float o=(1.-k.y);return vec3(pageB(u+vec2(.0028,-.0026)*o).r,pageB(u+vec2(-.0032,.002)*o).g,pageB(u+vec2(.0012,.004)*o).b);}
+ vec3 dye(int i){return i==0?vec3(1.,.62,.01):i==1?vec3(.95,.035,.03):vec3(.012,.035,.62);}
+ vec3 scene(vec2 u){float L=boltLight(u);if(T<0.)return night(pageA(u),L)+drawBolt(u,L);
+ float R=asp>1.?.150:.095;vec3 paper=vec3(.90,.84,.70)*(.95+.07*fbm(u*vec2(asp,1.)*90.)),B=plate(u),c;
+ int done=0;float fresh=9.,shade=0.;for(int i=0;i<3;i++){float y=line(i,R),d=(u.y-y)*when(i).z;if(k.x>when(i).x&&d>0.){done=i+1;fresh=d;}if(k.x>when(i).x&&k.x<when(i).y)shade=exp(-max(0.,abs(u.y-y+.018)-R)*18.);}
+ // yellow stops blue light, red stops green, blue stops red: stacked, they are the whole picture
+ float rag=(fbm(u*vec2(asp,1.)*46.)-.45)*.10*(1.-k.y);vec3 wet=clamp(B+rag*step(.02,B),0.,1.);
+ if(done==0){float y=line(0,R),near=u.y-(y-R);vec2 p=u;p.y+=.03*exp(near*16.)*step(near,0.);c=night(pageA(p),L*.6);}
+ else if(done==1)c=vec3(paper.r,paper.g*mix(.70,1.,smoothstep(0.,.6,wet.b)),min(paper.b,wet.b));else if(done==2)c=vec3(paper.r,min(paper.g,wet.g),min(paper.b,wet.b));else c=mix(min(wet,paper),pageB(u),k.y);
+ if(done>0){c+=.10*exp(-fresh*7.)*(.5+.5*vn(vec2(u.x*asp*120.,u.y*9.)))*(1.-k.y);}
+ c*=1.-.62*shade;
+ for(int i=0;i<3;i++){vec3 w=when(i);if(k.x<w.x||k.x>w.y)continue;float y=line(i,R),d=(u.y-y)/R;
+  c+=(hot*.6+.4)*exp(-abs(abs(d)-1.)*R*210.)*.55*step(1.,abs(d));
+  if(abs(d)<1.){float a=asin(d),z=sqrt(1.-d*d);vec2 s=vec2(u.x,y-w.z*(3.14159*.5-a*w.z)*R);vec3 P=texture2D(b,abs(fract(s*.5+.5)*2.-1.)).rgb;float ch=i==0?P.b:i==1?P.g:P.r;
+   vec3 m=mix(dye(i),dye(i)*.42+vec3(.02),smoothstep(.25,.45,ch));
+   float side=min(u.x,1.-u.x)*asp;float steel=1.-step(.030,side);m=mix(m,vec3(.46,.46,.50)*(.75+.25*smoothstep(.0035,.005,abs(side-.024))),steel);
+   float lit=.16+.95*max(0.,dot(vec2(d,z),normalize(vec2(.62,.78))));c=m*lit;
+   float grit=.75+.5*vn(vec2(u.x*asp*70.,(a*R+y)*30.));c+=vec3(1.,.97,.92)*(.85*exp(-pow((d-.56)*9.,2.))+.20*exp(-pow((d+.42)*8.,2.)))*grit;c+=dye(i)*.5*pow(1.-z,3.);c*=smoothstep(1.,.985,abs(d))*.9+.1;}}
  return c+drawBolt(u,L);}`,
   },
-  /* ---- the old page was glass all along, and its pieces are inked as they fly ---- */
-  shatter: {
-    name: 'Shatter', look: 'comic', H: 0.5, end: 3.1, wake: 0.42, shards: true,
-    dark: (T) => 0.8 * (1 - span(T, 0.4, 0.6)), k: (T) => [span(T, 0, 0.13), T, span(T, 0.44, 0.72), span(T, 0.44, 1.5)],
-    motion: (T) => ({ spin: 0, tower: out(span(T, 0.45, 2.2)), letters: (i) => out(span(T, 0.45 + i * 0.05, 2.0 + i * 0.05)) }),
-    frag: `vec3 scene(vec2 u){vec2 q=(u-at)*vec2(asp,1.);float r=length(q);vec3 c=pageB(u)*mix(.12,1.,smoothstep(0.,1.,k.z*1.7-r*.5));c+=hot*(1.-k.z)*exp(-r*3.)*k.z*1.6;return c;}`,
-    // each piece carries its bit of the old page with it
-    shardVert: `attribute vec3 mid;attribute vec4 dice;attribute float rim;varying float vRim,vLit,vNear,vBack;varying vec2 vU;uniform float asp;uniform vec2 at;uniform vec4 k;
- mat3 rot(vec3 x,float n){float s=sin(n),c=cos(n);vec3 o=(1.-c)*x;return mat3(o.x*x+vec3(c,x.z*s,-x.y*s),o.y*x+vec3(-x.z*s,c,x.x*s),o.z*x+vec3(x.y*s,-x.x*s,c));}
- void main(){vec2 hit=(at*2.-1.)*vec2(asp,1.);vec2 away=mid.xy-hit;float far=length(away);float T=k.y,go=max(0.,T-.44-far*.09);
- // a hard kick, a moment of hanging in the air, then gravity
- float kick=1.-exp(-go*6.),fall=max(0.,go-.32);vec3 axis=normalize(dice.xyz-.5+1e-3);
- float hold=smoothstep(far*.10,far*.10+.06,T);float n=hold*(dice.w-.5)*.10+kick*(1.1+dice.w*2.2)+fall*(1.+dice.x*4.);
- vec3 p=rot(axis,n)*(position-vec3(mid.xy,0.));
- p+=vec3(mid.xy,0.);p.xy+=normalize(away+1e-3)*kick*(.16+.5*dice.y)/(1.+far*.4);p.z+=kick*(.25+dice.z*1.75);p.y-=fall*fall*(3.2+dice.x*2.4);p.z+=fall*dice.w*.8;
- vec3 N=rot(axis,n)*vec3(0.,0.,1.);vBack=N.z;vLit=pow(abs(dot(N,normalize(vec3(.35,.55,.75)))),26.);vNear=exp(-far*2.2);vRim=rim;vU=vec2(position.x/asp,position.y)*.5+.5;
- gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-    shardFrag: `varying float vRim,vLit,vNear,vBack;varying vec2 vU;void main(){float L=boltLight(vU);vec3 c=night(pageA(vU),L);
- float w=fwidth(vRim),line=1.-smoothstep(0.,1.6,vRim/w),lip=1.-smoothstep(0.,7.,vRim/w);vec2 q=(vU-at)*vec2(asp,1.);float grown=smoothstep(length(q)-.02,length(q),k.x*2.1);
- vec2 far=gl_FragCoord.xy/(vec2(textureSize(b,0)));vec3 seen=textureLod(b,vec2(1.-far.x,far.y)+vLit*.1,4.).rgb;c=mix(c,seen*.72+c*.12,step(vBack,0.));c+=seen*.10*smoothstep(.44,.6,k.y);
- // printer's dots and a black line take over; the backs are solid colour
- float inked=smoothstep(.02,.22,k.w),g=dot(c,vec3(.3,.6,.1));vec2 cell=fract(mat2(.7071,.7071,-.7071,.7071)*gl_FragCoord.xy/(float(textureSize(b,0).y)*.0125))-.5;
- float tone=step(length(cell),sqrt(clamp(1.-pow(max(g,0.),.45)*1.05,0.,1.))*.74);vec3 flat_=mix(c/max(max(c.r,max(c.g,c.b)),.02),vec3(1.),.12);flat_=mix(vec3(.01,.30,.85),flat_,smoothstep(.004,.03,g));vec3 printed=mix(flat_,flat_*.10,tone);
- printed=mix(printed,mix(hot,vec3(1.,.03,.02),step(length(cell),.30)),step(vBack,0.));c=mix(c,printed,inked);
- c+=vLit*(vec3(.9)+hot*.5)*smoothstep(.3,.5,k.y)*.8*(1.-inked);
- c+=grown*(line*(vec3(1.)+hot*.6)*(.28+2.6*exp(-k.y*4.)*vNear)+lip*lip*(hot*.12+.10)*(.25+vNear))*(1.-inked);c=mix(c,vec3(.003),inked*(1.-smoothstep(3.6,4.6,vRim/w)));
- gl_FragColor=vec4(max(finish(c+drawBolt(vU,L)*step(k.y,.5)),0.),smoothstep(0.,.9,vRim/w)*mix(1.,.72+.28*inked,step(vBack,0.)));
- #include <colorspace_fragment>
- }`,
+  /* ---- Comic: the page is inked, a drawn bolt stabs it, and the noise bursts it open ---- */
+  krakoom: {
+    name: 'Krakoom', look: 'comic', H: 0.5, end: 3.3, wake: 0.92, bang: true, knocks: [0.24, 1.08],
+    // everything moves in steps, twelve drawings a second
+    dark: (T) => 0, k: (T) => { const s = Math.floor(T * 12) / 12, p = span(T, 0.22, 0.38); return [T, 0.36 * out(p, 3) + 0.06 * Math.sin(p * Math.PI) + (p > 0 ? 0.02 * s : 0), 3.2 * span(T, 1.08, 1.5) ** 1.7, T < 0.3 ? 0 : (0.35 + 0.65 * out(span(T, 0.3, 0.44), 3) + 0.22 * Math.sin(span(T, 0.32, 0.54) * Math.PI)) * (1 + 0.05 * span(T, 0.4, 1.05)) * (1 + 5 * span(T, 1.06, 1.36) ** 2)]; },
+    motion: (T) => ({ spin: 0, tower: 1, letters: () => 1 }),
+    frag: `uniform sampler2D bang;
+ float beat(){return floor(max(T,0.)*12.);}
+ // big shapes are redrawn only three times a second, so that nothing flickers
+ float slow(){return floor(beat()/4.);}
+ vec2 cell(float s){return fract(mat2(.7071,.7071,-.7071,.7071)*gl_FragCoord.xy/(float(textureSize(b,0).y)*s))-.5;}
+ float dots(float v,float s){return step(length(cell(s)),sqrt(clamp(v,0.,1.))*.74);}
+ /** How far inside a spiky star. Every spike has its own length, and they change with each drawing. */
+ float star(vec2 q,float R,float n,float salt){float a=atan(q.y,q.x)/6.28318*n+salt,i=floor(a),f=fract(a);float s=h21(vec2(mod(i,n),salt+slow())),t=abs(f-.5)*2.;return R/mix(1./.66,1./(1.12+.62*s),1.-t)-length(q);}
+ vec3 inked(vec2 u){vec3 p=pageA(u);float g=dot(p,vec3(.3,.6,.1));vec3 f=mix(p/max(max(p.r,max(p.g,p.b)),.02),vec3(1.),.10);f=mix(vec3(.01,.30,.85),f,smoothstep(.004,.03,g));return mix(f,f*.07,dots(1.-pow(max(g,0.),.45)*1.05,.0125));}
+ vec3 scene(vec2 u){float L=boltLight(u);if(T<0.)return pageA(u)+drawBolt(u,L);
+ vec2 q=(u-at)*vec2(asp,1.),mid=mix(at,vec2(.5,.52),.72);vec2 m=(u-mid)*vec2(asp,1.);float r=length(q),an=atan(q.y,q.x);vec3 K=vec3(.003),Y=vec3(1.,.745,0.),Rd=vec3(1.,.028,.022);
+ vec3 c=inked(u+q/max(r,.01)*.012*sin(beat()*2.3)*exp(-T*3.)/vec2(asp,1.));
+ // speed lines close in from the edges
+ float n=floor(an/6.28318*150.),w=h21(vec2(n,slow()));c=mix(c,mix(K,vec3(1.),step(.72,fract(w*7.))),step(.42,w)*step(mix(1.25,.34,min(1.,T*3.))+.45*fract(w*13.),r)*step(.12+.3*fract(w*5.),fract(an/6.28318*150.)));
+ // the bolt, as you'd draw one
+ float s=(u.y-at.y)/(1.12-at.y),zig=s*3.2,f=fract(zig),saw=(f<.72?f/.72:1.-(f-.72)/.28)-.5;float x=(u.x-at.x)*asp-.34*s*s-saw*.16*smoothstep(0.,.25,s),wd=.014+.105*s;float tip=1.12-(1.12-at.y)*clamp(T/.085,0.,1.);
+ float gone=step(T,1.08)*step(tip,u.y)*step(0.,s);float slope=1.35;c=mix(c,K,gone*step(abs(x+.02),(wd+.024*slope)));c=mix(c,mix(Y,vec3(1.),step(abs(x+.02),wd*.34)),gone*step(abs(x),wd));
+ if(k.y>0.){float R=k.y*(asp>1.?1.:.74);vec2 z=m*vec2(asp>1.?.60:1.05,1.);c=mix(c,K,step(0.,star(z,R*1.34+.022,17.,1.)));c=mix(c,mix(Rd,Rd*.35,dots(smoothstep(.5,1.5,length(z)/R)*.8,.0125)),step(0.,star(z,R*1.34,17.,1.)));
+  c=mix(c,K,step(0.,star(z,R+.014,15.,4.)));c=mix(c,mix(Y,vec3(1.,.25,.01),dots((length(z)/R-.45)*.95,.0125)),step(0.,star(z,R,15.,4.)));c=mix(c,vec3(1.),step(0.,star(z,R*.62,13.,7.)));}
+ // it opens from the middle, and the new page is behind it
+ if(k.z>0.){vec2 z=m*vec2(asp>1.?.8:1.,1.);float e=star(z,k.z,15.,9.);c=mix(c,K,step(-.16*min(1.,k.z*3.),e));c=mix(c,vec3(1.),step(-.135*min(1.,k.z*3.),e));c=mix(c,Y,step(-.085*min(1.,k.z*3.),e));c=mix(c,K,step(-.028,e));if(e>0.)c=pageB(u);}
+ if(k.w>0.){vec2 j=(vec2(h21(vec2(beat(),1.)),h21(vec2(beat(),2.)))-.5)*.008;float wide=asp>1.?min(1.28,asp*.80):asp*.82;vec2 z=(m+j)/(wide*k.w)*vec2(1.,asp>1.?1800./760.:1.1);float tilt=.05;z+=vec2(-z.y,z.x)*tilt;z+=.5;if(in01(z)>.5){vec4 i=textureLod(bang,z,0.);float fade=1.-step(1.33,T);if(i.a>.01)c=mix(c,pow(i.rgb/i.a,vec3(2.2)),i.a*fade);}}
+ return c+drawBolt(u,L)*step(T,.06);}`,
   },
-  /* ---- house lights down, a shape in the dark, one spotlight ---- */
-  lights: {
-    name: 'Lights out', look: 'orbit', H: 1.05, end: 4.0, wake: 0.75, mask: true, unlit: true,
-    dark: (T) => 1, k: (T, t) => [t, T < 0 ? 0 : Math.exp(-T * 4.2) * span(T, 0, 0.03), T < 0.75 ? 0 : 0.86 + 0.14 * span(T, 0.8, 0.95), smooth(span(T, 1.5, 2.4))],
-    motion: (T) => ({ spin: (1 - out(span(T, 0.6, 2.8), 3)) * -TAU * 0.5, tower: 1, letters: () => 1 }),
-    frag: `vec3 scene(vec2 u){vec2 m=texture2D(mask,u).rg;float body=max(m.r,m.g);vec3 c=vec3(0.);
- if(T<0.){float bank=floor(u.x*3.),off=.10+bank*.17,on=1.-smoothstep(off,off+.05,t);vec3 A=pageA(u);c=A*(on+.10*exp(-max(0.,t-off)*7.)*vec3(1.,.6,.4)*(1.-on));return c+drawBolt(u,0.)*.6;}
- float L=boltLight(u);vec2 q=(u-at)*vec2(asp,1.);
- // the whole sky lights up behind it: all you get is the outline
- float cloud=.55+.75*fbm(u*vec2(asp,1.)*2.6+seed);float far=length(q*vec2(.75,1.));vec3 back=(vec3(1.,.90,.84)*exp(-far*3.2)*3.4+mix(hot,vec3(1.),.25)*exp(-far*1.5)*.75)*cloud*k.y+drawBolt(u,L);
- float halo=max(0.,textureLod(mask,u,4.).r-0.)*(1.-body);c=back*(1.-body*.998)+hot*halo*k.y*.5;
- if(k.z>0.){float y=1.04-u.y,wide=.035+y*.30,x=(u.x-box.x)*asp+0.*y;float beam=smoothstep(wide,wide*.62,abs(x));vec2 f=vec2(x,(u.y-(box.z-.02))*3.1);float pool=smoothstep(.46,.30,length(f));
-  float lit=clamp(max(beam*smoothstep(box.z-.12,box.z+.02,u.y),pool),0.,1.);
-  vec3 B=pageB(u);float see=mix(lit*k.z,1.,k.w);c=c*(1.-see)+B*see;
-  float dust=.75+.5*vn(u*vec2(asp,1.)*vec2(16.,9.)+vec2(clock*.3,-clock*.2));c+=(1.-k.w)*k.z*(vec3(1.,.93,.84)*beam*smoothstep(box.z-.10,box.z+.03,u.y)*dust*(.13+.30*exp(-y*3.4))*(1.-m.r*.6)+vec3(1.,.93,.84)*pool*.10*(1.-m.r));
-  c+=(1.-k.w)*k.z*vec3(2.2)*exp(-length((u-vec2(box.x,1.03))*vec2(asp,1.))*16.);
-  // the light rakes across the building so its shape is never lost
-  c+=(1.-k.w)*k.z*m.r*beam*(.10+.10*smoothstep(box.z,box.y,u.y))*vec3(1.,.9,.8);}
- return c;}`,
+  /* ---- Orbit: the page curls into a planet, and we fall towards its dawn ---- */
+  liftoff: {
+    name: 'New planet', look: 'orbit', H: 0.5, end: 3.7, wake: 1.0, mask: true, globe: true,
+    dark: (T) => 0.45 * (1 - span(T, 0.1, 0.5)), k: (T) => [T, smooth(span(T, 0.06, 0.82)), smooth(span(T, 0.98, 1.72)), smooth(span(T, 1.5, 1.9))],
+    motion: (T) => ({ born: out(span(T, 1.12, 2.3), 4), spin: (1 - out(span(T, 1.1, 2.7), 3)) * -TAU * 0.6, tower: 1, letters: () => 1, stagger: (i) => out(span(T, 1.16 + i * 0.035, 2.2 + i * 0.035), 4) }),
+    // box: where the new outfit's own planet stands
+    frag: `vec3 scene(vec2 u){float L=boltLight(u);if(T<0.)return night(pageA(u),L)+drawBolt(u,L);
+ vec2 p=(u-.5)*vec2(asp,1.);float small=asp>1.?.31:.19,bend=k.y/small,R=1./max(bend,1e-3);vec2 o=vec2(0.,.0);
+ // then the camera drops: the planet grows until its edge is the new horizon
+ if(k.z>0.){R=small*pow(box.z/small,k.z);o=vec2(box.x*k.z,mix(small,box.y+box.z,k.z)-R);}
+ vec2 q=p-o;float r=length(q),h=r-R;vec3 c;
+ vec2 g=u*vec2(textureSize(b,0))/2.2;float s=h21(floor(g));c=vec3(.6,.72,1.)*step(.9975,s)*(.25+fract(s*577.)*.8)*smoothstep(0.,.05,h);
+ float sun=mix(2.45,2.30,k.z);vec2 S=vec2(cos(sun),sin(sun))*R;float near=length(q-S)*mix(2.2,1.,k.z),day=mix(1.,exp(-near*1.25)*1.6+.10,k.y);
+ c+=(vec3(.10,.36,1.)*exp(-max(0.,h)*26.*mix(1.8,1.,k.z))*day*1.05+vec3(.55,.80,1.)*exp(-abs(h)*190.)*day*1.1)*step(0.,h)*smoothstep(.3,.8,k.y);
+ if(h<0.){vec3 n=vec3(q/R,sqrt(max(0.,1.-r*r/(R*R))));float turn=smoothstep(.45,1.8,k.x)*1.15,C=cos(turn),D=sin(turn);n.xz=mat2(C,-D,D,C)*n.xz;
+  // the page is wrapped round it, mirrored where it runs out
+  float th=acos(clamp(n.z,-1.,1.)),far=mix(1.,.50,k.y);vec2 w=(length(n.xy)>1e-4?normalize(n.xy):vec2(0.))*th*R/far;if(k.z>0.)w=(length(n.xy)>1e-4?normalize(n.xy):vec2(0.))*th*small/.50;
+  if(k.y<.002)w=q;vec2 v=w/vec2(asp,1.)+.5;v=1.-abs(mod(v,2.)-1.);c=night(pageA(v),L);
+  vec3 N=vec3(q/R,sqrt(max(0.,1.-r*r/(R*R))));float lamb=max(0.,dot(N,normalize(vec3(-.62,.60,.42))));vec3 lit=c*(lamb*1.35+.02);lit+=vec3(.05,.20,.62)*pow(1.-N.z,3.)*1.1;
+  vec3 dusk=c*.03+vec3(.0015,.004,.012)+vec3(.05,.20,.62)*pow(1.-N.z,3.)*day*.55+vec3(.75,.42,.26)*exp(-near*4.2)*.3;
+  c=mix(c,mix(lit,dusk,smoothstep(0.,.55,k.z)),k.y);c+=vec3(.55,.80,1.)*exp(-abs(h)*190.)*day*1.1*smoothstep(.3,.8,k.y);}
+ c+=k.z*(vec3(1.,.95,.88)*(exp(-near*30.)*3.+exp(-near*8.)*.4)*smoothstep(-.075,.012,h+.02));
+ // the name and the building are thrown up from it
+ vec2 m=texture2D(mask,u).rg;vec3 B=pageB(u);c=mix(c,B,max(k.w,max(m.r,m.g)*step(.001,k.z)));
+ return c+drawBolt(u,L);}`,
   },
   /* ---- the bolt becomes the ball: wherever it goes, the page flips over ---- */
   ricochet: {
