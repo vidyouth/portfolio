@@ -1,4 +1,4 @@
-/** IntentBridge: two halves of a word with a spark gap. Every answer closes it a little. */
+/** IntentBridge: two halves of a word with a gap. Every answer closes it a little: by day it lays a plank across, in the storm sparks jump it. */
 import { jag } from '../bolt';
 import { ribbon } from '../bolt';
 import { Field } from '../field';
@@ -12,9 +12,9 @@ const ASK: { slot: string; q: string; a: [string, string][] }[] = [
   { slot: 'Length', q: 'How long?', a: [['Three sentences', 'and stay under three sentences'], ['Half a page', 'and keep it to half a page']] },
 ];
 
-export default function gap({ stage, root, calm, say, C }: Setup): Scene {
+export default function gap({ stage, root, calm, say, C, bare }: Setup): Scene {
   // Two halves in two colours, so the gap is between two different charges.
-  const half = (a: string, b: string, colour: string, seed: number) => new Field([{ text: a, paint: [[colour, C.ink]] }, { text: b, paint: [[C.ink, colour]] }], { seed, zig: 0.2 });
+  const half = (a: string, b: string, colour: string, seed: number) => new Field([{ text: a, paint: [[colour, C.ink]] }, { text: b, paint: [[C.ink, colour]] }], { seed, zig: bare ? 0 : 0.2 });
   const left = half('INT', 'ENT', C.yel, 4);
   const right = half('BRI', 'DGE', C.lil, 8);
   const chips = root.querySelector<HTMLElement>('[data-chips]')!;
@@ -25,6 +25,7 @@ export default function gap({ stage, root, calm, say, C }: Setup): Scene {
   let arcs: { pts: [number, number][]; w: number }[] = [];
   let age = 1;
   let burst = 0;
+  const laid = ASK.map(() => 0); // how far each plank reaches
   const ask = () => {
     const step = ASK[got.length];
     const [task, goal, tone, length] = got;
@@ -43,7 +44,7 @@ export default function gap({ stage, root, calm, say, C }: Setup): Scene {
       const goal = 1 - got.length / ASK.length;
       open = calm ? goal : ease(open, goal, 6, dt);
       burst = Math.max(0, burst - dt * 1.4);
-      const g = open * w * 0.2;
+      const g = bare ? w * (0.1 + open * 0.12) : open * w * 0.2;
       const W = (w - g) / 2;
       // Facing edges are cut on a slant, so the halves lock together.
       const cut = Math.min(110, w * 0.07);
@@ -56,6 +57,35 @@ export default function gap({ stage, root, calm, say, C }: Setup): Scene {
       };
       side(left, 0, 1);
       side(right, w - W, -1);
+      if (bare) {
+        // four planks, one for each answer
+        const step = h / ASK.length;
+        const t = step * 0.42;
+        laid.forEach((was, i) => {
+          const full = i < got.length ? 1 : 0;
+          const k = (laid[i] = calm ? full : ease(was, full, 7, dt));
+          const y = step * (i + 0.5);
+          const edge = (yy: number) => (0.5 - yy / h) * cut * 2;
+          const [a, b] = [y - t / 2, y + t / 2];
+          const [l0, l1] = [W + edge(a), W + edge(b)];
+          if (k < 0.98) {
+            ctx.strokeStyle = C.lil;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([7, 7]);
+            ctx.beginPath();
+            ctx.moveTo(l0, a); ctx.lineTo(l0 + g, a);
+            ctx.moveTo(l1, b); ctx.lineTo(l1 + g, b);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          if (k < 0.004) return;
+          ctx.fillStyle = C.wht;
+          ctx.beginPath();
+          ctx.moveTo(l0 - 1, a); ctx.lineTo(l0 + (g + 2) * k, a); ctx.lineTo(l1 + (g + 2) * k, b); ctx.lineTo(l1 - 1, b);
+          ctx.fill();
+        });
+        return !calm;
+      }
       if (open > 0.02) {
         age += dt;
         if (age > (calm ? 1e9 : 0.075) || !arcs.length) {

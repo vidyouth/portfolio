@@ -1,5 +1,5 @@
 // Turns a build into files for a private preview page, which has one address and no server.
-//   PUBLIC_MIX=a PUBLIC_PREVIEW=1 npx astro build --outDir /tmp/a && node scripts/build-preview.mjs /tmp/a /tmp/a-preview "Title"
+//   PUBLIC_PREVIEW=1 npx astro build --outDir /tmp/site && node scripts/build-preview.mjs /tmp/site /tmp/preview "Title"
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 const [from, to, title] = process.argv.slice(2);
 if (!title) throw new Error('Usage: node scripts/build-preview.mjs <build> <out> <title>');

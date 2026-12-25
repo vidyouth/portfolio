@@ -12,8 +12,9 @@ import gap from './scenes/gap';
 import maze from './scenes/maze';
 import rods from './scenes/rods';
 import globe from './scenes/globe';
+import wheel from './scenes/wheel';
 
-const SCENES: Record<string, (s: Setup) => Scene> = { referrai: tree, rectifyclip: tilt, logpulse: noise, 'vuln-triage': short, intentbridge: gap, 'floorplan-rlvr': maze, quill: rods, hackforge: globe };
+const SCENES: Record<string, (s: Setup) => Scene> = { referrai: tree, rectifyclip: tilt, logpulse: noise, 'vuln-triage': short, intentbridge: gap, 'floorplan-rlvr': maze, quill: rods, hackforge: (s) => (s.bare ? wheel : globe)(s) };
 const fresh = new WeakMap<HTMLElement, string>();
 
 /** Some browsers block drawing. The words and the still pictures are enough then. */
@@ -38,6 +39,8 @@ export function mountPlay(page: HTMLElement, calm: boolean): () => void {
       stages.push(stage);
       const card = root.querySelector('.card')!;
       const note = root.querySelector<HTMLElement>('[data-say]')!;
+      const struck = document.documentElement.dataset.theme === 'storm';
+      if (struck) note.textContent = note.dataset.struck ?? '';
       const rest = note.textContent ?? '';
       const area = () => {
         const c = canvas.getBoundingClientRect();

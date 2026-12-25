@@ -418,6 +418,13 @@ canvas.lines {
   display: block;
   pointer-events: none;
 }
+#stage.docked {
+  position: absolute;
+  inset: auto;
+}
+.shelf > #stage {
+  z-index: -1;
+}
 body.project #stage {
   position: absolute;
   pointer-events: auto;

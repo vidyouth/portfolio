@@ -4,11 +4,8 @@
  */
 import { about } from '../data/about';
 import type { Profile, SiteProject } from '../lib/site';
-import { POSTERS, playHtml } from '../storm/projects';
+import { playHtml } from '../storm/projects';
 import { art, name, poster } from './art';
-
-/** Which mix of the two designs this build is: a, b or c. See design/MIXES.md. */
-export const MIX: string = import.meta.env.PUBLIC_MIX ?? 'a';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** The write-ups use a hyphen where print uses a dash. */
@@ -65,7 +62,7 @@ export const coloursHtml = `<div class="colours" role="group" aria-label="Colour
   ['', 'Paper'],
   ['dark', 'Dark'],
   ['red', 'Red'],
-  ...(MIX === 'c' ? [['storm', 'Storm']] : []),
+  ['storm', 'Thunderstruck'],
 ]
   .map(([id, label]) => `<button type="button" data-theme-is="${id}" aria-pressed="${!id}" title="${label}"><span class="unseen">${label}</span></button>`)
   .join('')}</div>`;
@@ -81,26 +78,26 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
     <h1>I build intelligent things. <span>I care about how they’re designed.</span></h1>
     <p>${esc(person.title)}. I build AI that checks its own work, from research to full products.</p>
     <p class="cv"><b>Resume</b>${me.resumes.map((r) => `<a href="${esc(r.href)}" ${external}>${esc(r.label)}</a>`).join('')}</p>
-    ${MIX === 'c' ? '<button class="call" type="button" data-strike><b class="day">Strike it</b><b class="night">Clear the sky</b></button>' : ''}
+    <button class="call" type="button" data-strike><b class="day">Strike it</b><b class="night">Clear the sky</b></button>
     <div class="row"><button class="btn" data-go="tour">See the projects</button><button class="btn line" data-go="resume">Resume</button></div>
   </div>
   <span class="slot" id="tower"></span>
   <ul id="plan" class="plan" aria-label="Projects in this building">${projects.map((p, i) => `<li style="--i:${i}"><a href="${projectPath(p)}">${esc(short(p))}</a><i></i></li>`).join('')}</ul>
   <p class="mast" aria-hidden="true">${esc(first)}</p>
-  ${MIX === 'a' ? '' : '<canvas id="wall" aria-hidden="true"></canvas>'}
+  <canvas id="wall" aria-hidden="true"></canvas>
   <canvas id="sky" aria-hidden="true"></canvas>
 </section>
 <section id="about">
   <figure data-reveal>${picture('stair', 'Looking down into a concrete spiral stair, half in hard sunlight', 1200, 1500, '(max-width: 760px) 100vw, 42vw')}</figure>
   <div class="say"><h2 data-split>${esc(about.heading)}</h2>${about.text.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
 </section>
-${MIX === 'b' ? postersHtml(projects) : `<section id="tour" aria-label="The projects, one page each"><ol>${projects
+<section id="tour" aria-label="The projects, one page each"><ol>${projects
     .map((p) => {
       return `<li class="step ${size(short(p))}${STAND[p.slug] ?? ''}" data-slug="${p.slug}" style="${pageColours(p)};--fit:${fit(short(p))}"><i class="field"></i>
   <h2><a href="${projectPath(p)}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</a></h2>
   <div class="inside">${slot(p.slug, 'tour')}<div class="what"><p class="figure"><b>${esc(art(p.slug).figure[0])}</b>${esc(art(p.slug).figure[1])}</p><p class="meta">${esc(p.category)}, ${esc(p.when)}</p><p class="tag">${dash(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div></div></li>`;
     })
-    .join('')}</ol></section>`}
+    .join('')}</ol></section>
 <section id="all"><h2 class="unseen">All projects</h2><ul id="grid">${projects
     .map(
       (p) =>
@@ -145,11 +142,6 @@ ${me.experience
 <footer id="foot" class="pad"><span>${esc(person.name)}, ${esc(person.location)}</span>${coloursHtml}<span><a href="${esc(person.links.github)}" ${external}>GitHub</a> <a href="${esc(person.links.linkedin)}" ${external}>LinkedIn</a></span></footer>`;
 }
 
-/** Mix b: a wall of names, then every project as a poster that you can play with. */
-const postersHtml = (projects: SiteProject[]) => `<section id="tour" aria-label="The projects"><ul class="names">${projects
-  .map((p, i) => `<li class="r${i % 4}"><a href="#p-${p.slug}"><b>${esc(POSTERS[p.slug]?.name ?? short(p))}</b><span>${esc(p.category)}, ${esc(p.when)}</span></a></li>`)
-  .join('')}</ul>${projects.map((p) => playHtml(p.slug, `${esc(p.category)}, ${esc(p.when)}`, projectPath(p))).join('')}</section>`;
-
 const REFERRAI_RESULTS = `<div id="bank"></div>
 <div class="facts"><div><b>16</b>database tables</div><div><b>3</b>machine-learning models</div></div>
 <p class="foot">The models were measured on synthetic data, which checks the pipeline rather than real-world accuracy. The project has no real users or production traffic.</p>`;
@@ -164,7 +156,7 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
   ${slot(p.slug, 'hero')}<div class="front pad"><div id="intro">${short(p) === p.title ? '' : `<p class="sub">${esc(p.title.slice(short(p).length + 3))}</p>`}<p class="tag">${dash(p.tagline)}</p>
   <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${repos.map((u) => `<a class="btn line" href="${esc(u)}" ${external}>${repos.length > 1 ? esc(u.replace(/\/+$/, '').split('/').pop() ?? 'GitHub') : 'GitHub'}</a>`).join('')}</div></div></div></header>
   <section class="band pad facts-band"><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div><div><dt>Result</dt><dd>${esc(p.headline)}</dd></div></dl></section>
-  ${playHtml(p.slug, 'Try it', '')}
+  ${playHtml(p.slug)}
   <section class="band pad story"><div><h2>The problem</h2>${p.problem.map((x, n) => (n ? `<p>${dash(x)}</p>` : opening(x))).join('')}
   <h2>What it does</h2>${p.overview.map((x) => `<p>${dash(x)}</p>`).join('')}</div><span class="sheet" data-reveal>${poster(p.slug, 'page')}</span></section>
   <section class="band pad live-arch" id="how"><div class="lead"><h2 data-split>How it works</h2><p>${dash(p.summary)}</p><p class="hint">Choose any part to open it.</p></div><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>

@@ -330,3 +330,36 @@ test('the building on the cover turns when you drag it', async ({ browser }) => 
   expect(before.equals(await page.locator('#tower').screenshot())).toBe(false);
   await context.close();
 });
+
+test('the building beside the skills is part of the page, so it scrolls with it', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1100, height: 600 } });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const original = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (name: number) {
+      return name === 0x9246 ? 'Test GPU' : original.call(this, name);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('#open > #stage')).toHaveCount(1);
+  await page.locator('#used').scrollIntoViewIfNeeded();
+  await expect(page.locator('.shelf > #stage')).toHaveCount(1);
+  const gap = () => page.evaluate(() => Math.round(document.querySelector('#stage')!.getBoundingClientRect().top - document.querySelector('#used')!.getBoundingClientRect().top));
+  const before = await gap();
+  await page.evaluate(() => scrollBy(0, 160));
+  expect(await gap()).toBe(before);
+  // and on a project page the canvas is back in its own place
+  await page.evaluate(() => document.querySelector<HTMLElement>('#row a')!.click());
+  await expect(page.locator('body.project > #stage')).toHaveCount(1);
+});
+
+test('the calm mode has no lightning until you ask for it', async ({ page }) => {
+  await page.goto('/');
+  const bolts = () => page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>('#sky')!; return c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0); });
+  await page.waitForTimeout(3000);
+  expect(await bolts()).toBe(false);
+  await page.locator('[data-strike]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'storm');
+  await page.locator('[data-strike]').click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);
+});

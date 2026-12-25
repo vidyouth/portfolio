@@ -11,7 +11,7 @@ import { mountTerrain } from './terrain.js';
 import { canDraw, mountPlay, mountSky } from '../storm/play';
 import { wall } from '../storm/hero';
 import { COLOURS } from './models.js';
-import { MIX, PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
+import { PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -127,7 +127,7 @@ function shade(u, H) {
     return;
   }
   const { top, bottom } = $('#tour').getBoundingClientRect(),
-    on = !open && top < H && bottom > 0,
+    on = !open && !dock.at && top < H && bottom > 0,
     back = 1 - gl.wall.position.z / gl.camera.position.z; // the wall is further away than the page
   ends.value.set(on ? (H / 2 - bottom) * u * back : -99, on ? (H / 2 - top) * u * back : 99);
 }
@@ -254,7 +254,7 @@ function label(list, slot, u, h) {
     ends = bodies.map((o) => {
       const a = 0.785 + o.turn; // the lines end at the corner of the floor, whichever way it faces
       V.copy(o.g.position).project(gl.camera);
-      return { x: ((V.x + 1) / 2) * gl.W + (o.k * 0.85 * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)))) / u, y: ((1 - V.y) / 2) * h - box.top };
+      return { x: dock.x + ((V.x + 1) / 2) * gl.W + (o.k * 0.85 * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)))) / u, y: dock.y + ((1 - V.y) / 2) * h - box.top };
     }),
     mast = $('.mast').getBoundingClientRect(),
     low = (list.id === 'plan' ? mast.top + mast.height * 0.04 : slot.getBoundingClientRect().bottom) - box.top - 20, // clear of the big name
@@ -266,6 +266,39 @@ function label(list, slot, u, h) {
       dy = e.y - y;
     for (const [k, v] of Object.entries({ y: `${y.toFixed(1)}px`, w: `${Math.hypot(dx, dy).toFixed(1)}px`, a: `${Math.atan2(-dy, dx).toFixed(4)}rad` })) items[i].style.setProperty('--' + k, v);
   });
+}
+/* The canvas normally stays fixed and the models are moved to follow the page, which leaves them a frame
+   behind a fast scroll. The building stands still on its page, so there the canvas is part of the page
+   and scrolls with it, as smoothly as the words do. */
+const dock = { at: null, x: 0, y: 0 }; // the element that holds the canvas, and where the canvas is on the screen
+const berth = document.createComment('the canvas'); // its own place
+canvas.before(berth);
+function moor() {
+  if (!gl) return;
+  const a = !M || open || home.hidden ? null : ys > M.stops[0].at(-1).a ? $('.shelf') : ys < M.H * 0.9 ? $('#open') : null;
+  if (a !== dock.at) {
+    const was = canvas.getBoundingClientRect();
+    dock.at = a;
+    a ? a.append(canvas) : berth.after(canvas);
+    canvas.classList.toggle('docked', !!a);
+    if (!a) canvas.style.cssText = '';
+    fit(a);
+    const at = canvas.getBoundingClientRect(),
+      u = VIEW / M.H;
+    for (const o of bodies) o.g.position.add(V.set((was.left - at.left) * u, (at.top - was.top) * u, 0)); // so nothing jumps
+  } else fit(a);
+  const at = a ? canvas.getBoundingClientRect() : { left: 0, top: 0 };
+  dock.x = at.left;
+  dock.y = at.top;
+}
+/** Lays the docked canvas out: on the cover it is the screen itself, beside the skills its middle is the middle of the building. */
+function fit(a) {
+  if (a) {
+    const b = a.getBoundingClientRect(),
+      s = $('#used').getBoundingClientRect(),
+      css = { left: -b.left - a.clientLeft, top: a.id ? 0 : Math.round(s.top + s.height / 2 - M.H / 2 - b.top - a.clientTop), width: M.W };
+    for (const [k, v] of Object.entries(css)) if (canvas.style[k] !== `${v}px`) canvas.style[k] = `${v}px`;
+  }
 }
 let jolt = 0; // a strike makes the floors jump apart
 let look = 0, // the building on the cover turns with the pointer
@@ -292,12 +325,12 @@ function pose(o, s, y, t, u, r) {
   const { H, W } = M,
     flat = (x, py) => r.p.set((x - W / 2) * u, (H / 2 - py) * u, 0);
   if (s.kind === 'open') {
-    floor(o, s, y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7 + jolt * 0.5, 0.16 * Math.sin(t * 0.22));
+    floor(o, s, y + dock.y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7 + jolt * 0.5, 0.16 * Math.sin(t * 0.22));
     if (pick === o.i) r.p.x += r.s * 0.7;
   }
   else if (s.kind === 'used') {
     const b = $('#used').getBoundingClientRect();
-    floor(o, { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height }, 0, t, u, r, 0.04, 0.12 * Math.sin(t * 0.2));
+    floor(o, { x: b.left - dock.x + b.width / 2, y: b.top - dock.y + b.height / 2, w: b.width, h: b.height }, 0, t, u, r, 0.04, 0.12 * Math.sin(t * 0.2));
     if (using.has(P[o.i].slug)) r.p.x += r.s * 0.85;
   }
   else {
@@ -426,6 +459,7 @@ function draw(dt, now) {
   const f = (r) => (calm ? 1 : 1 - Math.exp(-dt * r));
   // a long jump (skip button, back) lands at once instead of replaying every project
   ys = calm || Math.abs(y - ys) > h * 1.6 ? y : ys + (y - ys) * f(9);
+  moor();
   const settle = age > 1.1 ? 1 : f(5 + 30 * (age / 1.1) ** 3);
   jolt *= 1 - f(2.6);
   // beside the skills it only leans, so that it stays calm while you choose one
@@ -668,9 +702,10 @@ function show() {
   }
   if (p) {
     if (!was) from = kept;
+    open = bodies[i] ?? null;
+    moor(); // while its place on the homepage can still be measured
     home.hidden = true;
     page.hidden = false;
-    open = bodies[i] ?? null;
     render(p, first);
     if (!first) scrollTo(0, 0);
   } else {
@@ -697,7 +732,7 @@ function enter(root, first) {
     const draws = canDraw(),
       letters = draws && $('#wall', root),
       storm = document.documentElement.dataset.theme === 'storm',
-      tiled = letters && (MIX === 'b' || storm);
+      tiled = letters && storm;
     root.classList.toggle('tiled', !!tiled);
     stop.push(mountPlay(root, calm));
     const name = tiled && wall(letters, mast.textContent.toUpperCase(), storm ? NIGHT : DAY, calm);
@@ -705,7 +740,7 @@ function enter(root, first) {
     if (field && first && !calm) field.pulse(1);
     sky = draws && mountSky($('#sky', root), {
       calm,
-      every: MIX === 'c' && !storm ? 0 : 6.5,
+      every: storm ? 6.5 : 0,
       target: () => {
         const b = $('#tower').getBoundingClientRect(),
           s = $('#sky').getBoundingClientRect();
@@ -728,7 +763,7 @@ function enter(root, first) {
       id: P.findIndex((p) => p.slug === el.dataset.slug),
       words: $$('.name, .what, #intro, nav, small, .number p', el),
     }));
-    lines = mountLines(canvas, spreads, { calm, live: !calm && (MIX === 'a' || document.documentElement.dataset.theme === 'storm') });
+    lines = mountLines(berth, spreads, { calm, live: !calm && document.documentElement.dataset.theme === 'storm' });
     stop.push(() => {
       lines?.stop();
       lines = null;
@@ -742,7 +777,7 @@ const LINE = (box) => clamp(box.width / 180, 4, 11); // pixels between two lines
 const DAY = [['yel', 'wht'], ['ink', 'wht'], ['lil', 'ink'], ['ink', 'wht'], ['wht', 'ink'], ['yel', 'wht'], ['ink', 'wht']],
   NIGHT = [['yel', 'ink'], ['ink', 'yel'], ['lil', 'ink'], ['ink', 'yel'], ['yel', 'ink'], ['wht', 'ink'], ['yel', 'ink']];
 let sky = null;
-/** Clicking the cover strikes it. In mix c a strike also turns day into storm and back. */
+/** Clicking the cover strikes it, and a strike turns Clear Sky into Thunderstruck and back. */
 let down = 0;
 $('#open').addEventListener('pointerdown', (ev) => (down = ev.clientX));
 $('#open').addEventListener('click', (ev) => {
@@ -752,7 +787,7 @@ $('#open').addEventListener('click', (ev) => {
   const b = $('#sky').getBoundingClientRect();
   if (call) sky.fire();
   else sky.fire(ev.clientX - b.left, ev.clientY - b.top);
-  if (MIX === 'c') setTimeout(() => repaint(document.documentElement.dataset.theme === 'storm' ? '' : 'storm'), calm ? 0 : 260);
+  setTimeout(() => repaint(document.documentElement.dataset.theme === 'storm' ? '' : 'storm'), calm ? 0 : 260);
 });
 let effects = null; // stops the effects of the page that is showing
 let leave = null; // stops the effects and the open diagram when you leave their page

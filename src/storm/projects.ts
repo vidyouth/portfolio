@@ -1,4 +1,3 @@
-import { seeded } from './bolt';
 /** What each poster says beside its artwork. Facts come from src/content/projects. */
 export interface Poster {
   name: string;
@@ -13,6 +12,8 @@ export interface Poster {
   /** Large figure and what it counts. */
   figure: [string, string];
   hint: string;
+  /** The hint once lightning has struck, where it differs. */
+  struckHint?: string;
   controls: string;
 }
 const Y = 'var(--s-yel)';
@@ -49,7 +50,7 @@ export const POSTERS: Record<string, Poster> = {
     line: 'Finds the dangerous line in C code and says what is wrong with it.', side: 'right', bg: M, fg: K, card: K, cardFg: W,
     figure: ['3,125', 'labelled pairs in the dataset I built'],
     hint: 'An example function, written for this page.',
-    controls: `<div class="keys">${btn('data-run', 'Strike again')}${btn('data-patch', 'Patch it')}</div>`,
+    controls: `<div class="keys">${btn('data-run', '<span class="day">Check again</span><span class="night">Strike again</span>')}${btn('data-patch', 'Patch it')}</div>`,
   },
   intentbridge: {
     name: 'IntentBridge',
@@ -76,7 +77,8 @@ export const POSTERS: Record<string, Poster> = {
     name: 'HackForge',
     line: 'A crew of AI agents that has to prove its work before moving on.', side: 'left', bg: K, fg: W, card: M, cardFg: 'var(--s-card-on, var(--s-ink))',
     figure: ['8', 'agents, held in line by 48 tests'],
-    hint: 'Put your hand on the glass.',
+    hint: 'Point at an agent to hand it the task.',
+    struckHint: 'Put your hand on the glass.',
     controls: '',
   },
 };
@@ -93,27 +95,10 @@ const CODE = [
 export const code = `<pre class="code" aria-label="Example C function">${CODE.map(([a, t], i) => `<span ${a}><i>${i + 1}</i>${t!.replace(/</g, '&lt;')}</span>`).join('')}</pre>`;
 export const dialog = `<div class="dialog"><p data-out>help me write something for my boss</p><div><p data-q></p><div class="keys" data-chips></div></div></div>`;
 
-/** The torn edge that each poster arrives behind: long climb, short kickback, like a bolt on its side. */
-export function jagEdge(colour: string, seed: number): string {
-  const edge = (low: number, high: number) => {
-    const rand = seeded(seed);
-    let d = 'M0 60';
-    for (let x = 0; x < 1000; ) {
-      d += ` L${x.toFixed(0)} ${(low - rand() * 8).toFixed(0)}`;
-      x += 70 + rand() * 90;
-      d += ` L${x.toFixed(0)} ${(high + rand() * 10).toFixed(0)}`;
-      x -= 10 + rand() * 22;
-    }
-    return `${d} L1000 60Z`;
-  };
-  return `<svg class="jag" viewBox="0 0 1000 58" preserveAspectRatio="none" aria-hidden="true"><path d="${edge(38, 2)}" style="fill:${colour}"/><path d="${edge(56, 22)}" style="fill:${K}"/></svg>`;
-}
-/** A project as a picture that you can play with. On the homepage it links to the project; on the project's own page it doesn't. */
-export function playHtml(slug: string, kind: string, link: string): string {
+/** A project as a picture that you can play with. */
+export function playHtml(slug: string): string {
   const x = POSTERS[slug];
   if (!x) return ''; // a new project without a scene yet
   const pale = x.cardFg !== W;
-  const torn = x.bg === K ? (x.card === K || x.card === W ? Y : x.card) : x.bg;
-  const body = `<section class="play ${x.side}${pale ? ' pale' : ''}" data-scene="${slug}" aria-label="${x.name}" style="--bg:${x.bg};--fg:${x.fg};--card:${x.card};--on:${x.cardFg}"><canvas aria-hidden="true"></canvas>${slug === 'vuln-triage' ? code : ''}${slug === 'intentbridge' ? dialog : ''}<div class="card"><p class="kind">${kind}</p><h2 class="line">${x.line}</h2><p class="stat"><b>${x.figure[0]}</b><span>${x.figure[1]}</span></p>${x.controls}<p class="say-it" aria-live="polite" data-say>${x.hint}</p>${link ? `<a class="btn" href="${link}">Open ${x.name}</a>` : ''}</div></section>`;
-  return link ? `<div class="slotted" id="p-${slug}">${jagEdge(torn, slug.length * 13)}${body}</div>` : body;
+  return `<section class="play ${x.side}${pale ? ' pale' : ''}" data-scene="${slug}" aria-label="${x.name}" style="--bg:${x.bg};--fg:${x.fg};--card:${x.card};--on:${x.cardFg}"><canvas aria-hidden="true"></canvas>${slug === 'vuln-triage' ? code : ''}${slug === 'intentbridge' ? dialog : ''}<div class="card"><p class="kind">Try it</p><h2 class="line">${x.line}</h2><p class="stat"><b>${x.figure[0]}</b><span>${x.figure[1]}</span></p>${x.controls}<p class="say-it" aria-live="polite" data-say data-struck="${x.struckHint ?? x.hint}">${x.hint}</p></div></section>`;
 }

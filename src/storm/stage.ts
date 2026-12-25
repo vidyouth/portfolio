@@ -86,3 +86,5 @@ export const ease = (from: number, to: number, rate: number, dt: number) => to +
 
 /** The lettering of labels drawn on a canvas. */
 export const FACE = '"Anybody Variable", Heros, sans-serif';
+/** The same by day. */
+export const PLAIN = 'Heros, Helvetica, Arial, sans-serif';

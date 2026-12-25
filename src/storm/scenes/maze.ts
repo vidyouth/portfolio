@@ -1,5 +1,5 @@
-/** Floor plans: a strike takes the shortest way out from wherever you click. */
-import { FACE } from '../stage';
+/** Floor plans: the shortest way out from wherever you click. By day it is drawn like a route on a plan; in the storm a strike takes it. */
+import { FACE, PLAIN } from '../stage';
 import { jag, ribbon, type Pt } from '../bolt';
 import { Clouds } from '../clouds';
 import { Field } from '../field';
@@ -63,6 +63,12 @@ export default function maze({ stage, area, calm, say, C, bare }: Setup): Scene 
   const to = (p: Pt): Pt => (box.turn ? [box.x + (SIZE[1] - p[1]) * box.s, box.y + p[0] * box.s] : [box.x + p[0] * box.s, box.y + p[1] * box.s]);
   const back = (x: number, y: number): Pt => (box.turn ? [(y - box.y) / box.s, SIZE[1] - (x - box.x) / box.s] : [(x - box.x) / box.s, (y - box.y) / box.s]);
   const shape = () => {
+    if (bare) {
+      // Keep only the corners of the route.
+      const p = way.path;
+      line = p.filter((q, i) => !i || i === p.length - 1 || Math.abs((q[0] - p[i - 1]![0]) * (p[i + 1]![1] - q[1]) - (q[1] - p[i - 1]![1]) * (p[i + 1]![0] - q[0])) > 1e-6).map(to);
+      return;
+    }
     // Keep only the corners, then make each run jagged.
     const pts = way.path.filter((_, i, a) => !i || i === a.length - 1 || i % 7 === 0).map(to);
     line = pts.flatMap((p, i) => (i ? jag(pts[i - 1]!, p, 0.13, Math.random, 6).slice(1) : [p]));
@@ -77,7 +83,7 @@ export default function maze({ stage, area, calm, say, C, bare }: Setup): Scene 
   };
   stage.canvas.addEventListener('pointermove', (e) => { const [x, y] = stage.at(e); title.pull.x = x; if (y * stage.h < band) stage.wake(); });
   stage.canvas.addEventListener('click', (e) => { const [x, y] = stage.at(e); const p = back(x * stage.w, y * stage.h); if (p[0] > -0.4 && p[1] > -0.4 && p[0] < SIZE[0] + 0.4 && p[1] < SIZE[1] + 0.4) { go(p); } });
-  say('Click a room. The strike takes the shortest way out.');
+  say(bare ? 'Click a room to see the shortest way out.' : 'Click a room. The strike takes the shortest way out.');
   return {
     resize(w, h) {
       band = bare ? 0 : Math.min(h * 0.26, w * 0.32);
@@ -98,7 +104,7 @@ export default function maze({ stage, area, calm, say, C, bare }: Setup): Scene 
       title.pull.k = 0.8;
       title.draw(ctx, w, band);
       const rect = (x: number, y: number, rw: number, rh: number): [number, number, number, number] => { const [a, b] = [to([x, y]), to([x + rw, y + rh])]; return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])]; };
-      const img = clouds.render(calm ? 4 : t * 0.4);
+      const img = bare ? null : clouds.render(calm ? 4 : t * 0.4);
       for (const [, x, y, rw, rh, c] of ROOMS) {
         const r = rect(x, y, rw, rh);
         ctx.fillStyle = C[c.replace('cloud:', '') as 'wht' | 'yel'];
@@ -114,11 +120,33 @@ export default function maze({ stage, area, calm, say, C, bare }: Setup): Scene 
       cut(EXIT[0], EXIT[1], 1.2, false, C.mag);
       ctx.fillStyle = C.ink;
       const fs = Math.max(11, box.s * 0.36);
-      ctx.font = `800 ${fs}px ${FACE}`;
+      ctx.font = `${bare ? 700 : 800} ${fs}px ${bare ? PLAIN : FACE}`;
       ctx.textBaseline = 'top';
-      for (const [name, x, y, rw, rh] of ROOMS) { const r = rect(x, y, rw, rh); if (ctx.measureText(name).width < r[2] - box.s * 0.5) { const p = box.s * 0.32; if (rh === 5) { ctx.fillStyle = C.wht; ctx.fillRect(r[0] + p - 4, r[1] + p - 4, ctx.measureText(name).width + 8, fs + 6); ctx.fillStyle = C.ink; } ctx.fillText(name, r[0] + p, r[1] + p); } }
+      for (const [name, x, y, rw, rh] of ROOMS) { const r = rect(x, y, rw, rh); if (ctx.measureText(name).width < r[2] - box.s * 0.5) { const p = box.s * 0.32; if (rh === 5 && !bare) { ctx.fillStyle = C.wht; ctx.fillRect(r[0] + p - 4, r[1] + p - 4, ctx.measureText(name).width + 8, fs + 6); ctx.fillStyle = C.ink; } ctx.fillText(name, r[0] + p, r[1] + p); } }
       grow = Math.min(1, grow + (stage.visible ? dt / 0.5 : 0));
-      if (line.length) {
+      if (line.length && bare) {
+        const long = line.reduce((n, p, i) => n + (i ? Math.hypot(p[0] - line[i - 1]![0], p[1] - line[i - 1]![1]) : 0), 0);
+        const soft = 1 - (1 - grow) ** 3;
+        ctx.save();
+        ctx.beginPath();
+        line.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p)));
+        ctx.setLineDash([long * soft, long]);
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'butt';
+        ctx.lineWidth = box.s * 0.2;
+        ctx.strokeStyle = C.mag;
+        ctx.stroke();
+        ctx.restore();
+        const p = to(start);
+        ctx.fillStyle = C.mag;
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], box.s * 0.32, 0, 7);
+        ctx.fill();
+        ctx.fillStyle = C.wht;
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], box.s * 0.12, 0, 7);
+        ctx.fill();
+      } else if (line.length) {
         ctx.beginPath();
         ribbon(ctx, line, box.s * 0.3, box.s * 0.2, grow);
         ctx.lineWidth = 9;
