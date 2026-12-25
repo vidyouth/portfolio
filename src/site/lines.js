@@ -2,6 +2,8 @@
 // spread: it splits where a payout splits, straightens where a photo is straightened,
 // and jumps where a log does. The lines part around the words, so text stays clear.
 
+import { hex6 } from '../storm/stage';
+
 const LINES = 58,
   COLS = 420,
   WORDS = 4; // most blocks of text the lines can avoid on a spread
@@ -13,6 +15,7 @@ uniform float mixed, time, dpr;
 uniform vec2 prog;          // how far you have scrolled through each spread
 uniform ivec2 which;
 uniform vec4 words[${WORDS * 2}];     // centre and half size of the text on both spreads
+uniform float live;         // 1 when the marked line carries a current
 uniform vec4 hand;          // pointer, how hard it presses, and the ringing it leaves
 out float hero;
 
@@ -81,12 +84,19 @@ float height(float u, float s){
   y += (dy < 0. ? -1. : 1.) * hand.z * 26. * exp(-dx*dx - dy*dy / 9000.) * (1. - exp(-dy*dy / 160.));
   return y + hand.w * 7. * sin(abs(dx) * 7. - time * 15.) * exp(-abs(dx) * .55 - dy*dy / 16000.);
 }
+float tooth(float x, float r){ float i = floor(x); return mix(hash(i + r), hash(i + 1. + r), fract(x)) * 2. - 1.; }
+float spark(float u, float beat){ return tooth(u * size.x / 46., beat * 3.) * 13. + tooth(u * size.x / 15., beat * 7.) * 5.; }
 void main(){
   float u = at.x, s = at.z, y = height(u, s);
   float slope = (height(u + .0012, s) - height(u - .0012, s)) / (size.x * .0024);
   hero = step(abs(s - 33. / 57.), .004);
+  if (live > 0. && hero > .5) { // it jumps from place to place like a spark
+    float beat = floor(time * 11.);
+    y += spark(u, beat);
+    slope += (spark(u + .0024, beat) - spark(u - .0024, beat)) / (size.x * .0048);
+  }
   // a steep line has to be drawn taller to look as thick
-  float half_ = (mix(.55, 1.6, hero) + (dpr < 1.4 ? .1 : 0.)) * min(sqrt(1. + slope * slope), 7.);
+  float half_ = (mix(.55, 1.6 + live * 1.1, hero) + (dpr < 1.4 ? .1 : 0.)) * min(sqrt(1. + slope * slope), 7.);
   gl_Position = vec4(u * 2. - 1., 1. - (y + at.y * half_) / size.y * 2., 0., 1.);
 }`;
 const FRAG = `#version 300 es
@@ -125,13 +135,13 @@ function blocks(els) {
   }
   return out;
 }
-const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex6(hex).slice(i, i + 2), 16) / 255);
 
 /**
  * Draws the lines behind the given spreads: { el, id, words }, where id picks the drawing
  * and words are the elements to avoid. A spread that folds shut also has open(), from 0 to 1. Returns { draw, stop }, or null when the browser can't.
  */
-export function mountLines(before, list, { calm }) {
+export function mountLines(before, list, { calm, live = false }) {
   const canvas = document.createElement('canvas');
   canvas.className = 'lines';
   canvas.setAttribute('aria-hidden', 'true');
@@ -155,7 +165,7 @@ export function mountLines(before, list, { calm }) {
   gl.useProgram(program);
   const at = (n) => gl.getUniformLocation(program, n);
   const uni = Object.fromEntries(
-    ['size', 'mixed', 'time', 'dpr', 'prog', 'which', 'words', 'hand', 'edges', 'upper', 'lower', 'upperHero', 'lowerHero', 'seen'].map((n) => [n, at(n)]),
+    ['size', 'mixed', 'time', 'dpr', 'prog', 'which', 'words', 'hand', 'edges', 'upper', 'lower', 'upperHero', 'lowerHero', 'seen', 'live'].map((n) => [n, at(n)]),
   );
   // One strip for all the lines, with empty triangles joining them.
   const v = [];
@@ -219,7 +229,7 @@ export function mountLines(before, list, { calm }) {
     hand.ring *= Math.exp(-dt * 1.9);
     if (hand.press < 0.004) hand.press = 0;
     if (hand.ring < 0.004) hand.ring = 0;
-    const key = `${i}|${boxes[i].top}|${boxes[i].bottom}|${w}|${h}|${hand.press && hand.x + hand.y * 9 + hand.press}|${hand.ring && now}`;
+    const key = `${i}|${boxes[i].top}|${boxes[i].bottom}|${w}|${h}|${hand.press && hand.x + hand.y * 9 + hand.press}|${(hand.ring || live) && Math.floor(now * (hand.ring ? 1000 : 11))}`;
     if (key === was) return; // nothing moved
     was = key;
     shown = true;
@@ -250,6 +260,7 @@ export function mountLines(before, list, { calm }) {
     gl.uniform2f(uni.seen, upper, lower);
     gl.uniform1f(uni.mixed, !touching ? 0 : b.open ? lower : Math.min(1, Math.max(0, 1 - edge / h)));
     gl.uniform1f(uni.time, now);
+    gl.uniform1f(uni.live, live ? 1 : 0);
     gl.uniform4f(uni.hand, hand.x, hand.y, hand.press, hand.ring);
     gl.uniform4f(uni.edges, boxes[i].top, edge, next.top, next.bottom);
     gl.uniform3fv(uni.upper, a.on);

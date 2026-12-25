@@ -1,0 +1,517 @@
+/* The lightning pieces, dressed in the colours of the page around them. See design/MIXES.md. */
+:root {
+  /* the five colours a drawing can use. storm/stage.ts reads them */
+  --s-yel: var(--terracotta);
+  --s-ink: #20201e;
+  --s-lil: #d8d0c1;
+  --s-mag: #a7a69b;
+  --s-wht: #f1eee7;
+  --s-deep: #33211a;
+  --s-bare: 1; /* the page sets the name, so the drawing leaves it out */
+  --big: var(--helvetica);
+  --zig: polygon(0 0, 100% 0, calc(100% - 22px) 44%, calc(100% - 4px) 44%, calc(100% - 26px) 100%, 0 100%);
+  --zag: polygon(26px 0, 100% 0, 100% 100%, 0 100%, 22px 56%, 4px 56%);
+}
+[data-scene='referrai'] {
+  --s-mag: #f1eee7;
+}
+[data-scene='floorplan-rlvr'] {
+  --s-yel: #d8d0c1;
+  --s-mag: var(--terracotta);
+}
+[data-scene='hackforge'] {
+  --s-card-on: #fffdf9;
+  --s-mag: var(--terracotta);
+  --s-yel: #f1eee7;
+}
+
+/* ---------- a project you can play with: one screen, one picture, one card of text ---------- */
+.play {
+  --top: 0px;
+  --low: 0px;
+  --h: max(100vh - var(--bar), 600px);
+  position: relative;
+  isolation: isolate;
+  height: var(--h);
+  background: var(--bg);
+  color: var(--fg);
+  overflow: hidden;
+}
+.play > canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+.card {
+  position: absolute;
+  z-index: 3;
+  top: var(--top);
+  bottom: var(--low);
+  width: clamp(310px, 28vw, 440px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 26px 28px 30px;
+  background: var(--card);
+  color: var(--on);
+  overflow: auto;
+}
+.play.right .card {
+  right: 0;
+  padding-left: 52px;
+}
+.play.left .card {
+  left: 0;
+  padding-right: 52px;
+}
+.kind {
+  font-weight: 700;
+  margin-bottom: auto;
+}
+.play .line {
+  font: 400 clamp(23px, 2.1vw, 34px) / 1.08 var(--big);
+  letter-spacing: -0.03em;
+}
+.figure b {
+  display: block;
+  font: 700 clamp(52px, 6vw, 104px) / 0.9 var(--big);
+  letter-spacing: -0.06em;
+  color: var(--hot, var(--s-yel));
+}
+.play.pale .card {
+  --hot: var(--on);
+}
+.play .btn {
+  align-self: flex-start;
+  margin-top: 4px;
+  background: var(--on);
+  color: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--on);
+}
+@media (hover: hover) {
+  .play .btn:hover {
+    background: none;
+    color: var(--on);
+  }
+}
+.say-it:empty {
+  display: none;
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+}
+.keys button {
+  flex: 1 1 auto;
+  min-height: 46px;
+  padding: 6px 14px;
+  border: 1.5px solid currentColor;
+  margin: 0 -1.5px -1.5px 0;
+  font-weight: 700;
+  text-align: left;
+}
+.keys button:hover,
+.keys button[aria-pressed='true'] {
+  background: var(--on, var(--fg));
+  color: var(--card, var(--bg));
+}
+/* the code is the picture */
+.code {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: clamp(310px, 28vw, 440px);
+  top: var(--band, 0);
+  bottom: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font: 700 clamp(15px, 2.6vw, 46px) / 1.35 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  white-space: pre;
+  overflow: hidden;
+}
+.code span {
+  display: block;
+  padding: 0.16em var(--pad);
+}
+.code i {
+  display: inline-block;
+  width: 1.8em;
+  font-style: normal;
+  opacity: 0.75;
+}
+.code [data-fix] {
+  display: none;
+}
+.code.fixed [data-fix] {
+  display: block;
+}
+.code.bad [data-bug],
+.code.good [data-fix] {
+  background: var(--s-ink);
+  color: var(--s-wht);
+}
+/* the conversation runs under the spark */
+[data-scene='intentbridge'].play {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / 1fr clamp(310px, 30vw, 470px);
+}
+[data-scene='intentbridge'] > canvas {
+  position: relative;
+  grid-area: 1 / 1 / 2 / 3;
+  height: 0;
+  min-height: 100%;
+}
+[data-scene='intentbridge'].play .card {
+  position: relative;
+  grid-area: 2 / 2;
+  width: auto;
+  clip-path: none;
+  padding: 24px 28px 28px;
+}
+.dialog {
+  grid-area: 2 / 1;
+  z-index: 3;
+  display: grid;
+  align-content: space-between;
+  gap: 22px;
+  padding: 26px var(--pad) 30px;
+  background: var(--s-ink);
+  color: var(--s-wht);
+  --on: var(--s-wht);
+  --card: var(--s-ink);
+}
+.dialog [data-out] {
+  font: 400 clamp(25px, 3.9vw, 64px) / 1.02 var(--big);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  min-height: 3.1em;
+}
+.dialog [data-q] {
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.dialog .keys button {
+  flex: 0 1 auto;
+  min-width: 150px;
+}
+
+/* ---------- the cover ---------- */
+#sky {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#open {
+  cursor: crosshair;
+}
+#wall {
+  display: none;
+}
+.tiled #wall {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: calc(var(--name) * 0.86);
+}
+.tiled .mast {
+  visibility: hidden;
+}
+.call {
+  align-items: center;
+  display: inline-flex;
+  position: relative;
+  z-index: 4;
+  min-height: 50px;
+  margin: 0.4vh 0 14px;
+  padding: 0 34px 0 20px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 17px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 52%, calc(100% - 4px) 52%, calc(100% - 17px) 100%, 0 100%);
+  transition: padding 0.3s var(--ease);
+}
+.call:hover {
+  padding-right: 54px;
+}
+.night,
+[data-theme='storm'] .day {
+  display: none;
+}
+[data-theme='storm'] .night {
+  display: inline;
+}
+.colours [data-theme-is='storm']::before {
+  background: linear-gradient(135deg, #ffe600 50%, #0b0a10 50%);
+}
+
+/* ---------- mix b: the lightning site's layout in paper, ink and terracotta ---------- */
+[data-mix='b'] #home [data-scene],
+[data-theme='storm'] [data-scene] {
+  --s-bare: 0;
+}
+:is([data-mix='b'] #home, [data-theme='storm']) :is(.play.right) .card {
+  clip-path: var(--zag);
+}
+:is([data-mix='b'] #home, [data-theme='storm']) .play.left .card {
+  clip-path: var(--zig);
+}
+/* the name runs the full width, so the card stops where the letters start */
+:is([data-mix='b'] #home, [data-theme='storm']) {
+  & [data-scene='vuln-triage'] { --top: min(var(--h) * 0.27, 34vw); }
+  & [data-scene='floorplan-rlvr'] { --top: min(var(--h) * 0.26, 32vw); }
+  & [data-scene='referrai'] { --low: min(var(--h) * 0.3, 34vw); }
+  & [data-scene='logpulse'] { --low: min(var(--h) * 0.34, 40vw); }
+  & [data-scene='quill'] { --low: min(var(--h) * 0.36, 46vw); }
+  & [data-scene='hackforge'] { --low: min(var(--h) * 0.32, 36vw); }
+}
+.names {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.names a {
+  display: grid;
+  grid-template-columns: 1fr minmax(220px, 24vw);
+  align-items: center;
+  gap: 24px;
+  min-height: clamp(70px, calc((100vh - var(--bar)) / 8), 130px);
+  padding: 0 var(--pad);
+  background: var(--row);
+  color: var(--row-on);
+  text-decoration: none;
+  overflow: hidden;
+}
+.names b {
+  font: 700 clamp(34px, 9.4vh, 108px) / 1.1 var(--helvetica);
+  letter-spacing: -0.065em;
+  white-space: nowrap;
+  transition: transform 0.5s var(--ease);
+}
+.names a:hover b,
+.names a:focus-visible b {
+  transform: translateX(0.35em);
+}
+.names a:focus-visible {
+  outline-offset: -6px;
+}
+.r0 { --row: var(--s-yel); --row-on: #fffdf9; }
+.r1 { --row: var(--s-ink); --row-on: var(--s-wht); }
+.r2 { --row: var(--s-lil); --row-on: var(--s-ink); }
+.r3 { --row: var(--s-wht); --row-on: var(--s-ink); }
+.slotted {
+  position: relative;
+}
+.jag {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  bottom: calc(100% - 1px);
+  width: 100%;
+  height: 26px;
+}
+@media (min-width: 861px) and (min-height: 652px) {
+  /* each poster holds still while the next one slides over it, torn along a bolt */
+  .slotted {
+    height: calc(214vh - var(--bar) * 2);
+    margin-bottom: calc(var(--bar) - 100vh);
+  }
+  .slotted .play {
+    position: sticky;
+    top: var(--bar);
+  }
+  .jag {
+    height: 54px;
+  }
+  .names {
+    padding-bottom: 54px;
+    background: var(--s-ink);
+  }
+}
+[data-mix='b'] #all {
+  position: relative;
+  z-index: 5;
+  background: var(--bg);
+}
+
+/* ---------- mix c: what a strike turns the page into ---------- */
+[data-theme='storm'] {
+  color-scheme: dark;
+  --terracotta: #ffe600;
+  --ink: #0b0a10;
+  --paper: #fff;
+  --stone: #ff2e93;
+  --sand: #b9a2ff;
+  --bg: #0b0a10;
+  --fg: #fff;
+  --sheet: #17141f;
+  --tint: #17141f;
+  --head: #0b0a10fe;
+  --accent: #ffe600;
+  --on-accent: #0b0a10;
+  --warm: #ffe600;
+  --quiet: #c0bad2;
+  --rule: #ffffff4d;
+  --hatch: #ffffff1f;
+  --thread: #ffe60099;
+  --track: #332d45;
+  --shade: #000;
+  --ink-rgb: 255, 230, 0;
+  --f-terracotta: #ffe600;
+  --on-terracotta: #0b0a10;
+  --btn-terracotta: #0b0a10;
+  --btn-text-terracotta: #ffe600;
+  --f-sand: #b9a2ff;
+  --on-sand: #0b0a10;
+  --mark-sand: #0b0a10;
+  --f-stone: #ff2e93;
+  --on-stone: #0b0a10;
+  --mark-stone: #0b0a10;
+  --btn-text-stone: #fff;
+  --f-ink: #0b0a10;
+  --on-ink: #fff;
+  --f-paper: #fff;
+  --on-paper: #0b0a10;
+  --mark-paper: #ff2e93;
+  --m-ink: #1c1828;
+  --m-stone: #ff2e93;
+  --m-sand: #b9a2ff;
+  --m-paper: #ffffff;
+  --s-ink: #0b0a10;
+  --s-lil: #b9a2ff;
+  --s-mag: #ff2e93;
+  --s-wht: #fff;
+  --s-deep: #1b0f33;
+  --big: 'Anybody Variable', Heros, sans-serif;
+}
+[data-theme='storm'] [data-scene] {
+  --s-card-on: #0b0a10;
+  --s-yel: #ffe600;
+  --s-mag: #ff2e93;
+}
+[data-theme='storm'] :is(.name, .say h2, .sec h2, .band h2, #end h2, .number b, .lost h1, .cover h1, .play .line, .figure b, .dialog [data-out], .facts b) {
+  font-family: 'Anybody Variable', Heros, sans-serif;
+  font-weight: 900;
+  font-stretch: 66%;
+  letter-spacing: -0.02em;
+}
+[data-theme='storm'] .cover h1 span {
+  font-weight: 900;
+  color: var(--accent);
+}
+[data-theme='storm'] :is(.play .line, .dialog [data-out]) {
+  font-weight: 800;
+  font-stretch: 84%;
+}
+[data-theme='storm'] .band.story h2 {
+  font-stretch: 100%;
+}
+[data-theme='storm'] .play .btn {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 52%, calc(100% - 4px) 52%, calc(100% - 17px) 100%, 0 100%);
+  padding-right: 34px;
+}
+[data-theme='storm'] #about figure {
+  background: var(--accent);
+}
+[data-theme='storm'] #about img {
+  mix-blend-mode: multiply;
+  filter: contrast(1.5);
+}
+[data-theme='storm'] .poster {
+  & [fill='#b94b32'], & [fill='#B94B32'] { fill: #ffe600; }
+  & [stroke='#b94b32'] { stroke: #ffe600; }
+  & [fill='#d8d0c1'] { fill: #b9a2ff; }
+  & [fill='#a7a69b'] { fill: #ff2e93; }
+  & [stroke='#a7a69b'] { stroke: #ff2e93; }
+  & [fill='#20201e'] { fill: #0b0a10; }
+  & [stroke='#20201e'] { stroke: #0b0a10; }
+  & [fill='#f1eee7'] { fill: #fff; }
+  & [stroke='#f1eee7'] { stroke: #fff; }
+}
+/* white letters are lost on the yellow sheets */
+[data-theme='storm'] .poster:has(> rect:first-child:is([fill='#b94b32'])) .pt[fill='#f1eee7'] {
+  fill: #0b0a10;
+}
+[data-theme='storm'] .pt {
+  font-family: 'Anybody Variable', Heros, sans-serif;
+  font-weight: 900;
+  font-stretch: 66%;
+  letter-spacing: -0.02em;
+}
+/* the storm is cut in along a bolt */
+.struck::view-transition-new(root),
+.struck::view-transition-new(lines) {
+  animation: cut 0.65s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+@keyframes cut {
+  from { clip-path: polygon(135% 0, 200% 0, 200% 100%, 101% 100%, 121% 58%, 109% 58%, 128% 30%, 116% 30%); }
+  to { clip-path: polygon(-2% 0, 200% 0, 200% 100%, -36% 100%, -16% 58%, -28% 58%, -9% 30%, -21% 30%); }
+}
+
+@media (min-width: 861px) and (max-height: 820px) {
+  .card {
+    gap: 9px;
+    padding-block: 16px 20px;
+  }
+  .play .line { font-size: 21px; }
+  .figure b { font-size: 50px; }
+  .figure span, .say-it { font-size: 15px; line-height: 1.3; }
+  .card .keys button { min-height: 44px; padding: 4px 10px; font-size: 15px; }
+  .dialog [data-out] { min-height: 2.1em; }
+}
+@media (max-width: 860px) {
+  .play {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .play > canvas {
+    position: relative;
+    height: 72vh;
+    min-height: 460px;
+  }
+  .play:is(.left, .right) .card.card.card {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    width: auto;
+    clip-path: none;
+    padding: 24px var(--pad) 30px;
+  }
+  .figure b { font-size: 72px; }
+  [data-scene='vuln-triage'] > .code {
+    right: 0;
+    bottom: auto;
+    height: calc(max(60vh, 440px) - var(--band, 0px));
+    font-size: clamp(13px, 4.4vw, 30px);
+  }
+  .code span { padding-inline: 14px; }
+  [data-scene='intentbridge'].play { display: flex; }
+  [data-scene='intentbridge'] > canvas {
+    height: 44vh;
+    min-height: 300px;
+  }
+  :is([data-scene='vuln-triage'], [data-scene='hackforge']) > canvas {
+    height: 60vh;
+    min-height: 440px;
+  }
+  .names a {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding-block: 12px;
+    align-content: center;
+  }
+  .names b { font-size: clamp(36px, 11.5vw, 80px); }
+  .tiled #wall { height: calc(var(--name) * 1.5); }
+}

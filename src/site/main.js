@@ -8,7 +8,10 @@ import { mountField } from './field.js';
 import { mountLines } from './lines.js';
 import { mountThread } from './thread.js';
 import { mountTerrain } from './terrain.js';
-import { PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
+import { canDraw, mountPlay, mountSky } from '../storm/play';
+import { wall } from '../storm/hero';
+import { COLOURS } from './models.js';
+import { MIX, PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -55,7 +58,14 @@ $$('#groups button').forEach(
       if (on && $('#row').getBoundingClientRect().bottom < 60) $('#row').scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
     }),
 );
-mountContact($('#end form'));
+const PREVIEW = import.meta.env.PUBLIC_PREVIEW === '1'; // one page without a server, so the address stays put
+if (PREVIEW) {
+  history.replaceState(null, ''); // a reload starts at the cover again
+  $('#end form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    $('#sent').textContent = 'The form is switched off in this preview.';
+  });
+} else mountContact($('#end form'));
 
 /** Runs a change of the page as one movement, where the browser can. */
 const move = (change) => (calm || document.hidden || !document.startViewTransition ? (change(), null) : document.startViewTransition(change));
@@ -69,7 +79,12 @@ document.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-theme-is]'),
     theme = b?.dataset.themeIs;
   if (!b || theme === (root.dataset.theme ?? '')) return;
+  repaint(theme);
+});
+function repaint(theme) {
+  const struck = theme === 'storm' || root.dataset.theme === 'storm';
   root.classList.add('repaint');
+  root.classList.toggle('struck', struck);
   const run = move(() => {
     if (theme) root.dataset.theme = theme;
     else delete root.dataset.theme;
@@ -78,11 +93,11 @@ document.addEventListener('click', (ev) => {
     effects?.();
     effects = enter(page.hidden ? home : page, false);
   });
-  (run?.finished ?? Promise.resolve()).finally(() => root.classList.remove('repaint'));
+  (run?.finished ?? Promise.resolve()).finally(() => root.classList.remove('repaint', 'struck'));
   try {
     localStorage.setItem('theme', theme);
   } catch {} // private windows
-});
+}
 pressed();
 
 /* ---------- 3D ---------- */
@@ -160,7 +175,7 @@ async function build() {
     scene.add(g);
   });
   bodies.forEach((o, i) => (o.i = i));
-  gl = { renderer, scene, camera, sun, sky, wall, warm: model.warm, tall: z, W: 0, H: 0 };
+  gl = { renderer, scene, camera, sun, sky, wall, warm: model.warm, tints: model.tints, tall: z, W: 0, H: 0 };
 }
 
 /** Gives the 3D scene the colours of the page. */
@@ -169,6 +184,7 @@ function tone() {
     colour = (name) => css.getPropertyValue(name).trim(),
     night = css.colorScheme === 'dark'; // one hard lamp in a dark room
   gl.warm.set(colour('--terracotta'));
+  for (const [k, v] of Object.entries(COLOURS)) gl.tints[k].set(colour(`--m-${k}`) || v);
   gl.sky.intensity = night ? 0.5 : 1.3;
   gl.sun.intensity = night ? 2.7 : 2.35;
   gl.wall.material.color.set(colour('--shade'));
@@ -256,6 +272,7 @@ function label(list, slot, u, h) {
     for (const [k, v] of Object.entries({ y: `${y.toFixed(1)}px`, w: `${Math.hypot(dx, dy).toFixed(1)}px`, a: `${Math.atan2(-dy, dx).toFixed(4)}rad` })) items[i].style.setProperty('--' + k, v);
   });
 }
+let jolt = 0; // a strike makes the floors jump apart
 let lean = 0, // the building turns a little towards the pointer
   turned = 0, // how far you have turned it
   speed = 0; // it keeps turning for a moment when you let go
@@ -277,7 +294,7 @@ function pose(o, s, y, t, u, r) {
   const { H, W } = M,
     flat = (x, py) => r.p.set((x - W / 2) * u, (H / 2 - py) * u, 0);
   if (s.kind === 'open') {
-    floor(o, s, y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7, 0.16 * Math.sin(t * 0.22));
+    floor(o, s, y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7 + jolt * 0.5, 0.16 * Math.sin(t * 0.22));
     if (pick === o.i) r.p.x += r.s * 0.7;
   }
   else if (s.kind === 'used') {
@@ -411,6 +428,7 @@ function draw(dt, now) {
   ys = calm || Math.abs(y - ys) > h * 1.6 ? y : ys + (y - ys) * f(9);
   const settle = age > 1.1 ? 1 : f(5 + 30 * (age / 1.1) ** 3);
   lean += (aim * 0.35 - lean) * f(3);
+  jolt *= 1 - f(2.6);
   if (!grip && !calm) {
     turned += speed * dt;
     speed *= Math.exp(-dt * 2.2);
@@ -433,7 +451,7 @@ function draw(dt, now) {
       T.s = o.k = 0;
     } else if (isOpen) {
       // a model that is too large for its screen in the tour is too large for its own page as well
-      const huge = w > 1000 && floors[o.i].matches('.huge'),
+      const huge = w > 1000 && floors[o.i]?.matches('.huge'),
         s = small ? vw / 3 : Math.min(vw * 0.17, vh * 0.3) * (huge ? 1.42 : 1);
       T.p.set(small ? 0 : vw * (huge ? 0.29 : 0.25), small ? vh * 0.055 : -vh * (huge ? 0.13 : 0.06), 0.6);
       T.q.setFromEuler(E.set(-1.02 + tilt, 0, 0.45 + spin + (calm ? 0 : Math.sin(now * 0.4) * 0.12)));
@@ -606,7 +624,8 @@ let left = null; // where you came from, to go back into it
 function visit(path) {
   if (clean(path) === address) return;
   const el = source(path);
-  history.pushState(null, '', path);
+  if (PREVIEW) history.pushState({ path }, '');
+  else history.pushState(null, '', path);
   travel(el, () => $('#hero'));
 }
 /** Changes the page while `from` grows into the element that `to` finds on the new page. */
@@ -636,7 +655,7 @@ document.addEventListener('click', (ev) => {
 });
 function show() {
   const first = address === null,
-    path = clean(location.pathname);
+    path = clean(PREVIEW ? (history.state?.path ?? '/') : location.pathname);
   if (path === address) return;
   address = path;
   leave?.();
@@ -681,9 +700,33 @@ function enter(root, first) {
   const mast = $('.mast', root),
     room = $('.room', root);
   if (mast) {
-    const field = gl && mountField(mast.parentElement, mast, { calm, gap: LINE, full: 0.86, open: 0.42, fine: 0.12 });
+    const draws = canDraw(),
+      letters = draws && $('#wall', root),
+      storm = document.documentElement.dataset.theme === 'storm',
+      tiled = letters && (MIX === 'b' || storm);
+    root.classList.toggle('tiled', !!tiled);
+    stop.push(mountPlay(root, calm));
+    const name = tiled && wall(letters, mast.textContent.toUpperCase(), storm ? NIGHT : DAY, calm);
+    const field = !tiled && gl && mountField(mast.parentElement, mast, { calm, gap: LINE, full: 0.86, open: 0.42, fine: 0.12 });
     if (field && first && !calm) field.pulse(1);
-    stop.push(field, gl && mountTerrain(room, { calm }), mountThread(root, { calm }));
+    sky = draws && mountSky($('#sky', root), {
+      calm,
+      every: MIX === 'c' && !storm ? 0 : 6.5,
+      target: () => {
+        const b = $('#tower').getBoundingClientRect(),
+          s = $('#sky').getBoundingClientRect();
+        return [b.left - s.left + b.width * (0.42 + Math.random() * 0.2), b.top - s.top + b.height * 0.16];
+      },
+      landed: (x, y) => {
+        jolt = calm ? 0 : 1;
+        field?.pulse?.(1);
+        if (name) {
+          const b = letters.getBoundingClientRect();
+          name.hit(x - b.left, y - b.top);
+        }
+      },
+    });
+    stop.push(name?.stop, sky?.stop, typeof field === 'function' ? field : field?.stop, gl && mountTerrain(room, { calm }), mountThread(root, { calm }));
   }
   if (gl && (!mast || stacked)) {
     const spreads = $$('.step, #hero, .number, #next .big', root).map((el, i) => ({
@@ -692,15 +735,32 @@ function enter(root, first) {
       id: P.findIndex((p) => p.slug === el.dataset.slug),
       words: $$('.name, .what, #intro, nav, small, .number p', el),
     }));
-    lines = mountLines(canvas, spreads, { calm });
+    lines = mountLines(canvas, spreads, { calm, live: !calm && (MIX === 'a' || document.documentElement.dataset.theme === 'storm') });
     stop.push(() => {
       lines?.stop();
       lines = null;
     });
   }
+  if (!mast) stop.push(mountPlay(root, calm));
   return () => stop.forEach((f) => f?.());
 }
 const LINE = (box) => clamp(box.width / 180, 4, 11); // pixels between two lines of the cover
+// the tile and the letter of each part of the name
+const DAY = [['yel', 'wht'], ['ink', 'wht'], ['lil', 'ink'], ['ink', 'wht'], ['wht', 'ink'], ['yel', 'wht'], ['ink', 'wht']],
+  NIGHT = [['yel', 'ink'], ['ink', 'yel'], ['lil', 'ink'], ['ink', 'yel'], ['yel', 'ink'], ['wht', 'ink'], ['yel', 'ink']];
+let sky = null;
+/** Clicking the cover strikes it. In mix c a strike also turns day into storm and back. */
+let down = 0;
+$('#open').addEventListener('pointerdown', (ev) => (down = ev.clientX));
+$('#open').addEventListener('click', (ev) => {
+  if (ev.detail && Math.abs(ev.clientX - down) > 6) return; // you were turning the building
+  const call = ev.target.closest('[data-strike]');
+  if ((!call && ev.target.closest('a, button')) || !sky) return;
+  const b = $('#sky').getBoundingClientRect();
+  if (call) sky.fire();
+  else sky.fire(ev.clientX - b.left, ev.clientY - b.top);
+  if (MIX === 'c') setTimeout(() => repaint(document.documentElement.dataset.theme === 'storm' ? '' : 'storm'), calm ? 0 : 260);
+});
 let effects = null; // stops the effects of the page that is showing
 let leave = null; // stops the effects and the open diagram when you leave their page
 function render(p, ready) {

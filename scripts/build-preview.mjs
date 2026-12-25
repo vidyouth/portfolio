@@ -1,0 +1,36 @@
+// Turns a build into files for a private preview page, which has one address and no server.
+//   PUBLIC_MIX=a PUBLIC_PREVIEW=1 npx astro build --outDir /tmp/a && node scripts/build-preview.mjs /tmp/a /tmp/a-preview "Title"
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+const [from, to, title] = process.argv.slice(2);
+if (!title) throw new Error('Usage: node scripts/build-preview.mjs <build> <out> <title>');
+rmSync(to, { recursive: true, force: true });
+mkdirSync(to, { recursive: true });
+const built = readdirSync(`${from}/_astro`);
+const only = (ext) => built.filter((f) => f.endsWith(ext));
+// Pictures sit beside the page; resumes and data stay on the live site.
+const local = (s) => s.replace(/(["'`(, ])\/(models|art)\//g, '$1$2/').replace(/(["'`])\/(resume|data)\//g, '$1https://vidyuthb.com/$2/');
+let html = readFileSync(`${from}/index.html`, 'utf8');
+const css = only('.css').map((f) => readFileSync(`${from}/_astro/${f}`, 'utf8')).join('\n');
+const src = html.match(/<script type="module" src="\/_astro\/([^"]+)"><\/script>/);
+const inline = html.match(/<script type="module">([\s\S]*?)<\/script>/);
+if (!src && !inline) throw new Error('No page script found');
+let js = src ? readFileSync(`${from}/_astro/${src[1]}`, 'utf8') : inline[1];
+if (/from\s*["']\.\//.test(js) || /import\s*["']\.\//.test(js)) throw new Error('The page script is split; the preview needs one file');
+const bin = readFileSync(`${from}/models/models.bin`).toString('base64');
+const call = /fetch\(([`"'])\/models\/models\.bin\1\)/;
+if (!call.test(js)) throw new Error('models.bin is not fetched the way this script expects');
+js = local(js.replace(call, `Promise.resolve(new Response(Uint8Array.from(atob("${bin}"),c=>c.charCodeAt(0))))`));
+html = local(html)
+  .replace(/<link rel="(?:canonical|icon|stylesheet|modulepreload)"[^>]*>/g, '')
+  .replace(/<meta (?:property|name)="(?:og|twitter):[^>]*>/g, '')
+  .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
+  .replace(/<title>[^<]*<\/title>/, `<title>${title}</title><meta name="claude:search" content="A preview of a portfolio website for an AI engineer. The cover has a building of project models that you can turn by dragging, and lightning that strikes where you click. Eight projects follow, each with a picture you can play with.">`)
+  .replace(src ? src[0] : inline[0], '')
+  .replace('</head>', '<link rel="stylesheet" href="site.css"></head>')
+  .replace('</body>', '<script type="module" src="site.js"></script></body>');
+if (/<style/.test(html)) console.warn('The page has inline styles');
+writeFileSync(`${to}/index.html`, html);
+writeFileSync(`${to}/site.js`, js);
+writeFileSync(`${to}/site.css`, css.replace(/url\((["']?)\/_astro\//g, 'url($1'));
+for (const f of only('.woff2')) if (css.includes(f)) cpSync(`${from}/_astro/${f}`, `${to}/${f}`);
+for (const d of ['models', 'art']) cpSync(`${from}/${d}`, `${to}/${d}`, { recursive: true, filter: (f) => !f.endsWith('.bin') });

@@ -2,8 +2,8 @@
 // reaches every corner (scripts/artwork/models.py); this file reads the result.
 import * as THREE from 'three';
 
-// terracotta is missing: it depends on the colours of the page
-const COLOURS = { paper: '#f1eee7', ink: '#2b2b28', stone: '#a7a69b', sand: '#d8d0c1' };
+// what each colour is unless the page changes it with --m-<name>; the warm one always follows the page
+export const COLOURS = { paper: '#f1eee7', ink: '#2b2b28', stone: '#a7a69b', sand: '#d8d0c1' };
 
 /** Loads the shapes. The warm colour is shared by all of them, so that it can follow the page. Rejects when they can't be fetched, and the page then shows still pictures. */
 export async function loadModels() {
@@ -14,7 +14,8 @@ export async function loadModels() {
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, start - 4)));
   const light = await new THREE.TextureLoader().loadAsync('/models/light.webp');
   light.anisotropy = 4;
-  const warm = new THREE.Color();
+  const warm = new THREE.Color(),
+    tints = Object.fromEntries(Object.entries(COLOURS).map(([k, v]) => [k, new THREE.Color(v)]));
   /** One project's object: { mesh, height, mats }. */
   const model = (slug) => {
     const m = head[slug];
@@ -32,10 +33,9 @@ export async function loadModels() {
     const mats = m.groups.map(([colour, first, count], i) => {
       geo.addGroup(first, count, i);
       // the bridge stands on terracotta, so its deck is paper
-      const own = COLOURS[colour] ?? (slug === 'intentbridge' ? COLOURS.paper : null);
+      const own = tints[colour] ?? (slug === 'intentbridge' ? tints.paper : warm);
       const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, map: light });
-      if (own) mat.color.set(own);
-      else mat.color = warm;
+      mat.color = own;
       return mat;
     });
     const mesh = new THREE.Mesh(geo, mats);
@@ -44,5 +44,5 @@ export async function loadModels() {
     mesh.frustumCulled = false;
     return { mesh, mats, height: m.height };
   };
-  return Object.assign(model, { warm });
+  return Object.assign(model, { warm, tints });
 }
