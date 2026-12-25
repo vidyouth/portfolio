@@ -386,7 +386,7 @@
 [data-theme='orbit'] body .poster:has(> rect:first-child[fill='#20201e']) :is([fill='#b94b32'], [fill='#B94B32']) {
   fill: var(--pale);
 }
-[data-theme='orbit'] body .poster rect[fill='#b94b32'] + .pt {
+[data-theme='orbit'][data-struck] body .poster:has(> rect:first-child) rect[fill='#b94b32'] + .pt[fill] {
   fill: var(--lume);
 }
 [data-theme='orbit'][data-struck] body [data-scene='vuln-triage'] {
