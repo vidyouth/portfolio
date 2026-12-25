@@ -2,10 +2,11 @@
 import { clamp, make, mix, smooth, still } from './kit';
 import elastic from './worlds/elastic';
 import rooms from './worlds/rooms';
+import mirage from './worlds/mirage';
 import city from './worlds/city';
 import posters from './worlds/posters';
 import dial from './worlds/dial';
-const MAKE = { city, rooms, elastic, posters, dial }, NAMES = Object.keys(MAKE), HOT = { calm: '#ffe2b0', city: '#ff3d9a', rooms: '#ffb52e', elastic: '#ff5a2a', posters: '#ffffff', dial: '#ff2b16' };
+const MAKE = { mirage, city, rooms, elastic, posters, dial }, NAMES = Object.keys(MAKE), HOT = { calm: '#ffe2b0', mirage: '#ff8a3a', city: '#ff3d9a', rooms: '#ffb52e', elastic: '#ff5a2a', posters: '#ffffff', dial: '#ff2b16' };
 const HIT = 0.42, SPREAD = 0.95, STEP = 1.5; // when it lands; how long it spreads; screens of scrolling per project
 const $ = (s) => document.querySelector(s), stage = $('main'), bar = $('.lab'), run = $('#run');
 const view = { W: 1, H: 1, dpr: 1, phone: false, top: 44 };
@@ -88,10 +89,10 @@ function become(name) {
   if (still) { render(); finish(); }
 }
 function resize() {
-  Object.assign(view, { W: innerWidth, H: innerHeight, dpr: devicePixelRatio, phone: innerWidth / innerHeight < 0.95, top: bar.offsetHeight });
+  Object.assign(view, { W: innerWidth, H: innerHeight, dpr: Math.min(devicePixelRatio, 2) * slow, phone: innerWidth / innerHeight < 0.95, top: bar.offsetHeight });
   now.resize?.(view); if (paused) render();
 }
-let last = 0;
+let last = 0, slowly = 0, slow = 1;
 function tick(ms) {
   if (paused) return;
   const dt = Math.min(0.05, (ms - last) / 1000); last = ms;
@@ -100,6 +101,8 @@ function tick(ms) {
   state.mouse.x = mix(state.mouse.x, idle ? Math.sin(c * 0.5) * 0.6 : aim.x, k); state.mouse.y = mix(state.mouse.y, idle ? Math.cos(c * 0.37) * 0.4 : aim.y, k);
   state.p = still ? Math.round(progress()) : mix(state.p, progress(), 1 - Math.exp(-dt * 9)); if (Math.abs(state.p - Math.round(state.p)) < 0.0006) state.p = Math.round(state.p);
   if (!document.hidden) render(dt);
+  // if a computer can't keep up, draw fewer dots rather than fewer frames
+  if (state.t > 4 && !document.hidden) { slowly = dt > 0.024 ? slowly + 1 : Math.max(0, slowly - 0.5); if (slowly > 30 && slow > 0.45) { slow *= 0.8; slowly = 0; resize(); } }
   requestAnimationFrame(tick);
 }
 /** Jumps to a stop, for the arrows and for links inside a world. */

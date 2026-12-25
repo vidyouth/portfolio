@@ -1,6 +1,6 @@
-# Five new directions
+# Six new directions
 
-Five different sites the calm page could become, for choosing from: City, Rooms, Elastic, Posters, Dial.
+Six different sites the calm page could become, for choosing from: Mirage, City, Rooms, Elastic, Posters, Dial.
 An experiment. It is not part of the site's build.
 
     node labs/worlds/build.mjs out.html
