@@ -63,16 +63,16 @@ h1,h2{font-weight:400;letter-spacing:-.03em;line-height:1.02}h1 span,h1 b{displa
 }
 .checking *{transition:none!important}
 /* Rooms and City: the names and figures are out there in the scene, so only the small print is on the glass */
-:is([data-world=rooms],[data-world=city],[data-world=mirage]) .card{inset:auto 0 0;padding:0 3vw 3vw;display:flex;justify-content:space-between;align-items:end;gap:40px}
-:is([data-world=rooms],[data-world=city],[data-world=mirage]) :is(h2,.num){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-:is([data-world=rooms],[data-world=city],[data-world=mirage]) :is(.intro,.more){width:23em}
+:is([data-world=rooms],[data-world=city],[data-world=mirage],[data-world=stage],[data-world=pinball]) .card{inset:auto 0 0;padding:0 3vw 3vw;display:flex;justify-content:space-between;align-items:end;gap:40px}
+:is([data-world=rooms],[data-world=city],[data-world=mirage],[data-world=stage],[data-world=pinball]) :is(h2,.num){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:is([data-world=rooms],[data-world=city],[data-world=mirage],[data-world=stage],[data-world=pinball]) :is(.intro,.more){width:23em}
 [data-world=rooms] .card{color:var(--ink)}[data-world=rooms] h1{font-family:Anton,sans-serif;letter-spacing:-.01em;line-height:1.12;font-size:clamp(28px,3.4vw,70px)}
 [data-world=rooms] .flip{--btn:#fff4e6;--on:#a81603}[data-world=rooms] .unit{font-weight:700;width:20em}
 [data-world=city]{color:#fff}[data-world=city] h1{font-family:Any,sans-serif;font-weight:800;font-stretch:110%;font-size:clamp(23px,2.3vw,50px)}
 [data-world=city] .flip{--btn:#fff;--on:#0a0a0c}[data-world=city] .unit{font-weight:700;width:18em}
 [data-world=city] .card{isolation:isolate}[data-world=city] .card::before{content:"";position:absolute;inset:-110px 0 0;z-index:-1;background:linear-gradient(#0000,#000b 55%)}
 @media(max-aspect-ratio:19/20){
- :is([data-world=rooms],[data-world=city],[data-world=mirage]) .card{display:block;padding:0 20px 20px}:is([data-world=rooms],[data-world=city],[data-world=mirage]) :is(.intro,.more,.unit){width:auto;margin-top:10px}
+ :is([data-world=rooms],[data-world=city],[data-world=mirage],[data-world=stage],[data-world=pinball]) .card{display:block;padding:0 20px 20px}:is([data-world=rooms],[data-world=city],[data-world=mirage],[data-world=stage],[data-world=pinball]) :is(.intro,.more,.unit){width:auto;margin-top:10px}
  [data-world=rooms] h1{font-size:30px}[data-world=city] h1{font-size:21px}
 }
 /* Posters */
@@ -97,3 +97,23 @@ h1,h2{font-weight:400;letter-spacing:-.03em;line-height:1.02}h1 span,h1 b{displa
 [data-world=mirage] .num{font-stretch:75%;font-size:clamp(46px,5.4vw,110px);line-height:.86}[data-world=mirage] .unit{font-weight:700;margin-top:10px;max-width:20em}
 [data-world=mirage] .flip{--btn:#3d0610;--on:#fff}
 @media(max-aspect-ratio:19/20){[data-world=mirage] h1{font-size:30px}[data-world=mirage] .num{font-size:46px}[data-world=mirage] .unit{margin-top:4px}}
+/* Broadway */
+[data-world=stage]{color:#fff}[data-world=stage] .card .num{position:static;width:auto;height:auto;clip-path:none;overflow:visible;font-family:Abril,serif;font-size:clamp(44px,4.8vw,96px);color:#ffd487}
+[data-world=stage] h1{font-family:Abril,serif;font-size:clamp(28px,3vw,60px);letter-spacing:-.015em}[data-world=stage] .unit{font-weight:700;margin-top:6px;max-width:20em}
+[data-world=stage] .flip{--btn:#ffd487;--on:#1a0506}[data-world=stage] .card{padding-bottom:2vw;isolation:isolate}[data-world=stage] .card::before{content:"";position:absolute;inset:-70px 0 0;z-index:-1;background:linear-gradient(#0000,#000c 60%)}
+/* Comic */
+[data-world=comic] .card{inset:0;color:#0a0a0d}[data-world=comic] :is(h2,.num){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-world=comic] :is(h1,.intro,.more,.unit){background:#fff9ec;border:4px solid #0a0a0d;padding:12px 16px 13px;font-weight:700}
+[data-world=comic] :is(h1,.intro,.sum,.more){position:absolute}
+[data-world=comic] :is(.intro,.more) p{font-weight:400}[data-world=comic] .more .when{font-weight:700}
+[data-world=comic] h1{left:2.6vw;bottom:2.6vw;font-family:Any,sans-serif;font-weight:900;font-style:italic;font-stretch:75%;font-size:clamp(25px,2.7vw,56px);background:#ffe100;transform:rotate(-1.5deg)}
+[data-world=comic] .intro{right:2.6vw;bottom:2.6vw;width:25em;--btn:#ff2f2a}[data-world=comic] .unit{display:inline-block;background:#ffe100;padding:6px 12px 7px}
+[data-world=stage] .card{max-height:none}
+@media(max-aspect-ratio:19/20){[data-world=comic] h1{left:14px;right:14px;bottom:212px;font-size:24px;padding:8px 12px}[data-world=comic] .intro{left:14px;right:14px;bottom:14px;width:auto}[data-world=comic] .more{left:14px;right:14px;bottom:14px}[data-world=comic] :is(h1,.intro,.more,.unit){border-width:3px}[data-world=comic] .unit{font-size:14px;line-height:1.25}[data-world=stage] h1{font-size:26px}[data-world=stage] .card .num{font-size:42px}}
+/* Pinball: the words are the instruction cards at the foot of the table */
+[data-world=pinball] .card{inset:0;padding:0;background:none;color:#14100e}[data-world=pinball] :is(h2,.num){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-world=pinball] :is(h1,.intro,.sum,.more){position:absolute;bottom:2.4vw;margin:0;background:#fff3da;border-radius:7px;padding:14px 18px 15px;box-shadow:inset 0 0 0 4px #fff3da,inset 0 0 0 5.5px #14100e,0 10px 24px #0007;max-width:none}
+[data-world=pinball] :is(h1,.sum){left:2.4vw}[data-world=pinball] :is(.intro,.more){right:2.4vw;width:25em}[data-world=pinball] .sum{max-width:17em}[data-world=pinball] :is(.unit,.when){font-weight:700}
+[data-world=pinball] h1{font-family:Any,sans-serif;font-weight:900;font-stretch:75%;font-size:clamp(21px,1.75vw,38px);line-height:1.12;max-width:14.2em}[data-world=pinball] .intro{--btn:#d8121b}
+@media(max-aspect-ratio:19/20){[data-world=pinball] :is(h1,.intro,.sum,.more){left:12px;right:12px;width:auto;max-width:none;bottom:12px;padding:11px 15px 12px}[data-world=pinball] .cover h1{bottom:206px;font-size:20px}[data-world=pinball] .sum{bottom:auto;top:calc(100% - 190px);font-size:14px;padding:8px 15px}[data-world=pinball] .cover .intro{font-size:14px}}
+[data-world=pinball] .hint{font-weight:700;margin-top:.45em}

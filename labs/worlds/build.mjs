@@ -1,4 +1,4 @@
-// node labs/worlds/build.mjs <out.html>: one page with everything inside it.
+// node labs/worlds/build.mjs <out.html> [six|three]: one page with everything inside it.
 import { build } from 'esbuild';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -14,4 +14,4 @@ const b64 = (f, type) => `data:${type};base64,${readFileSync(f).toString('base64
 const r = await build({ entryPoints: [join(here, 'main.js')], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false, loader: { '.bin': 'binary', '.webp': 'dataurl' } });
 const css = Object.entries(FONTS).reduce((s, [k, f]) => s.replace(`url(${k})`, `url(${b64(f, 'font/woff2')})`), readFileSync(join(here, 'style.css'), 'utf8'));
 mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, page({ js: r.outputFiles[0].text, css, calm: pic('calm'), calmPhone: pic('calm-phone') }));
+writeFileSync(out, page({ js: r.outputFiles[0].text, css, calm: pic('calm'), calmPhone: pic('calm-phone'), set: process.argv[3] }));
