@@ -1,5 +1,9 @@
 # Changelog
 
+## 18.0
+- The building on the cover and the one beside the skills turn when you drag them from side to side, with a mouse or a finger. The lower floors follow a moment later, and it keeps turning a little when you let go. Dragging up and down on a phone still scrolls.
+- The project names beside the building, and the resume links, now also show in windows from 1100px wide instead of 1200px.
+
 ## 17.0
 - Between two projects, the first model is gone before the next title crosses its place, so titles are always readable.
 - IntentBridge's name no longer slides off the edge while its halves part.

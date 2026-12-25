@@ -155,7 +155,7 @@ async function build() {
     const { mesh, height } = model(p.slug),
       g = new THREE.Group();
     g.add(mesh);
-    bodies.unshift({ g, mesh, height, foot: z, lift: 0.02, k: 0 });
+    bodies.unshift({ g, mesh, height, foot: z, lift: 0.02, k: 0, turn: 0 });
     z += height * FLOOR + 0.02;
     scene.add(g);
   });
@@ -241,8 +241,9 @@ function label(list, slot, u, h) {
   if (!items[0].offsetParent || box.top > h || slot.getBoundingClientRect().bottom < 0) return;
   const { left } = items[0].getBoundingClientRect(),
     ends = bodies.map((o) => {
+      const a = 0.785 + lean + o.turn; // the lines end at the corner of the floor, whichever way it faces
       V.copy(o.g.position).project(gl.camera);
-      return { x: ((V.x + 1) / 2) * gl.W + (o.k * 1.2) / u, y: ((1 - V.y) / 2) * h - box.top };
+      return { x: ((V.x + 1) / 2) * gl.W + (o.k * 0.85 * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)))) / u, y: ((1 - V.y) / 2) * h - box.top };
     }),
     mast = $('.mast').getBoundingClientRect(),
     low = (list.id === 'plan' ? mast.top + mast.height * 0.04 : slot.getBoundingClientRect().bottom) - box.top - 20, // clear of the big name
@@ -255,14 +256,16 @@ function label(list, slot, u, h) {
     for (const [k, v] of Object.entries({ y: `${y.toFixed(1)}px`, w: `${Math.hypot(dx, dy).toFixed(1)}px`, a: `${Math.atan2(-dy, dx).toFixed(4)}rad` })) items[i].style.setProperty('--' + k, v);
   });
 }
-let lean = 0; // the building turns a little towards the pointer
+let lean = 0, // the building turns a little towards the pointer
+  turned = 0, // how far you have turned it
+  speed = 0; // it keeps turning for a moment when you let go
 /** One floor of the building made of all the models, inside the box `s`. `apart` pulls the floors apart. */
 function floor(o, s, y, t, u, r, apart, turn) {
   const pitch = 0.5,
     z = Math.min((s.w * u) / 2.8, (s.h * u) / (gl.tall * Math.cos(pitch) + 2.8 * Math.sin(pitch))),
     up = (o.foot - gl.tall / 2 + ((N - 1) / 2 - o.i) * apart) * z;
   r.p.set((s.x - M.W / 2) * u, (M.H / 2 - (s.y - y)) * u + up * Math.cos(pitch), up * Math.sin(pitch));
-  r.q.setFromEuler(E.set(pitch, 0.785 + turn + lean + apart * 0.6 * Math.sin(o.i * 2.1), 0)).multiply(FLAT);
+  r.q.setFromEuler(E.set(pitch, 0.785 + turn + lean + o.turn + apart * 0.6 * Math.sin(o.i * 2.1), 0)).multiply(FLAT);
   r.s = z;
   r.out = FLOOR;
 }
@@ -408,6 +411,12 @@ function draw(dt, now) {
   ys = calm || Math.abs(y - ys) > h * 1.6 ? y : ys + (y - ys) * f(9);
   const settle = age > 1.1 ? 1 : f(5 + 30 * (age / 1.1) ** 3);
   lean += (aim * 0.35 - lean) * f(3);
+  if (!grip && !calm) {
+    turned += speed * dt;
+    speed *= Math.exp(-dt * 2.2);
+  }
+  // the lower floors follow the upper ones a moment later, so the building twists and straightens
+  for (const o of bodies) o.turn += (turned - o.turn) * f(18 - o.i * 1.6);
   for (const o of bodies) {
     let r = settle,
       isOpen = open === o;
@@ -539,6 +548,31 @@ for (const n of ['pointerup', 'pointercancel'])
     press = null;
     canvas.classList.remove('drag');
   });
+/** The building turns when you drag it from side to side, on the cover and beside the skills. */
+let grip = null;
+for (const el of [$('#tower'), $('#used')]) {
+  el.addEventListener('pointerdown', (ev) => {
+    if (!gl || ev.button) return;
+    grip = { x: ev.clientX, at: ev.timeStamp };
+    speed = 0;
+    el.setPointerCapture(ev.pointerId);
+    el.classList.add('drag');
+  });
+  el.addEventListener('pointermove', (ev) => {
+    if (!grip) return;
+    const by = (ev.clientX - grip.x) * 0.009,
+      time = Math.max(ev.timeStamp - grip.at, 8) / 1000;
+    turned += by;
+    speed = clamp(speed * 0.6 + (by / time) * 0.4, -9, 9);
+    grip = { x: ev.clientX, at: ev.timeStamp };
+  });
+  for (const n of ['pointerup', 'pointercancel'])
+    el.addEventListener(n, (ev) => {
+      if (grip && ev.timeStamp - grip.at > 90) speed = 0; // held still before letting go
+      grip = null;
+      el.classList.remove('drag');
+    });
+}
 addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && !page.hidden) visit('/');
 });

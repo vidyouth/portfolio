@@ -435,6 +435,16 @@ body.project #stage.drag {
   display: block;
   aspect-ratio: 10/9;
 }
+/* drag the building to turn it; dragging up and down still scrolls the page */
+body:not(.flat) :is(#tower, #used) {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body:not(.flat) :is(#tower, #used).drag {
+  cursor: grabbing;
+}
 
 /* ---------- words and pictures that assemble ---------- */
 .w {
@@ -592,12 +602,12 @@ body.project #stage.drag {
 #plan {
   display: none;
 }
-@media (min-width: 761px) and (max-width: 1199px) and (orientation: portrait) {
+@media (min-width: 761px) and (max-width: 1099px) and (orientation: portrait) {
   #open #tower {
     inset: 25vh 12% calc(var(--name) * 0.7) 20%;
   }
 }
-@media (min-width: 1200px) {
+@media (min-width: 1100px) {
   #open #tower {
     right: 19%;
     left: 48%;
@@ -696,7 +706,7 @@ body.project #stage.drag {
 .cover .cv {
   display: none;
 }
-@media (min-width: 1200px) {
+@media (min-width: 1100px) {
   .cover .cv {
     display: flex;
     gap: 0 1.1em;

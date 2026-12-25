@@ -291,3 +291,35 @@ test('the cover leads to the resumes', async ({ page, isMobile }) => {
     await expect(page.locator('.cover .cv a').first()).toBeVisible();
   }
 });
+
+test('the building on the cover turns when you drag it', async ({ browser }) => {
+  // reduced motion keeps the rest of the picture still
+  const context = await browser.newContext({ viewport: { width: 1100, height: 600 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const original = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (name: number) {
+      return name === 0x9246 ? 'Test GPU' : original.call(this, name);
+    };
+  });
+  await page.goto('/');
+  // the names point at the floors as soon as the building is drawn
+  await expect(page.locator('#plan li').first()).toHaveAttribute('style', /--a:/);
+  const box = await page.locator('#tower').boundingBox();
+  if (!box) throw new Error('No building');
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.waitForTimeout(1500);
+  const before = await page.locator('#tower').screenshot();
+  await page.mouse.down();
+  await page.mouse.move(x + 120, y, { steps: 4 });
+  await expect(page.locator('#tower')).toHaveClass(/drag/);
+  await page.mouse.move(x, y + 5, { steps: 2 });
+  await page.mouse.move(x + 90, y, { steps: 2 });
+  await page.mouse.up();
+  await expect(page.locator('#tower')).not.toHaveClass(/drag/);
+  await page.mouse.move(x, y);
+  await page.waitForTimeout(500);
+  expect(before.equals(await page.locator('#tower').screenshot())).toBe(false);
+  await context.close();
+});
