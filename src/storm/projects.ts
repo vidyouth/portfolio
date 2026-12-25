@@ -114,6 +114,6 @@ export function playHtml(slug: string, kind: string, link: string): string {
   if (!x) return ''; // a new project without a scene yet
   const pale = x.cardFg !== W;
   const torn = x.bg === K ? (x.card === K || x.card === W ? Y : x.card) : x.bg;
-  const body = `<section class="play ${x.side}${pale ? ' pale' : ''}" data-scene="${slug}" aria-label="${x.name}" style="--bg:${x.bg};--fg:${x.fg};--card:${x.card};--on:${x.cardFg}"><canvas aria-hidden="true"></canvas>${slug === 'vuln-triage' ? code : ''}${slug === 'intentbridge' ? dialog : ''}<div class="card"><p class="kind">${kind}</p><h2 class="line">${x.line}</h2><p class="figure"><b>${x.figure[0]}</b><span>${x.figure[1]}</span></p>${x.controls}<p class="say-it" aria-live="polite" data-say>${x.hint}</p>${link ? `<a class="btn" href="${link}">Open ${x.name}</a>` : ''}</div></section>`;
+  const body = `<section class="play ${x.side}${pale ? ' pale' : ''}" data-scene="${slug}" aria-label="${x.name}" style="--bg:${x.bg};--fg:${x.fg};--card:${x.card};--on:${x.cardFg}"><canvas aria-hidden="true"></canvas>${slug === 'vuln-triage' ? code : ''}${slug === 'intentbridge' ? dialog : ''}<div class="card"><p class="kind">${kind}</p><h2 class="line">${x.line}</h2><p class="stat"><b>${x.figure[0]}</b><span>${x.figure[1]}</span></p>${x.controls}<p class="say-it" aria-live="polite" data-say>${x.hint}</p>${link ? `<a class="btn" href="${link}">Open ${x.name}</a>` : ''}</div></section>`;
   return link ? `<div class="slotted" id="p-${slug}">${jagEdge(torn, slug.length * 13)}${body}</div>` : body;
 }

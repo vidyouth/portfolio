@@ -1,12 +1,14 @@
-# Three mixes of version 18 and the lightning design
+# Three mixes of the redesign and the lightning design
+
+The redesign side is version 19.0, which replaced 18.0 here.
 
 One code base builds all three. `PUBLIC_MIX` chooses the mix, and nothing else differs between the builds.
 
 | Mix | Idea | What it takes from each design |
 | --- | --- | --- |
-| `a` The live current | Version 18, with lightning as an event | Layout, colours and type of 18. Its one marked line carries a current, lightning strikes the building, and every project page has a full-screen picture you can play with. |
-| `b` Lightning in paper and terracotta | The lightning layout in 18's colours | The letter wall, the wall of names and the eight playable posters. Only paper, ink, terracotta, sand and stone. |
-| `c` Strike it | Two moods, never at the same time | Version 18 until you strike it. Then the whole site turns yellow, black, lilac and pink, and a second strike turns it back. |
+| `a` The live current | The redesign, with lightning as an event | Layout, colours and type of the redesign. Its one marked line carries a current, lightning strikes the building, and every project page has a full-screen picture you can play with. |
+| `b` Lightning in paper and terracotta | The lightning layout in the redesign's colours | The letter wall, the wall of names and the eight playable posters. Only paper, ink, terracotta, sand and stone. |
+| `c` Strike it | Two moods, never at the same time | The redesign until you strike it. Then the whole site turns yellow, black, lilac and pink, and a second strike turns it back. |
 
 ## Rules that keep them from clashing
 

@@ -36,6 +36,7 @@ const data = JSON.stringify({ projects, profile }).replaceAll('<', '\\u003c');
     </nav>
     <Fragment set:html={coloursHtml} />
   </header>
+  <div id="count" class="off"><span></span><button type="button">Skip to all projects</button></div>
   <canvas id="stage" aria-hidden="true"></canvas>
   <div id="main" tabindex="-1">
   <main id="home" hidden={!!project} set:html={project ? '' : homeHtml(projects, profile)} />

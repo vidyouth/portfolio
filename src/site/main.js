@@ -117,7 +117,7 @@ const still = (name) => `<img src="/models/${name}.webp" alt="" decoding="async"
 const FLOOR = 0.44; // how tall a model stands when it is one floor of the building
 const VIEW = 6.3; // world units from the top to the bottom of the screen
 
-// The shadows end where the open floors end: the highest and lowest point of the wall that can catch one.
+// The shadows end where the projects end: the highest and lowest point of the wall that can catch one.
 const ends = { value: new THREE.Vector2(-99, 99) };
 function shade(u, H) {
   if (ahead) {
@@ -126,10 +126,10 @@ function shade(u, H) {
     ends.value.set((H / 2 - r.bottom) * u * deep, (H / 2 - r.top) * u * deep);
     return;
   }
-  const show = fields.filter((_, i) => opened[i] > 0.02).map((el) => el.getBoundingClientRect()),
-    on = stacked && !open && show.length && show[0].top < H && show.at(-1).bottom > 0,
+  const { top, bottom } = $('#tour').getBoundingClientRect(),
+    on = !open && top < H && bottom > 0,
     back = 1 - gl.wall.position.z / gl.camera.position.z; // the wall is further away than the page
-  ends.value.set(on ? (H / 2 - show.at(-1).bottom) * u * back : -99, on ? (H / 2 - show[0].top) * u * back : 99);
+  ends.value.set(on ? (H / 2 - bottom) * u * back : -99, on ? (H / 2 - top) * u * back : 99);
 }
 
 async function build() {
@@ -191,6 +191,8 @@ function tone() {
   gl.wall.material.opacity = night ? 0.42 : 0.27;
 }
 
+const HOLD = 0.4; // how long a project's page stands still, in screens. The stylesheet makes a page 1.4 screens long
+
 /* Every model has a list of stops down the page. Each stop holds for a stretch
    of scroll; between stops the model travels, or leaves the screen and returns. */
 /** On a project page: the slot of the next project's model, once it is on screen. */
@@ -212,17 +214,12 @@ function measure() {
     const r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + y + r.height / 2, w: r.width, h: r.height };
   };
-  const tower = at($('#tower')),
-    tour = $('#tour').getBoundingClientRect(),
-    top = tour.top + y;
+  const tower = at($('#tower'));
   P.forEach((p, i) => stops[i].push({ kind: 'open', a: 0, b: 0, out: 0.9, ...tower, i }));
-  floors.forEach((el, i) => {
-    const step = (tour.height - H) / (N - 1),
-      box = el.getBoundingClientRect(),
-      s = { kind: 'tour', el: $('.slot', el), in: 0.01, out: 0.01 };
-    if (!stacked) Object.assign(s, { a: box.top + y - H, b: box.bottom + y });
-    else Object.assign(s, { a: i ? top + (i - 0.8) * step : top - H * 0.9, b: i < N - 1 ? top + (i + 0.8) * step : top + tour.height });
-    stops[i].push(s);
+  steps.forEach((el, i) => {
+    const r = el.getBoundingClientRect(),
+      top = r.top + y;
+    stops[i].push({ kind: 'tour', el: $('.slot', el), name: $('h2', el), side: el.matches('.turn, .low:not(.right)') ? -1 : 1, top, a: top - H, b: top + r.height, in: 0.01, out: 0.01 });
   });
   const skills = $('#skills').getBoundingClientRect();
   P.forEach((p, i) => stops[i].push({ kind: 'used', a: skills.top + y - H, b: skills.bottom + y - H * 0.8, in: 0.01, out: 0.6 }));
@@ -237,9 +234,7 @@ new ResizeObserver(() => {
 const E = new THREE.Euler(),
   FLAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)); // lying down, walls up
 const mk = () => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1, out: 0.02 });
-const A = mk(),
-  B = mk(),
-  T = mk(),
+const T = mk(),
   Q2 = new THREE.Quaternion();
 /* The names beside the building. Each one follows its floor, and pointing at it pulls the floor out. */
 let using = new Set(); // the projects that use the chosen skill
@@ -257,7 +252,7 @@ function label(list, slot, u, h) {
   if (!items[0].offsetParent || box.top > h || slot.getBoundingClientRect().bottom < 0) return;
   const { left } = items[0].getBoundingClientRect(),
     ends = bodies.map((o) => {
-      const a = 0.785 + lean + o.turn; // the lines end at the corner of the floor, whichever way it faces
+      const a = 0.785 + o.turn; // the lines end at the corner of the floor, whichever way it faces
       V.copy(o.g.position).project(gl.camera);
       return { x: ((V.x + 1) / 2) * gl.W + (o.k * 0.85 * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)))) / u, y: ((1 - V.y) / 2) * h - box.top };
     }),
@@ -273,16 +268,19 @@ function label(list, slot, u, h) {
   });
 }
 let jolt = 0; // a strike makes the floors jump apart
-let lean = 0, // the building turns a little towards the pointer
+let look = 0, // the building on the cover turns with the pointer
+  nod = 0, // and tips with it: from above when the pointer is high, from the side when it is low
   turned = 0, // how far you have turned it
   speed = 0; // it keeps turning for a moment when you let go
 /** One floor of the building made of all the models, inside the box `s`. `apart` pulls the floors apart. */
 function floor(o, s, y, t, u, r, apart, turn) {
-  const pitch = 0.5,
-    z = Math.min((s.w * u) / 2.8, (s.h * u) / (gl.tall * Math.cos(pitch) + 2.8 * Math.sin(pitch))),
+  const pitch = 0.5 - nod * 0.8,
+    air = Math.abs(nod) * 0.36; // more air between the floors, to see what is on them
+  apart += air;
+  const z = Math.min((s.w * u) / 2.8, (s.h * u) / ((gl.tall + air * 1.3 * (N - 1)) * Math.cos(pitch) + 2.8 * Math.sin(pitch))),
     up = (o.foot - gl.tall / 2 + ((N - 1) / 2 - o.i) * apart) * z;
   r.p.set((s.x - M.W / 2) * u, (M.H / 2 - (s.y - y)) * u + up * Math.cos(pitch), up * Math.sin(pitch));
-  r.q.setFromEuler(E.set(pitch, 0.785 + turn + lean + o.turn + apart * 0.6 * Math.sin(o.i * 2.1), 0)).multiply(FLAT);
+  r.q.setFromEuler(E.set(pitch, 0.785 + turn + o.turn + apart * 0.6 * Math.sin(o.i * 2.1), 0)).multiply(FLAT);
   r.s = z;
   r.out = FLOOR;
 }
@@ -303,14 +301,20 @@ function pose(o, s, y, t, u, r) {
     if (using.has(P[o.i].slug)) r.p.x += r.s * 0.85;
   }
   else {
-    // it lies flat while its floor is closed, and stands up as the floor opens around it
-    const o1 = stacked ? opened[o.i] : 1,
-      turn = stacked ? at - o.i : 0,
-      b = s.el.getBoundingClientRect();
-    flat(b.left + b.width / 2, b.top + b.height / 2);
-    r.q.setFromEuler(E.set(-0.14 - ease(o1) * 0.84 + 0.015 * Math.sin(t * 0.7), 0, -0.3 - turn * 0.9 + 0.02 * Math.sin(t * 0.5)));
-    r.s = ((b.height * u) / 1.95) * ease((o1 - 0.5) / 0.36); // one model at a time, gone before the next title crosses it
-    r.out = 0.05 + ease(o1 * 1.1 - 0.1) * 0.95;
+    // it comes in over the title as a flat plan, lands beside the words and stands up,
+    // and folds flat again while its page leaves
+    const d = calm ? HOLD : (ys - s.top) / H, // screens scrolled since its page reached the top
+      go = 1 - ease((d + 0.65) / 0.95),
+      leave = ease((d - HOLD) / 0.9),
+      up = ease((d + 0.1) / 0.45) * (1 - leave * 0.9),
+      b = s.el.getBoundingClientRect(),
+      title = $('.name', s.name).getBoundingClientRect(),
+      x = b.left + b.width / 2,
+      py = b.top + b.height / 2;
+    flat(x + (W * (s.side > 0 ? -0.2 : 1.2) - x) * go - s.side * W * 0.08 * leave, py + (title.top + title.height * 0.55 - py) * ease(go * 2.4) - H * 0.16 * leave);
+    r.q.setFromEuler(E.set(-0.14 - up * 0.84 + 0.015 * Math.sin(t * 0.7), 0, s.side * (go * 1.5 - 0.3 - leave * 0.7) + 0.02 * Math.sin(t * 0.5)));
+    r.s = ((b.height + (Math.min(H * 0.45, b.height) - b.height) * ease(go * 2.4)) * u) / 1.95;
+    r.out = 0.05 + up * 0.95;
     middle(o, r);
   }
   return r;
@@ -351,10 +355,6 @@ function where(o, y, ys, t, u, r) {
   const s = S[k],
     n = S[k + 1];
   if (ys <= s.b || !n) return pose(o, s, y, t, u, r);
-  const gap = Math.max(1, n.a - s.b),
-    far = s.kind === 'tour' || n.kind === 'tour';
-  if (!far && gap < (s.out + n.in) * H)
-    return mix(pose(o, s, y, t, u, A), pose(o, n, y, t, u, B), ease((ys - s.b) / gap), r);
   const left = (ys - s.b) / (s.out * H),
     come = (n.a - ys) / (n.in * H);
   if (left < 1) return away(pose(o, s, y, t, u, r), s, left * left, -1, o.i);
@@ -427,14 +427,17 @@ function draw(dt, now) {
   // a long jump (skip button, back) lands at once instead of replaying every project
   ys = calm || Math.abs(y - ys) > h * 1.6 ? y : ys + (y - ys) * f(9);
   const settle = age > 1.1 ? 1 : f(5 + 30 * (age / 1.1) ** 3);
-  lean += (aim * 0.35 - lean) * f(3);
   jolt *= 1 - f(2.6);
+  // beside the skills it only leans, so that it stays calm while you choose one
+  const much = calm ? 0 : settled ? 0.12 : 1;
+  look += (aim.x * 5 * much - look) * f(5);
+  nod += (aim.y * much - nod) * f(5);
   if (!grip && !calm) {
     turned += speed * dt;
     speed *= Math.exp(-dt * 2.2);
   }
   // the lower floors follow the upper ones a moment later, so the building twists and straightens
-  for (const o of bodies) o.turn += (turned - o.turn) * f(18 - o.i * 1.6);
+  for (const o of bodies) o.turn += (turned + look - o.turn) * f(18 - o.i * 1.6);
   for (const o of bodies) {
     let r = settle,
       isOpen = open === o;
@@ -451,7 +454,7 @@ function draw(dt, now) {
       T.s = o.k = 0;
     } else if (isOpen) {
       // a model that is too large for its screen in the tour is too large for its own page as well
-      const huge = w > 1000 && floors[o.i]?.matches('.huge'),
+      const huge = w > 1000 && steps[o.i]?.matches('.huge'),
         s = small ? vw / 3 : Math.min(vw * 0.17, vh * 0.3) * (huge ? 1.42 : 1);
       T.p.set(small ? 0 : vw * (huge ? 0.29 : 0.25), small ? vh * 0.055 : -vh * (huge ? 0.13 : 0.06), 0.6);
       T.q.setFromEuler(E.set(-1.02 + tilt, 0, 0.45 + spin + (calm ? 0 : Math.sin(now * 0.4) * 0.12)));
@@ -491,39 +494,31 @@ function draw(dt, now) {
   renderer.render(scene, camera);
 }
 
-/* The eight floors of the building. The one you have scrolled to is open and the others are closed. */
-const floors = $$('.step'),
-  fields = $$('.fields i'),
-  opened = P.map(() => 1);
-let at = 0, // which floor, with the part of the way to the next one behind the point
-  stacked = false;
-function stack() {
-  stacked = !calm && innerHeight > 540;
-  $('#tour').classList.toggle('stack', stacked);
-  if (!stacked) floors.forEach((el) => el.style.removeProperty('--o'));
-  rise();
-}
-function rise() {
-  if (!stacked || home.hidden) return;
-  const box = $('#tour').getBoundingClientRect();
-  at = clamp(-box.top / (box.height - innerHeight), 0, 1) * (N - 1);
-  floors.forEach((el, i) => {
-    const o = 1 - ease((Math.abs(at - i) - 0.2) / 0.6);
-    if (o === opened[i] && el.style.getPropertyValue('--o')) return;
-    opened[i] = o;
-    for (const e of [el, fields[i]]) e.style.setProperty('--o', o.toFixed(4));
+/* Every project has a page of its own, which stands still for a moment while its model lands. */
+const steps = $$('.step');
+/** The project whose page fills most of the screen. */
+const current = () =>
+  steps.findIndex((el) => {
+    const r = el.getBoundingClientRect();
+    return r.top < innerHeight * 0.5 && r.bottom > innerHeight * 0.5;
   });
+/** Each project's name finds its form while its page comes in. */
+function compose() {
+  const c = $('#count'),
+    k = home.hidden ? -1 : current();
+  c.classList.toggle('off', k < 0);
+  if (k >= 0) $('span', c).textContent = `${k + 1} of ${N}`;
+  if (calm || home.hidden) return;
+  for (const el of steps) {
+    const { top, bottom } = el.getBoundingClientRect();
+    if (bottom > 0 && top < innerHeight) el.style.setProperty('--t', ease((innerHeight * 0.55 - top) / (innerHeight * 0.85)).toFixed(4));
+  }
 }
-/** Brings a floor up when the keyboard reaches a link on it. */
-floors.forEach((el, i) =>
-  el.addEventListener('focusin', () => {
-    if (!stacked || opened[i] > 0.6) return;
-    const box = $('#tour').getBoundingClientRect();
-    scrollTo(0, scrollY + box.top + ((box.height - innerHeight) * i) / (N - 1));
-  }),
-);
-addEventListener('scroll', rise, { passive: true });
-addEventListener('resize', stack);
+$('#count button').onclick = () => {
+  $('#all').scrollIntoView();
+  $('#grid a').focus({ preventScroll: true });
+};
+addEventListener('scroll', compose, { passive: true });
 
 /** Marks the section you are reading in the running head. */
 const heads = $$('#bar [data-go]');
@@ -546,8 +541,8 @@ addEventListener('scroll', here, { passive: true });
 
 /* ---------- pointer ---------- */
 let press = null,
-  aim = 0;
-addEventListener('pointermove', (ev) => ev.pointerType === 'mouse' && (aim = ev.clientX / innerWidth - 0.5), { passive: true });
+  aim = { x: 0, y: 0 }; // the pointer, from -0.5 to 0.5 across and down the screen
+addEventListener('pointermove', (ev) => ev.pointerType === 'mouse' && (aim = { x: ev.clientX / innerWidth - 0.5, y: ev.clientY / innerHeight - 0.5 }), { passive: true });
 canvas.addEventListener('pointerdown', (ev) => {
   if (open) {
     press = { x: ev.clientX, y: ev.clientY, spin, tilt };
@@ -618,7 +613,7 @@ const source = (path) => {
     };
   if (i < 0) return null;
   if (home.hidden) return seen($('#next .big'))?.getAttribute('href') === projectPath(P[i]) ? $('#next .big') : null;
-  return (opened[i] > 0.3 && seen(fields[i])) || seen($$('#grid a')[i]);
+  return (current() === i && $('.field', steps[i])) || seen($$('#grid a')[i]);
 };
 let left = null; // where you came from, to go back into it
 function visit(path) {
@@ -685,14 +680,13 @@ function show() {
     effects = enter(home, first);
     leave = () => effects?.();
     if (was) {
-      rise();
       scrollTo(0, from ?? 0);
-      rise();
       measure();
       ys = scrollY;
     }
   }
   here();
+  compose();
 }
 /** Starts the scroll effects and line drawings of the page that is now showing. */
 function enter(root, first) {
@@ -728,10 +722,9 @@ function enter(root, first) {
     });
     stop.push(name?.stop, sky?.stop, typeof field === 'function' ? field : field?.stop, gl && mountTerrain(room, { calm }), mountThread(root, { calm }));
   }
-  if (gl && (!mast || stacked)) {
-    const spreads = $$('.step, #hero, .number, #next .big', root).map((el, i) => ({
+  if (gl) {
+    const spreads = $$('.step, #hero, .number, #next .big', root).map((el) => ({
       el,
-      open: mast && (() => opened[i]),
       id: P.findIndex((p) => p.slug === el.dataset.slug),
       words: $$('.name, .what, #intro, nav, small, .number p', el),
     }));
@@ -787,7 +780,7 @@ function render(p, ready) {
   else if (r.demo === 'blend') mountBlend(el);
   else mountResults(el, r, { calm });
 }
-addEventListener('popstate', () => travel($('#hero'), () => (home.hidden ? null : fields.find((el, i) => opened[i] > 0.6 && el.getBoundingClientRect().bottom > 60 && el.getBoundingClientRect().top < innerHeight))));
+addEventListener('popstate', () => travel($('#hero'), () => (home.hidden || current() < 0 ? null : $('.field', steps[current()]))));
 
 await Promise.race([Promise.all(['700 1em Heros', '400 1em Heros'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
 try {
@@ -799,7 +792,6 @@ try {
   $$('.slot[data-slug]').forEach((el) => (el.innerHTML = still(el.dataset.slug)));
   for (const el of [$('#tower'), $('#used'), $('.room')]) el.innerHTML = still('tower');
 }
-stack();
 show();
 if (location.hash && !home.hidden) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 age = 9;

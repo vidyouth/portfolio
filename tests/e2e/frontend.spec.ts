@@ -34,16 +34,19 @@ test('homepage text is in the HTML before any script runs', async ({ request }) 
   expect(html).not.toContain('@gmail.com');
 });
 
-test('scrolling opens one project floor at a time', async ({ page }) => {
+test('project pages keep their size while you scroll, and each one stands still for a moment', async ({ page }) => {
   await page.goto('/');
-  const open = () => page.locator('.step').evaluateAll((all) => all.map((el) => el.clientHeight).reduce((best, h, i, hs) => (h > hs[best]! ? i : best), 0));
+  const sizes = () => page.locator('.step').evaluateAll((all) => all.map((el) => el.clientHeight));
+  const before = await sizes();
+  expect(new Set(before).size).toBe(1);
   for (const part of [0, 3, 7]) {
-    await page.evaluate((k) => {
-      const tour = document.querySelector('#tour')!.getBoundingClientRect();
-      scrollTo(0, scrollY + tour.top + ((tour.height - innerHeight) * k) / 7);
-    }, part);
-    await expect.poll(open).toBe(part);
-    await expect(page.locator('.step .btn').nth(part)).toBeInViewport();
+    // a little after its page reaches the top, and a moment later
+    for (const more of [0.05, 0.35]) {
+      await page.locator('.step').nth(part).evaluate((el, d) => scrollTo(0, scrollY + el.getBoundingClientRect().top + innerHeight * d), more);
+      await expect.poll(() => page.locator('.step .inside').nth(part).evaluate((el) => Math.abs(Math.round(el.getBoundingClientRect().top)))).toBeLessThan(2);
+      await expect(page.locator('.step .btn').nth(part)).toBeInViewport({ ratio: 1 });
+    }
+    expect(await sizes()).toEqual(before);
   }
 });
 
@@ -71,11 +74,15 @@ test('the keyboard brings up the project it reaches', async ({ page }) => {
   await expect(page.locator('.step .btn').nth(4)).toBeInViewport();
 });
 
-test('jumping past the projects closes the floors you skipped', async ({ page }) => {
+test('you can skip the projects', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'phones have no room for it in the running head');
   await page.goto('/');
-  await page.locator('#bar a, #bar button').filter({ hasText: 'Experience' }).click();
-  await expect.poll(() => page.locator('.step').first().evaluate((el) => el.style.getPropertyValue('--o'))).toBe('0.0000');
-  await expect.poll(() => page.locator('.step').last().evaluate((el) => el.style.getPropertyValue('--o'))).toBe('1.0000');
+  await page.locator('.step').nth(2).scrollIntoViewIfNeeded();
+  await page.locator('.step').nth(2).evaluate((el) => el.scrollIntoView());
+  await expect(page.locator('#count span')).toHaveText('3 of 8');
+  await page.getByRole('button', { name: 'Skip to all projects' }).click();
+  await expect(page.locator('#grid a').first()).toBeFocused();
+  await expect(page.locator('#count')).toBeHidden();
 });
 
 test('the building on the cover opens a project', async ({ page, isMobile }) => {

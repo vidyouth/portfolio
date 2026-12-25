@@ -106,14 +106,13 @@ uniform vec2 size;
 uniform float dpr;
 uniform vec4 edges;       // top and bottom of both spreads on the screen
 uniform vec3 upper, lower, upperHero, lowerHero;
-uniform vec2 seen;        // how far each of them is faded in
 out vec4 o;
 void main(){
   float y = size.y - gl_FragCoord.y / dpr;
   bool first = y >= edges.x && y < edges.y;
   if (!first && (y < edges.z || y > edges.w)) discard;
   vec3 c = hero > .5 ? (first ? upperHero : lowerHero) : (first ? upper : lower);
-  float a = (hero > .5 ? 1. : .42) * (first ? seen.x : seen.y);
+  float a = hero > .5 ? 1. : .42;
   o = vec4(c * a, a);
 }`;
 
@@ -139,7 +138,7 @@ const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex6(hex).slice(i, i + 2), 16
 
 /**
  * Draws the lines behind the given spreads: { el, id, words }, where id picks the drawing
- * and words are the elements to avoid. A spread that folds shut also has open(), from 0 to 1. Returns { draw, stop }, or null when the browser can't.
+ * and words are the elements to avoid. Returns { draw, stop }, or null when the browser can't.
  */
 export function mountLines(before, list, { calm, live = false }) {
   const canvas = document.createElement('canvas');
@@ -165,7 +164,7 @@ export function mountLines(before, list, { calm, live = false }) {
   gl.useProgram(program);
   const at = (n) => gl.getUniformLocation(program, n);
   const uni = Object.fromEntries(
-    ['size', 'mixed', 'time', 'dpr', 'prog', 'which', 'words', 'hand', 'edges', 'upper', 'lower', 'upperHero', 'lowerHero', 'seen', 'live'].map((n) => [n, at(n)]),
+    ['size', 'mixed', 'time', 'dpr', 'prog', 'which', 'words', 'hand', 'edges', 'upper', 'lower', 'upperHero', 'lowerHero', 'live'].map((n) => [n, at(n)]),
   );
   // One strip for all the lines, with empty triangles joining them.
   const v = [];
@@ -187,11 +186,11 @@ export function mountLines(before, list, { calm, live = false }) {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   before.before(canvas);
 
-  const spreads = list.map(({ el, id, words, open }) => {
+  const spreads = list.map(({ el, id, words }) => {
     const css = getComputedStyle(el),
       on = css.getPropertyValue('--on').trim(),
       mark = css.getPropertyValue('--mark').trim();
-    return { el, id, words, open, on: rgb(on), hero: rgb(mark) };
+    return { el, id, words, on: rgb(on), hero: rgb(mark) };
   });
   const hand = { x: 0, y: 0, press: 0, ring: 0, want: 0, moved: 0 };
   const move = (ev) => {
@@ -217,7 +216,7 @@ export function mountLines(before, list, { calm, live = false }) {
       h = canvas.clientHeight,
       dpr = Math.min(devicePixelRatio, w > 760 ? 2 : 1.5);
     const boxes = spreads.map((s) => s.el.getBoundingClientRect());
-    let i = boxes.findIndex((r, k) => r.bottom > 0 && r.top < h && (!spreads[k].open || spreads[k].open() > 0));
+    let i = boxes.findIndex((r) => r.bottom > 0 && r.top < h);
     if (i < 0) {
       if (shown) gl.clear(gl.COLOR_BUFFER_BIT);
       shown = false;
@@ -254,11 +253,8 @@ export function mountLines(before, list, { calm, live = false }) {
     );
     gl.uniform4fv(uni.words, words);
     gl.uniform2i(uni.which, a.id, touching ? b.id : a.id);
-    const upper = a.open?.() ?? 1,
-      lower = b.open?.() ?? 1;
-    gl.uniform2f(uni.prog, a.open ? upper : progress(boxes[i]), b.open ? lower : progress(boxes[j]));
-    gl.uniform2f(uni.seen, upper, lower);
-    gl.uniform1f(uni.mixed, !touching ? 0 : b.open ? lower : Math.min(1, Math.max(0, 1 - edge / h)));
+    gl.uniform2f(uni.prog, progress(boxes[i]), progress(boxes[j]));
+    gl.uniform1f(uni.mixed, !touching ? 0 : Math.min(1, Math.max(0, 1 - edge / h)));
     gl.uniform1f(uni.time, now);
     gl.uniform1f(uni.live, live ? 1 : 0);
     gl.uniform4f(uni.hand, hand.x, hand.y, hand.press, hand.ring);

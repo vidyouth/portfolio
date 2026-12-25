@@ -754,69 +754,50 @@ body:not(.flat) :is(#tower, #used).drag {
   line-height: 1.42;
 }
 
-/* ---------- the projects: eight floors, one open at a time ----------
-   --o is how far a floor is open. main.js moves it with the scroll; without it every floor is open. */
+/* ---------- the projects: a page each ----------
+   A page stands still for a moment while its model lands, then it scrolls away at its full size. */
 #tour {
-  position: relative;
-  scroll-margin-top: calc(var(--bar) * -1); /* the panels start under the running head */
-  --floor: max(480px, 86vh);
   --bold: 27vh;
+  scroll-margin-top: calc(var(--bar) * -1); /* a page starts under the running head */
 }
 #tour ol {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-#tour.stack {
-  height: calc(100vh + (var(--count) - 1) * 78vh);
-}
-#tour.stack {
+.step {
+  --large: min(calc(94vw / var(--fit)), var(--bold));
+  --tall: max(500px, 100vh);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  overflow: clip;
+  height: calc(var(--tall) * 1.4); /* HOLD in main.js */
+  background: var(--field);
+  color: var(--on);
 }
-#tour.stack .fields,
-#tour.stack ol {
+.step > * {
   grid-area: 1 / 1;
   position: sticky;
   top: 0;
-  height: 100vh;
-  padding-top: var(--bar);
-  overflow: clip;
-  --floor: calc(100vh - var(--bar));
 }
-/* the coloured floors are their own layer, so that the lines and models fit between them and the words */
-#tour.stack ol {
-  z-index: 3;
-  pointer-events: none;
-}
-#tour.stack a {
-  pointer-events: auto;
-}
-.fields i,
-.step {
-  --o: 1;
-  --t: var(--o);
-  --large: min(calc(94vw / var(--fit)), var(--bold));
-  position: relative;
-  overflow: clip;
-  height: calc(var(--floor) * var(--o));
-}
-.step {
-  color: var(--on);
-}
-.fields i,
-#tour:not(.stack) .step {
-  display: block;
+.field {
+  height: var(--tall);
   background: var(--field);
 }
-#tour:not(.stack) .fields {
-  display: none;
-}
+/* the title lies on the page, so the model can pass over it; the words stay in front */
 .step h2 {
-  position: relative;
   z-index: 1;
+  height: var(--tall);
+  padding-top: var(--bar);
   font-size: var(--large);
   line-height: 1;
   letter-spacing: -0.065em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .step {
+    height: var(--tall);
+  }
 }
 .step h2 a {
   display: inline-block;
@@ -836,47 +817,29 @@ body:not(.flat) :is(#tower, #used).drag {
 .step .name > span {
   display: inline-block;
 }
-.step .n-rectifyclip {
-  transform: none;
-}
-/* these stay readable on a closed floor, and only move on the way */
-.step .n-intentbridge > span:first-child {
-  transform: translateX(calc(var(--o) * (1 - var(--o)) * -0.6em));
-}
-.step .n-intentbridge > span:last-child {
-  transform: translateX(calc(var(--o) * (1 - var(--o)) * 1.4em));
-}
-.step .n-quill i {
-  transform: rotate(calc(var(--o) * (1 - var(--o)) * var(--i) * -26deg));
-}
 .meta {
   font-weight: 700;
   margin-bottom: 8px;
 }
-/* as high as an open floor, so the next one slides over it */
 .inside {
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--floor);
+  z-index: 3;
+  height: var(--tall);
   pointer-events: none;
+}
+.inside a {
+  pointer-events: auto;
 }
 .step .slot {
   position: absolute;
   right: 7vw;
   bottom: 5%;
-  height: 84%;
+  height: min(84%, 43vw);
   aspect-ratio: 1.3;
 }
 .step.m .slot {
-  height: 80%;
+  height: min(72%, 39vw);
 }
-.step.turn .n-intentbridge > span:first-child {
-  transform: translateX(calc(var(--o) * (1 - var(--o)) * -1.6em));
-}
-.step.turn .n-intentbridge > span:last-child {
-  transform: none; /* it stands at the edge of the page */
-}
-/* two other ways to stand: the page turned around, and a model too large for the screen */
+/* the pages take turns: the model stands right, left, in the middle, or above a title at the foot of the page */
 @media (min-width: 1001px) {
   .step.turn h2 {
     text-align: right;
@@ -889,10 +852,63 @@ body:not(.flat) :is(#tower, #used).drag {
     left: auto;
     right: var(--pad);
   }
+  .step.mid .slot {
+    right: auto;
+    left: 46%;
+    translate: -50%;
+    height: min(74%, 40vw);
+  }
+  .step.mid .what {
+    width: auto;
+    right: var(--pad);
+    display: grid;
+    grid-template-columns: 1fr min(25vw, 26em);
+    align-items: end;
+    justify-items: start;
+  }
+  .step.mid .figure {
+    grid-row: 1 / 4;
+    margin: 0;
+    max-width: 15em;
+  }
+  .step.low h2 {
+    display: grid;
+    align-items: end;
+    justify-items: start;
+    padding-bottom: 3vh;
+    z-index: 3; /* here the title stands in front of the model */
+    pointer-events: none;
+  }
+  .step.low h2 a {
+    pointer-events: auto;
+  }
+  .step.low .slot {
+    right: auto;
+    left: 7vw;
+    bottom: 21%;
+    height: min(66%, 40vw);
+  }
+  .step.low .what {
+    left: auto;
+    right: var(--pad);
+    bottom: auto;
+    top: calc(var(--bar) + 5vh);
+  }
+  .step.low.right h2 {
+    justify-items: end;
+  }
+  .step.low.right .slot {
+    left: auto;
+    right: 6vw;
+  }
+  .step.low.right .what {
+    right: auto;
+    left: var(--pad);
+  }
   .step.huge .slot {
     right: -9vw;
-    bottom: -26%;
-    height: 118%;
+    bottom: -22%;
+    height: min(112%, 58vw);
   }
 }
 
@@ -901,6 +917,20 @@ body:not(.flat) :is(#tower, #used).drag {
   bottom: 5vh;
   left: var(--pad);
   width: min(31vw, 30em);
+}
+/* one number from each project */
+.figure {
+  font-size: 16px;
+  line-height: 1.35;
+  margin-bottom: 3vh;
+}
+.figure b {
+  display: block;
+  font-size: min(5.4vw, 12vh);
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+  margin-bottom: 8px;
+  white-space: nowrap;
 }
 .tag {
   font-size: clamp(17px, 1.3vw, 20px);
@@ -924,6 +954,38 @@ body:not(.flat) :is(#tower, #used).drag {
     text-decoration: underline;
     text-decoration-thickness: 0.06em;
     text-underline-offset: 0.12em;
+  }
+}
+
+/* where you are in the projects, and the way past them */
+#count {
+  position: fixed;
+  z-index: 6;
+  left: 27vw;
+  top: 0;
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 15px;
+  transition: opacity 0.3s;
+}
+#count.off {
+  opacity: 0;
+  visibility: hidden;
+}
+#count button {
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#count button:hover {
+  text-decoration-thickness: 3px;
+}
+@media (max-width: 1000px) {
+  #count,
+  .figure {
+    display: none;
   }
 }
 
@@ -2517,7 +2579,7 @@ body:not(.flat) :is(#tower, #used).drag {
     height: 42%;
   }
   .step.m .slot {
-    bottom: 34%;
+    bottom: 28%;
     height: 40%;
   }
   #grid {
