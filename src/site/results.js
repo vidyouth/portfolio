@@ -145,7 +145,7 @@ const pills = (names) =>
 
 export function mountResults(root, spec, { calm }) {
   const tilt = spec.views.some((v) => v.tilt !== undefined);
-  root.innerHTML = `<h2>${esc(spec.title)}</h2>${pills(spec.views.map((v) => v.name))}<div class="res${tilt ? ' pic' : ''}">${tilt ? `<div class="photo" aria-hidden="true"><div>${'<i></i>'.repeat(12)}</div></div>` : ''}<div><div class="bars"></div><p class="note" aria-live="polite"></p></div></div>${spec.foot ? `<p class="foot">${esc(spec.foot)}</p>` : ''}`;
+  root.innerHTML = `<h2>${esc(spec.title)}</h2>${pills(spec.views.map((v) => v.name))}<div class="res${tilt ? ' pic' : ''}">${tilt ? `<div class="photo" aria-hidden="true"><div>${'<i></i>'.repeat(15)}</div></div>` : ''}<div><div class="bars"></div><p class="note" aria-live="polite"></p></div></div>${spec.foot ? `<p class="foot">${esc(spec.foot)}</p>` : ''}`;
   const bars = root.querySelector('.bars'),
     size = (v, b) => Math.max(b.value ? 0.6 : 0, (v.log ? Math.log10(b.value) / Math.log10(v.max) : b.value / v.max) * 100);
   const show = (i) => {

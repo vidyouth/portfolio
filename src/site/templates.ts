@@ -2,60 +2,115 @@
  * The HTML of the homepage and the project pages. Astro uses it to pre-render
  * every page, and the browser uses it to move between pages without a reload.
  */
+import { about } from '../data/about';
 import type { Profile, SiteProject } from '../lib/site';
-import { ICONS, PAGE } from './icons.js';
+import { art, name, poster } from './art';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** The write-ups use a hyphen where print uses a dash. */
+const dash = (s: unknown) => esc(s).replaceAll(' - ', ' – ');
 export const short = (p: Pick<SiteProject, 'title'>) => p.title.split(' – ')[0] ?? p.title;
 export const projectPath = (p: Pick<SiteProject, 'slug'>) => `/projects/${p.slug}/`;
 
-interface Icon {
-  back: string;
-  icon: string;
-}
-const icon = (slug: string): Icon => {
-  const i = (ICONS as Record<string, Icon>)[slug];
-  if (!i) throw new Error(`Project "${slug}" has no icon in src/site/icons.js`);
-  return i;
+/** The project's field colour, as CSS variables. */
+export const pageColours = (p: Pick<SiteProject, 'slug'>) => {
+  const f = art(p.slug).field;
+  return `--field:var(--f-${f});--on:var(--on-${f});--mark:var(--mark-${f},var(--terracotta));--btn:var(--btn-${f},var(--on));--btn-text:var(--btn-text-${f},var(--field))`;
 };
 
-export function pageColours(p: SiteProject): string {
-  const [c, i] = (PAGE as Record<string, string[]>)[p.slug] ?? [icon(p.slug).back, icon(p.slug).icon];
-  return `--c:${c};--i:${i}`;
-}
+/** An empty space on the page that a 3D model sits in. Without WebGL it shows a still picture. */
+const slot = (slug: string, kind: string) => `<span class="slot" data-kind="${kind}" data-slug="${slug}"></span>`;
 
-/** An empty space on the page that a 3D case sits in. Without WebGL it shows the project's colour. */
-const slot = (slug: string, kind: string) =>
-  `<span class="slot" data-c data-kind="${kind}" data-slug="${slug}" style="--c:${icon(slug).back}"></span>`;
+/** Display sizes follow the length of the title, so long names stay inside the page. */
+const size = (title: string) => (title.length < 9 ? 'xl' : title.length < 14 ? 'l' : 'm');
+
+/** Projects that stand differently from the rest in the tour, so that eight screens don't repeat one layout. */
+const STAND: Record<string, string> = {
+  rectifyclip: ' low',
+  logpulse: ' huge',
+  'vuln-triage': ' turn',
+  intentbridge: ' mid',
+  'floorplan-rlvr': ' huge',
+  quill: ' turn',
+  hackforge: ' low right',
+};
+
+/** About how wide a title is, in ems, so that it can fill a panel. */
+const fit = (title: string) => (title.length * 0.47).toFixed(2);
+
+/** Characters in the longest word of a title, so phones can fit it to the screen. */
+const longest = (title: string) => `--n:${Math.max(...title.split(/[\s-]/).map((w) => w.length))}`;
+/** How wide a figure is in Helvetica bold, in ems, so that it can fill the page. */
+const wide = (text: string) => [...text].reduce((w, c) => w + (/\d/.test(c) ? 0.556 : c === '%' ? 0.889 : c === '=' ? 0.584 : c === 'p' ? 0.611 : 0.278) - 0.065, 0.065).toFixed(3);
+/** Splits off the opening sentence, which is set larger. */
+const opening = (text: string) => {
+  const [, first, rest] = /^(.+?[a-z)][.!?])\s+(?=[A-Z])(.+)$/s.exec(text) ?? [];
+  return first ? `<p class="opening">${dash(first)}</p><p>${dash(rest)}</p>` : `<p class="opening">${dash(text)}</p>`;
+};
+
+const picture = (name: string, alt: string, w: number, h: number, sizes: string) =>
+  `<img src="/art/${name}-800.webp" srcset="/art/${name}-800.webp 800w, /art/${name}-1400.webp ${Math.min(w, 1400)}w" sizes="${sizes}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+
+/** What the skills section says until you choose one. */
+/** What the two long titles are called on their posters, where space is short. */
+const NICK: Record<string, string> = { 'vuln-triage': 'Vulnerability Triage', 'floorplan-rlvr': 'Floor Plans' };
+export const PROOF = 'Choose a skill to see the projects that use it.';
+
+/** Three small squares that change the colours of the site. */
+export const coloursHtml = `<div class="colours" role="group" aria-label="Colours">${[
+  ['', 'Paper'],
+  ['dark', 'Dark'],
+  ['red', 'Red'],
+]
+  .map(([id, label]) => `<button type="button" data-theme-is="${id}" aria-pressed="${!id}" title="${label}"><span class="unseen">${label}</span></button>`)
+  .join('')}</div>`;
 
 const external = 'target="_blank" rel="noopener"';
 
 export function homeHtml(projects: SiteProject[], me: Profile): string {
   const { person } = me;
-  const count = projects.length;
+  const first = person.name.split(' ')[0] ?? person.name;
   return `
-<section id="open" class="pad">
-  <div class="top"><b>${esc(person.name)}</b><nav aria-label="Sections"><button data-go="all">Projects</button><button data-go="work">Experience</button><button data-go="end">Contact</button></nav></div>
-  <div><h1>I build AI that checks its own work</h1><p>${esc(person.title)}. ${count} projects, from research to full products. Scroll to meet them one at a time.</p><button class="btn" data-go="first">See the projects</button></div>
+<section id="open">
+  <div class="cover pad">
+    <h1>I build intelligent things. <span>I care about how they’re designed.</span></h1>
+    <p>${esc(person.title)}. I build AI that checks its own work, from research to full products.</p>
+    <p class="cv"><b>Resume</b>${me.resumes.map((r) => `<a href="${esc(r.href)}" ${external}>${esc(r.label)}</a>`).join('')}</p>
+    <div class="row"><button class="btn" data-go="tour">See the projects</button><button class="btn line" data-go="resume">Resume</button></div>
+  </div>
+  <span class="slot" id="tower"></span>
+  <ul id="plan" class="plan" aria-label="Projects in this building">${projects.map((p, i) => `<li style="--i:${i}"><a href="${projectPath(p)}">${esc(short(p))}</a><i></i></li>`).join('')}</ul>
+  <p class="mast" aria-hidden="true">${esc(first)}</p>
 </section>
-<div id="tour">${projects
+<section id="about">
+  <figure data-reveal>${picture('stair', 'Looking down into a concrete spiral stair, half in hard sunlight', 1200, 1500, '(max-width: 760px) 100vw, 42vw')}</figure>
+  <div class="say"><h2 data-split>${esc(about.heading)}</h2>${about.text.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
+</section>
+<section id="tour" aria-label="The projects, one page each"><ol>${projects
+    .map((p) => {
+      return `<li class="step ${size(short(p))}${STAND[p.slug] ?? ''}" data-slug="${p.slug}" style="${pageColours(p)};--fit:${fit(short(p))}"><i class="field"></i>
+  <h2><a href="${projectPath(p)}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</a></h2>
+  <div class="inside">${slot(p.slug, 'tour')}<div class="what"><p class="figure"><b>${esc(art(p.slug).figure[0])}</b>${esc(art(p.slug).figure[1])}</p><p class="meta">${esc(p.category)}, ${esc(p.when)}</p><p class="tag">${dash(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div></div></li>`;
+    })
+    .join('')}</ol></section>
+<section id="all"><h2 class="unseen">All projects</h2><ul id="grid">${projects
     .map(
-      (p) => `<section class="step" data-slug="${p.slug}"><div class="pad">
-  <div><h2>${esc(short(p))}</h2><p class="tag">${esc(p.tagline)}</p><p class="res">${esc(p.headline)}</p><a class="btn" href="${projectPath(p)}">Open project</a></div>
-  <a href="${projectPath(p)}" tabindex="-1" aria-hidden="true">${slot(p.slug, 'tour')}</a></div></section>`,
+      (p) =>
+        `<li><a href="${projectPath(p)}"><img src="/models/${p.slug}-800.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span class="title">${esc(short(p))}<small>${esc(p.category)}, ${esc(p.when)}</small></span>${poster(p.slug, 'wall')}</a></li>`,
     )
-    .join('')}</div>
-<section id="all" class="sec pad"><h2>All projects</h2><ul id="grid">${projects
-    .map((p) => `<li><a href="${projectPath(p)}">${slot(p.slug, 'grid')}<span>${esc(short(p))}</span><small>${esc(p.category)}, ${esc(p.when)}</small></a></li>`)
     .join('')}</ul></section>
+<section id="work" class="sec pad"><h2 data-split>Experience</h2>
 ${me.experience
   .map(
-    (x) => `<section id="work" class="sec pad">
-  <div><h2>Experience</h2><h3>${esc(x.role)}, ${esc(x.org)}</h3><p class="dim">${esc([[x.start, x.end].filter(Boolean).join(' to '), x.location?.toLowerCase()].filter(Boolean).join(', '))}</p><ul>${x.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul></div>
-  ${x.project ? `<a href="/projects/${x.project}/" aria-label="Open the ${esc(x.org)} project">${slot(x.project, 'work')}</a>` : ''}</section>`,
+    (x) => `<div class="entry"><div><p>${esc([[x.start, x.end].filter(Boolean).join(' to '), x.location?.toLowerCase()].filter(Boolean).join(', '))}</p>${x.project ? `<a class="sheet" href="/projects/${x.project}/" tabindex="-1" aria-hidden="true">${poster(x.project, 'work')}</a>` : ''}</div>
+  <div><h3>${esc(x.role)}, ${esc(x.org)}</h3><ul class="bullets">${x.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>${x.project ? `<a class="btn line" href="/projects/${x.project}/">Open the ${esc(x.org)} project</a>` : ''}</div></div>`,
   )
   .join('')}
-<section id="skills" class="sec pad"><h2>Skills, and where I used them</h2>
+  ${me.education.map((d) => `<div class="entry"><p>Education<br>${esc(d.end)}</p><div><h3>${esc(d.degree)}</h3><p>${esc([d.school, d.details?.join(', ')].filter(Boolean).join('. '))}</p></div></div>`).join('')}
+  <div class="entry"><p>Certifications</p><ul>${me.certifications.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div></section>
+<section id="skills" class="sec pad"><h2 data-split>Skills</h2>
+  <div class="shelf"><p id="proof" aria-live="polite">${PROOF}</p>
+  <span class="slot" id="used"></span><ul id="row" class="plan">${projects.map((p, i) => `<li style="--i:${i}"><a href="${projectPath(p)}" data-slug="${p.slug}">${esc(NICK[p.slug] ?? short(p))}</a><i></i></li>`).join('')}</ul></div>
   <div id="groups">${me.skills
     .map(
       (g) => `<section><h3>${esc(g.name)}</h3><div>${g.skills
@@ -66,13 +121,10 @@ ${me.experience
         )
         .join('')}</div></section>`,
     )
-    .join('')}</div>
-  <p id="proof" aria-live="polite">Choose a skill to light up the projects that use it.</p>
-  <ul id="row">${projects.map((p) => `<li><a href="${projectPath(p)}" data-slug="${p.slug}">${slot(p.slug, 'row')}${esc(short(p))}</a></li>`).join('')}</ul></section>
-<section id="edu" class="sec pad">
-  <div><h2>Education</h2>${me.education.map((d) => `<h3>${esc(d.degree)}</h3><p>${esc([d.school, d.end, d.details?.join(', ')].filter(Boolean).join('. '))}.</p>`).join('')}</div>
-  <div><h2>Certifications</h2><ul>${me.certifications.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div></section>
-<section id="end" class="sec pad"><div><h2>Get in touch</h2>
+    .join('')}</div></section>
+<section id="end">
+  <div class="room"></div>
+  <div class="talk pad"><h2>Get in touch</h2>
   <form method="post" action="/api/contact" data-sitekey="${esc(me.turnstileSiteKey)}">
     <label>Name<input name="name" required minlength="2" maxlength="100" autocomplete="name" aria-describedby="e-name"></label><p class="err" id="e-name"></p>
     <label>Email<input name="email" type="email" required maxlength="254" autocomplete="email" aria-describedby="e-email"></label><p class="err" id="e-email"></p>
@@ -81,13 +133,12 @@ ${me.experience
     <div id="check"></div>
     <button class="btn">Send message</button><p id="sent" role="status"></p>
   </form>
-  <h3>Resume</h3><div class="row">${me.resumes.map((r) => `<a class="btn line" ${external} href="${esc(r.href)}">${esc(r.label)}</a>`).join('')}</div></div>
-  <span class="slot" id="pile"></span></section>
-<footer id="foot" class="pad"><span>${esc(person.name)}, ${esc(person.location)}</span><span><a href="${esc(person.links.github)}" ${external}>GitHub</a> &nbsp; <a href="${esc(person.links.linkedin)}" ${external}>LinkedIn</a></span></footer>`;
+  <h3 id="resume">Resume</h3><div class="row">${me.resumes.map((r) => `<a class="btn line" ${external} href="${esc(r.href)}">${esc(r.label)}</a>`).join('')}</div></div></section>
+<footer id="foot" class="pad"><span>${esc(person.name)}, ${esc(person.location)}</span>${coloursHtml}<span><a href="${esc(person.links.github)}" ${external}>GitHub</a> <a href="${esc(person.links.linkedin)}" ${external}>LinkedIn</a></span></footer>`;
 }
 
 const REFERRAI_RESULTS = `<div id="bank"></div>
-<div class="facts"><div><b>149</b>test functions, on real PostgreSQL</div><div><b>16</b>database tables</div><div><b>3</b>machine-learning models</div><div><b>0</b>overdrafts under concurrency</div></div>
+<div class="facts"><div><b>16</b>database tables</div><div><b>3</b>machine-learning models</div></div>
 <p class="foot">The models were measured on synthetic data, which checks the pipeline rather than real-world accuracy. The project has no real users or production traffic.</p>`;
 
 export function projectHtml(projects: SiteProject[], p: SiteProject): string {
@@ -95,12 +146,22 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
   const prev = projects.at(i - 1) ?? p;
   const next = projects[(i + 1) % projects.length] ?? p;
   const repos = p.links.repositories;
-  return `<header id="hero" class="pad"><nav><a class="btn line" href="/">All projects</a></nav>
-  <div id="intro"><h1>${esc(p.title)}</h1><p class="tag">${esc(p.tagline)}</p>
-  <dl><dt>When</dt><dd>${esc(p.when)}</dd><dt>Type</dt><dd>${esc(p.category)}</dd><dt>Team</dt><dd>${esc(p.team)}</dd><dt>Result</dt><dd>${esc(p.headline)}</dd></dl>
-  <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${repos.map((u, n) => `<a class="btn line" href="${esc(u)}" ${external}>GitHub${n ? ` ${n + 1}` : ''}</a>`).join('')}</div></div></header>
-  <section class="band pad"><div class="two"><div><h2>The problem</h2>${p.problem.map((x) => `<p>${esc(x)}</p>`).join('')}</div><div><h2>What it does</h2>${p.overview.map((x) => `<p>${esc(x)}</p>`).join('')}</div></div></section>
-  <section class="band pad live-arch" id="how"><h2>How it works</h2><p>${esc(p.summary)}</p><p style="margin-top:10px;color:var(--dim)">Scroll to follow the data. Choose any component to open it.</p><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
-  <section class="band pad"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
-  <footer class="band pad" id="next"><a href="${projectPath(prev)}"><small>Previous</small>${esc(short(prev))}</a><a href="${projectPath(next)}" style="text-align:right"><small>Next</small>${esc(short(next))}</a></footer>`;
+  const a = art(p.slug);
+  return `<header id="hero" data-slug="${p.slug}"><div class="back pad"><h1 class="${size(short(p))}" style="${longest(short(p))}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</h1></div>
+  ${slot(p.slug, 'hero')}<div class="front pad"><div id="intro">${short(p) === p.title ? '' : `<p class="sub">${esc(p.title.slice(short(p).length + 3))}</p>`}<p class="tag">${dash(p.tagline)}</p>
+  <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${repos.map((u) => `<a class="btn line" href="${esc(u)}" ${external}>${repos.length > 1 ? esc(u.replace(/\/+$/, '').split('/').pop() ?? 'GitHub') : 'GitHub'}</a>`).join('')}</div></div></div></header>
+  <section class="band pad facts-band"><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div><div><dt>Result</dt><dd>${esc(p.headline)}</dd></div></dl></section>
+  <section class="band pad story"><div><h2>The problem</h2>${p.problem.map((x, n) => (n ? `<p>${dash(x)}</p>` : opening(x))).join('')}
+  <h2>What it does</h2>${p.overview.map((x) => `<p>${dash(x)}</p>`).join('')}</div><span class="sheet" data-reveal>${poster(p.slug, 'page')}</span></section>
+  <section class="band pad live-arch" id="how"><div class="lead"><h2 data-split>How it works</h2><p>${dash(p.summary)}</p><p class="hint">Choose any part to open it.</p></div><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
+  <section class="number pad" data-slug="${p.slug}" style="--n:${wide(a.figure[0])}"><b>${esc(a.figure[0])}</b><p>${esc(a.figure[1])}</p></section>
+  <section class="band pad outcome"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
+  ${p.challenges.length ? `<section class="band pad learned"><h2 data-split>What went wrong, and what I learned</h2>${p.challenges
+    .map(
+      (c) =>
+        `<details class="entry"><summary><span>${esc(c.title)}</span><b>${esc(c.lesson)}</b></summary><div><p>${esc(c.problem)}</p><p>${esc(c.fix)}</p></div></details>`,
+    )
+    .join('')}</section>` : ''}
+  <nav id="next" aria-label="More projects"><a class="big ${size(short(next))}" href="${projectPath(next)}" data-slug="${next.slug}" aria-label="Next project: ${esc(short(next))}" style="${pageColours(next)};--fit:${fit(short(next))}"><small>Next project</small>${name(next.slug, short(next))}${slot(next.slug, 'next')}</a>
+  <p class="pad"><a href="${projectPath(prev)}">Previous: ${esc(short(prev))}</a><a href="/">All projects</a></p></nav>`;
 }

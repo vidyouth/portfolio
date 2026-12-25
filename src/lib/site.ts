@@ -25,6 +25,7 @@ function forSite(p: ProjectWithArchitecture) {
     team: p.meta.team,
     overview: p.overview,
     problem: p.problem,
+    challenges: p.challenges,
     links: p.links,
     summary,
     flows,

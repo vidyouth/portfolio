@@ -1,16 +1,13 @@
 ---
 /**
- * The shell shared by the homepage and every project page: a 3D canvas, the
- * homepage and one project page. The one you asked for is pre-rendered here;
+ * The shell shared by the homepage and every project page: the running head, a
+ * 3D canvas, the homepage and one project page. The one you asked for is pre-rendered here;
  * src/site/main.js fills in the other when you move between them.
  */
-import '@fontsource/schibsted-grotesk/latin-400.css';
-import '@fontsource/schibsted-grotesk/latin-500.css';
-import '@fontsource/schibsted-grotesk/latin-700.css';
 import '../styles/site.css';
 import Base from './Base.astro';
 import { loadSite } from '../lib/site';
-import { homeHtml, pageColours, projectHtml } from '../site/templates';
+import { coloursHtml, homeHtml, pageColours, projectHtml } from '../site/templates';
 
 interface Props {
   title: string;
@@ -19,15 +16,30 @@ interface Props {
 }
 const { title, description, slug } = Astro.props;
 const { projects, profile } = await loadSite();
+const [first, ...others] = profile.person.name.split(' ');
+const rest = others.join(' ');
 const project = projects.find((p) => p.slug === slug);
 // "<" is escaped so the data can never close the script tag.
 const data = JSON.stringify({ projects, profile }).replaceAll('<', '\\u003c');
 ---
 <Base title={title} description={description} bodyClass={project ? 'project' : 'home'}>
-  <canvas id="stage" aria-hidden="true"></canvas>
-  <main id="home" hidden={!!project} set:html={project ? '' : homeHtml(projects, profile)} />
+  <a class="skip" href="#main">Skip to the content</a>
+  <header id="bar" class="pad">
+    <a class="who" href="/" aria-label={`${profile.person.name}, homepage`}>{first}<span>&nbsp;{rest}</span></a>
+    <nav aria-label="Sections">
+      <a href="/#about" data-go="about">About</a>
+      <a href="/#tour" data-go="tour">Projects</a>
+      <a href="/#work" data-go="work">Experience</a>
+      <a href="/#end" data-go="end">Contact</a>
+    </nav>
+    <Fragment set:html={coloursHtml} />
+  </header>
   <div id="count" class="off"><span></span><button type="button">Skip to all projects</button></div>
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div id="main" tabindex="-1">
+  <main id="home" hidden={!!project} set:html={project ? '' : homeHtml(projects, profile)} />
   <article id="page" hidden={!project} style={project && pageColours(project)} set:html={project ? projectHtml(projects, project) : ''} />
+  </div>
   <script type="application/json" id="site-data" is:inline set:html={data} />
   <script>
     import '../site/main.js';
