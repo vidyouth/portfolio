@@ -74,6 +74,7 @@
   --shade: #000;
   --btn-terracotta: var(--paper);
   --btn-text-terracotta: var(--ink);
+  --btn-text-stone: var(--ink);
   --f-sand: #312c26;
   --on-sand: var(--fg);
   --f-stone: #45433d;
@@ -106,6 +107,7 @@
   --on-terracotta: var(--fg);
   --btn-terracotta: var(--fg);
   --btn-text-terracotta: #1b1412;
+  --btn-text-stone: #1b1412;
   --f-sand: #fbf5ea;
   --on-sand: #1b1412;
   --f-stone: #a01a10;

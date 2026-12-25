@@ -1,6 +1,7 @@
 # Changelog
 
 ## 12.0
+- Fixed after sharing: the "Open project" button on Explainable Vulnerability Triage was unreadable in dark and red. A test now checks every project button in every colour.
 - Project titles stand straight on one line. Each still does what its project does, but only while it arrives or when you point at it.
 - Larger text on the cover and in Experience, and a larger building beside the skills.
 - Phones: the choices above diagrams and results fill a neat grid. Tablets: the building fills the cover.

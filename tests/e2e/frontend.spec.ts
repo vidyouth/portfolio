@@ -229,3 +229,28 @@ test('without a graphics card the page falls back to still pictures', async ({ p
   await expect(page.locator('.mast')).not.toHaveClass(/lined/);
   expect(found).toEqual([]);
 });
+
+test('project buttons are readable in every colour', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const theme of ['light', 'dark', 'red']) {
+    await page.goto('/');
+    await page.evaluate((t) => localStorage.setItem('theme', t), theme);
+    await page.reload();
+    const ratios = await page.locator('#tour .btn').evaluateAll((all) => {
+      const light = (c: string) => {
+        const [r = 0, g = 0, b = 0] = (c.match(/[\d.]+/g) ?? []).map((v) => {
+          const n = Number(v) / 255;
+          return n < 0.04 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      return all.map((e) => {
+        const s = getComputedStyle(e);
+        const [a, b] = [light(s.color), light(s.backgroundColor)];
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      });
+    });
+    expect(ratios.length).toBe(8);
+    expect(Math.min(...ratios), theme).toBeGreaterThan(4.5);
+  }
+});
