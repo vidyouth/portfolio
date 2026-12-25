@@ -1,4 +1,4 @@
-// "After the strike": the calm site, and four things one bolt of lightning could turn it into.
+// "After the strike": the calm site, and twelve things one bolt of lightning could turn it into.
 import * as THREE from 'three';
 import modelsData from './data/models.bin';
 import lightUrl from './data/light.webp';
@@ -6,11 +6,19 @@ import { readLetters, readModels, row } from './shapes';
 import { NOISE, U } from './looks/common';
 import calm from './looks/calm';
 import glass from './looks/glass';
-import fur from './looks/fur';
 import show from './looks/show';
-import bloom from './looks/bloom';
+import mercury from './looks/mercury';
+import dust from './looks/dust';
+import storm from './looks/storm';
+import tesla from './looks/tesla';
+import neon from './looks/neon';
+import silk from './looks/silk';
+import noir from './looks/noir';
+import infinity from './looks/infinity';
+import eclipse from './looks/eclipse';
+import ember from './looks/ember';
 
-const MAKE = { calm, glass, fur, show, bloom }, LOOKS = ['glass', 'fur', 'show', 'bloom'];
+const MAKE = { calm, show, glass, storm, tesla, mercury, dust, neon, silk, noir, infinity, eclipse, ember }, LOOKS = Object.keys(MAKE).slice(1);
 const V = 6.3, HIT = 0.42, OPEN = 0.95, MOVE = 1.9; // screen height in units; when it lands; how long it spreads; how long things move
 const $ = (s) => document.querySelector(s), canvas = $('#stage'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x) => Math.min(1, Math.max(0, x)), ease = (x) => 1 - (1 - clamp(x)) ** 4, mix = (a, b, k) => a + (b - a) * k;
@@ -18,7 +26,7 @@ const clamp = (x) => Math.min(1, Math.max(0, x)), ease = (x) => 1 - (1 - clamp(x
 const gl = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false });
 gl.shadowMap.enabled = true;
 gl.shadowMap.type = THREE.VSMShadowMap;
-const target = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+const target = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
 const A = target(), B = target();
 
 /* ---- the jagged edge, the same one in the shader and in the page text's clip ---- */
@@ -27,20 +35,25 @@ const TEETH = [[5, 1.3, 0.12], [11, 0.4, 0.075], [23, 2.1, 0.035]];
 const jag = (a, seed) => 1 + TEETH.reduce((s, [n, p, g]) => s + g * tri(a * n + p + seed), 0);
 const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
   depthTest: false, depthWrite: false,
-  uniforms: { a: { value: A.texture }, b: { value: B.texture }, r: { value: 0 }, at: { value: new THREE.Vector2() }, asp: { value: 1 }, dim: { value: 0 }, seed: { value: 0 }, heat: { value: 0 }, hot: { value: new THREE.Color() }, flash: { value: 0 }, shake: { value: new THREE.Vector2() } },
+  uniforms: { a: { value: A.texture }, b: { value: B.texture }, r: { value: 0 }, at: { value: new THREE.Vector2() }, asp: { value: 1 }, dim: { value: 0 }, seed: { value: 0 }, heat: { value: 0 }, hot: { value: new THREE.Color() }, flash: { value: 0 }, shake: { value: new THREE.Vector2() }, glowA: { value: 0 }, glowB: { value: 0 }, grain: { value: 0 }, clock: { value: 0 } },
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader: `${NOISE}
-varying vec2 vUv;uniform sampler2D a,b;uniform float r,asp,dim,seed,heat,flash;uniform vec2 at,shake;uniform vec3 hot;
+varying vec2 vUv;uniform sampler2D a,b;uniform float r,asp,dim,seed,heat,flash;uniform vec2 at,shake;uniform vec3 hot;uniform float glowA,glowB,grain,clock;
+// light spilling over the edges of bright things, read from smaller and smaller copies of the picture
+vec3 spill(sampler2D t,vec2 uv){vec3 s=vec3(0.);for(int l=0;l<5;l++){float L=float(l)+2.,p=exp2(L)*.0007;vec3 k=vec3(0.);for(int i=0;i<4;i++){float a=float(i)*1.5708+L*.6;k+=min(textureLod(t,uv+vec2(cos(a)/asp,sin(a))*p,L).rgb,vec3(6.));}k=max(vec3(0.),k-.4);s+=k*.25*(1.-float(l)*.1);}return s*.25;}
+vec3 seeA(vec2 u){vec3 c=texture2D(a,u).rgb;return glowA>0.?c+spill(a,u)*glowA:c;}
+vec3 seeB(vec2 u){vec3 c=texture2D(b,u).rgb;return glowB>0.?c+spill(b,u)*glowB:c;}
 float tri(float x){return abs(fract(x/6.283185)-.5)*4.-1.;}
 void main(){
  vec2 d=(vUv-at)*vec2(asp,1.);float an=atan(d.y,d.x),len=length(d);
  float edge=r*(1.${TEETH.map(([n, p, g]) => `+${g}*tri(an*${n}.+${p}+seed)`).join('')});
  float k=len-edge,near=exp(-abs(k)*16.)*heat;
  vec2 uv=vUv+shake-normalize(d+1e-4)*near*.035;
- vec3 c=k>0.?texture2D(a,uv).rgb*(1.-dim*.8):texture2D(b,uv).rgb;
+ vec3 c=k>0.?seeA(uv)*(1.-dim*.8):seeB(uv);
  c+=(hot*exp(-abs(k)*22.)*1.2+vec3(1.4)*exp(-abs(k)*150.))*heat;
  c+=vec3(1.,.98,.94)*flash*exp(-len*1.7);
- gl_FragColor=vec4(c,1.);
+ c+=(h21(vUv*913.+fract(clock)*17.)-.5)*(grain*sqrt(max(c.g,.02))+.004);
+ gl_FragColor=vec4(max(c,0.),1.);
  #include <colorspace_fragment>
 }` }));
 post.frustumCulled = false;
@@ -67,7 +80,7 @@ const calmPoses = ({ W, wide }) => ({
 /** A look is only built when it is first needed. */
 function world(name) {
   if (worlds[name]) return worlds[name];
-  const w = MAKE[name]({ light }), letters = name === 'calm' ? thin : thick;
+  const w = MAKE[name]({ light }), letters = name === 'calm' ? thin : w.letterShape ? readLetters(w.letterShape) : thick;
   const parts = () => ({ tower: w.dress(tower, 'tower'), model: w.dress(model, 'model'), letters: letters.map((g, i) => w.dress(g, 'letter', false, i)) });
   Object.assign(w, { name, parts: parts(), camera: new THREE.PerspectiveCamera(w.camera?.fov ?? 18, 1, 0.5, 80), eye: w.camera?.y ?? 0, now: null });
   const root = new THREE.Group().add(w.parts.tower, w.parts.model, ...w.parts.letters);
@@ -99,6 +112,7 @@ function rest(w, kind, i) {
   const o = kind === 'letters' ? w.poses_.letters[i] : w.poses_[kind], t = state.clock, s = state.s, side = w.mirror !== undefined;
   const p = [...o.p], r = [...o.r];
   if (o.spin && !still) r[1] += o.spin * t;
+  if (o.roll && !still) r[0] += o.roll * t;
   if (o.sway && !still) { r[1] += Math.sin(t * 0.6 + i * 1.7) * o.sway; p[1] += Math.sin(t * 0.5 + i * 2.3) * 0.05; }
   const away = kind === 'model' ? s - 1 : s;
   if (side) p[0] += (kind === 'model' ? away : -away * (1 + (i ?? 0) * 0.05)) * -size.W * (kind === 'model' ? 1.1 : -1.25) * (kind === 'model' ? 1 : -1);
@@ -129,7 +143,7 @@ function draw(name, into, before, age, dim) {
   const lean = still ? 0 : clamp(1) * 0.22, mx = Math.max(-1, Math.min(1, U.mouse.value.x / (size.W / 2)));
   w.camera.position.set(name === 'calm' ? 0 : mx * lean, w.eye, w.far); w.camera.lookAt(0, w.eye * 0.35, 0);
   U.age.value = age;
-  w.update?.({ dim, s: state.s });
+  w.update?.({ dim, s: state.s, age, clock: state.clock, W: size.W, parts: w.parts, still: still || paused, point: U.mouse.value, mouse: { x: clamp(U.mouse.value.x / 8 + 0.5) * 8 - 4, y: clamp(U.mouse.value.y / 8 + 0.5) * 8 - 4 } });
   w.before?.(gl, w.camera);
   gl.setRenderTarget(into); gl.render(w.scene, w.camera); gl.setRenderTarget(null);
 }
@@ -183,7 +197,7 @@ function words(r) {
 }
 
 /* ---- each frame ---- */
-const HOT = { calm: '#ffe2b0', glass: '#ffb14a', fur: '#ff2a12', show: '#9db8ff', bloom: '#ffd84a' };
+const HOT = { calm: '#ffe2b0', glass: '#ffb14a', show: '#9db8ff', mercury: '#d8c4ff', dust: '#7ea6ff', storm: '#a9c8ff', tesla: '#4a66ff', neon: '#ff1f4a', silk: '#3d62ff', noir: '#fff1da', infinity: '#ff8a2a', eclipse: '#ff8a3a', ember: '#ff5a14' };
 let landed = true;
 function render() {
   const { t, from, to } = state, busy = t < HIT + MOVE + 0.6 && from !== to, age = busy ? t - HIT : t - HIT + 0.001;
@@ -193,7 +207,8 @@ function render() {
   P.at.value.set(state.x, 1 - state.y); P.asp.value = size.W / V; P.r.value = r; P.dim.value = from === 'calm' ? dim * 0.35 : dim;
   P.heat.value = r > 3 ? 0 : clamp(open * 14) * (1 - open * 0.55); P.hot.value.set(HOT[to]);
   P.flash.value = busy && to !== 'calm' && t > HIT ? Math.exp(-(t - HIT) * 9) * 0.85 : 0;
-  U.time.value = state.clock;
+  U.time.value = P.clock.value = state.clock;
+  P.glowA.value = world(from).bloom ?? 0; P.glowB.value = world(to).bloom ?? 0; P.grain.value = r > 3 ? world(to).grain ?? 0 : 0;
   if (busy && r < 3) draw(from, A, null, 99, dim);
   if (r > 0) draw(to, B, busy ? from : null, Math.max(0, age), 0);
   gl.render(postScene, postCam);
@@ -224,7 +239,7 @@ function become(to) {
   U.hit.value.set(at[0], at[1], at[2] + 0.6);
   forge(state.x * innerWidth, state.y * innerHeight);
   world(to); landed = still; document.documentElement.dataset.look = still ? to : document.documentElement.dataset.look;
-  document.querySelectorAll('[data-go]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.go === to));
+  document.querySelectorAll('.lab [aria-pressed][data-go]').forEach((b) => { b.setAttribute('aria-pressed', b.dataset.go === to); if (b.dataset.go === to) b.parentElement.scrollTo({ left: b.offsetLeft - b.parentElement.clientWidth / 2 + b.offsetWidth / 2, behavior: still ? 'instant' : 'smooth' }); });
   $('#say').textContent = to === 'calm' ? 'The sky is clear.' : `Struck: ${$(`.lab [data-go="${to}"]`).textContent}.`;
   resize();
   kick();
@@ -249,8 +264,8 @@ function kick() { if (!running && !paused) { running = true; last = performance.
 addEventListener('pointermove', (e) => Object.assign(pointer, { x: (e.clientX / innerWidth - 0.5) * size.W, y: (0.5 - e.clientY / innerHeight) * V, seen: performance.now() }));
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', kick);
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) become(b.dataset.go); });
-addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey) { const n = LOOKS[e.key - 1] ?? (e.key === '0' || e.key === 'Escape' ? 'calm' : null); if (n) become(n); } });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) become(b.dataset.go === 'next' ? LOOKS[(LOOKS.indexOf(state.to) + 1) % LOOKS.length] : b.dataset.go); });
+addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey) { const here = LOOKS.indexOf(state.to), n = e.key === 'ArrowRight' ? LOOKS[(here + 1) % LOOKS.length] : e.key === 'ArrowLeft' ? LOOKS[(Math.max(here, 0) + LOOKS.length - 1) % LOOKS.length] : LOOKS[e.key - 1] ?? (e.key === '0' || e.key === 'Escape' ? 'calm' : null); if (n) become(n); } });
 $('#sound').addEventListener('click', (e) => { audio = audio ? (audio.close(), null) : new AudioContext(); e.currentTarget.setAttribute('aria-pressed', !!audio); });
 resize(); U.mouse.value.set(9, 9, 0);
 document.body.classList.add('ready');
@@ -259,4 +274,5 @@ if (location.hash === '#still') paused = true;
 window.lab = (o) => { paused = true; const { mouse, ...rest } = o; Object.assign(state, { from: 'calm', to: 'calm', t: 99, clock: 3 }, rest); if (mouse) U.mouse.value.set(...mouse, 0); if (o.from !== o.to) { const at = world(state.from).poses_.tower.p; state.x = 0.5 + at[0] / size.W; state.y = 0.5 - at[1] / V; U.hit.value.set(at[0], at[1], at[2] + 0.6); P.seed.value = 1; if (!bolt.length) forge(state.x * innerWidth, state.y * innerHeight); } landed = true; document.documentElement.dataset.look = o.to; resize(); render(); return canvas.toDataURL ? 1 : 0; };
 kick();
 // get the other looks ready while nothing is happening, so that a strike never waits
-if (!paused) for (const [i, n] of LOOKS.entries()) setTimeout(() => { const w = world(n); gl.compile(w.scene, w.camera); }, 900 + i * 500);
+const ready = () => { const n = LOOKS.find((l) => !worlds[l]); if (!n || paused) return; if (state.t > MOVE + 1) { const w = world(n); gl.compile(w.scene, w.camera); } setTimeout(ready, 700); };
+setTimeout(ready, 900);

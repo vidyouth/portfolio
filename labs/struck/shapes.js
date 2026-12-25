@@ -49,7 +49,7 @@ export function readModels(buffer) {
 }
 
 const LETTERS = [...'VIDYUTH'];
-export function readLetters({ depth = 0.26, bevel = 0.035 } = {}) {
+export function readLetters({ depth = 0.26, bevel = 0.035, segments = 3 } = {}) {
   return LETTERS.map((ch, i) => {
     const path = new THREE.ShapePath();
     for (const [op, ...a] of letters[ch].p) {
@@ -62,7 +62,7 @@ export function readLetters({ depth = 0.26, bevel = 0.035 } = {}) {
     const subs = path.subPaths.map((s) => s.getPoints(14)), big = subs.sort((a, b) => Math.abs(THREE.ShapeUtils.area(b)) - Math.abs(THREE.ShapeUtils.area(a)));
     const shape = new THREE.Shape(big[0]);
     shape.holes = big.slice(1).map((s) => new THREE.Path(s));
-    let g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 3, curveSegments: 10 });
+    let g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: segments, curveSegments: 10 });
     const w = letters[ch].w;
     g.translate(-w / 2, -0.5, -depth / 2);
     if (g.index) g = g.toNonIndexed();

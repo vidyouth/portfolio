@@ -20,3 +20,26 @@ void main(){vec2 uv=vUv;float asp=res.x/res.y;vec3 c=vec3(0.);${body}gl_FragColo
   m.renderOrder = -100;
   return m;
 }
+export const NOISE3 = `
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float vn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+`;
+/** The usual way things pass their place, direction and floor to the picture. */
+export const PASS = `varying vec3 vN,vW,vP;varying float vF,vT;attribute float floor,tint;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vP=position;vN=normalize(mat3(modelMatrix)*normal);vF=floor;vT=tint;gl_Position=projectionMatrix*viewMatrix*w;}`;
+export const IN = 'varying vec3 vN,vW,vP;varying float vF,vT;';
+export const free = (m, order) => { m.frustumCulled = false; if (order !== undefined) m.renderOrder = order; return m; };
+export const GLOW = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+/** Straight pieces along the corners of a shape: [ax, ay, az, bx, by, bz]. */
+export function edges(geo, angle = 25, shortest = 0) {
+  const p = new THREE.EdgesGeometry(geo, angle).attributes.position.array, out = [];
+  for (let i = 0; i < p.length; i += 6) if (Math.hypot(p[i] - p[i + 3], p[i + 1] - p[i + 4], p[i + 2] - p[i + 5]) >= shortest) out.push(p.slice(i, i + 6));
+  return out;
+}
+/** On a phone: the building under the words, the name in two rows at the bottom. */
+export const phone = ({ W, V, rows }, spin = 0.3) => ({
+  letters: rows.two(W * 0.25).map(([x, y, s]) => ({ p: [x, y - V * 0.33, 0.2], r: [0, 0, 0], s })),
+  tower: { p: [0, 0, 0], r: [0.42, 0.785, 0], s: 0.5, spin },
+  model: { p: [0, V * 0.2, 0], r: [0.62, 0.6, 0], s: 1, spin },
+});
+export const beside = (W, spin = 0.3, s = 1.9) => ({ p: [W * 0.2, 0, 0], r: [0.62, 0.6, 0], s, spin });
