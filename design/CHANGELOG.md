@@ -1,5 +1,10 @@
 # Changelog
 
+## 16.0
+- The three resumes are linked on the cover. Phones and tablets have a Resume button that jumps to them. Before, they were only at the end of the page.
+- LogPulse, Floor Plans and HackForge keep their very large model on their own pages.
+- About fits on one screen, also in a low window.
+
 ## 15.0
 - The eight project screens use three layouts on wide windows: the usual one, one turned around, and one where the model is larger than the screen and runs off its edge.
 - The building on the cover is about a third larger and stands on the name.

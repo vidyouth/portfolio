@@ -68,7 +68,8 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
   <div class="cover pad">
     <h1>I build intelligent things. <span>I care about how they’re designed.</span></h1>
     <p>${esc(person.title)}. I build AI that checks its own work, from research to full products.</p>
-    <button class="btn" data-go="tour">See the projects</button>
+    <p class="cv"><b>Resume</b>${me.resumes.map((r) => `<a href="${esc(r.href)}" ${external}>${esc(r.label)}</a>`).join('')}</p>
+    <div class="row"><button class="btn" data-go="tour">See the projects</button><button class="btn line" data-go="resume">Resume</button></div>
   </div>
   <span class="slot" id="tower"></span>
   <ul id="plan" class="plan" aria-label="Projects in this building">${projects.map((p, i) => `<li style="--i:${i}"><a href="${projectPath(p)}">${esc(short(p))}</a><i></i></li>`).join('')}</ul>
@@ -125,7 +126,7 @@ ${me.experience
     <div id="check"></div>
     <button class="btn">Send message</button><p id="sent" role="status"></p>
   </form>
-  <h3>Resume</h3><div class="row">${me.resumes.map((r) => `<a class="btn line" ${external} href="${esc(r.href)}">${esc(r.label)}</a>`).join('')}</div></div></section>
+  <h3 id="resume">Resume</h3><div class="row">${me.resumes.map((r) => `<a class="btn line" ${external} href="${esc(r.href)}">${esc(r.label)}</a>`).join('')}</div></div></section>
 <footer id="foot" class="pad"><span>${esc(person.name)}, ${esc(person.location)}</span>${coloursHtml}<span><a href="${esc(person.links.github)}" ${external}>GitHub</a> <a href="${esc(person.links.linkedin)}" ${external}>LinkedIn</a></span></footer>`;
 }
 

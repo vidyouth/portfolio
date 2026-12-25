@@ -692,17 +692,39 @@ body.project #stage.drag {
   margin: 2.6vh 0 3.2vh;
   max-width: 44ch;
 }
+/* narrow screens have a button instead */
+.cover .cv {
+  display: none;
+}
+@media (min-width: 1200px) {
+  .cover .cv {
+    display: flex;
+    gap: 0 1.1em;
+    margin: -1.6vh 0 0;
+    max-width: none;
+  }
+}
+.cv a {
+  padding-block: 10px;
+  text-underline-offset: 4px;
+}
+.cv b {
+  padding-block: 10px;
+}
 
 /* ---------- about ---------- */
 #about {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  min-height: 100vh;
+  min-height: calc(100vh - var(--bar));
 }
 #about figure {
+  position: relative;
   overflow: clip;
 }
 #about img {
+  position: absolute;
+  inset: 0;
   height: 100%;
   object-fit: cover;
 }
@@ -710,8 +732,8 @@ body.project #stage.drag {
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr auto;
-  gap: 8vh var(--gap);
-  padding: 14vh var(--pad) 12vh;
+  gap: 7vh var(--gap);
+  padding: 11vh var(--pad) 9vh;
 }
 .say h2 {
   grid-column: 1 / -1;

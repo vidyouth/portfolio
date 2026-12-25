@@ -279,3 +279,15 @@ test('the thread is drawn as you read, and complete with reduced motion', async 
   await page.reload();
   await expect.poll(left).toBeLessThan(1);
 });
+
+test('the cover leads to the resumes', async ({ page, isMobile }) => {
+  await page.goto('/');
+  if (isMobile) {
+    await page.locator('.cover [data-go="resume"]').click();
+    await expect(page.locator('.talk .row a').first()).toBeInViewport();
+  } else {
+    await expect(page.locator('.cover .cv a')).toHaveCount(3);
+    await expect(page.locator('.cover .cv a').first()).toHaveAttribute('href', /\.pdf$/);
+    await expect(page.locator('.cover .cv a').first()).toBeVisible();
+  }
+});

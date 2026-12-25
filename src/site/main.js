@@ -423,8 +423,10 @@ function draw(dt, now) {
     } else if (ahead) {
       T.s = o.k = 0;
     } else if (isOpen) {
-      const s = small ? vw / 3 : Math.min(vw * 0.17, vh * 0.3);
-      T.p.set(small ? 0 : vw * 0.25, small ? vh * 0.055 : -vh * 0.06, 0.6);
+      // a model that is too large for its screen in the tour is too large for its own page as well
+      const huge = w > 1000 && floors[o.i].matches('.huge'),
+        s = small ? vw / 3 : Math.min(vw * 0.17, vh * 0.3) * (huge ? 1.42 : 1);
+      T.p.set(small ? 0 : vw * (huge ? 0.29 : 0.25), small ? vh * 0.055 : -vh * (huge ? 0.13 : 0.06), 0.6);
       T.q.setFromEuler(E.set(-1.02 + tilt, 0, 0.45 + spin + (calm ? 0 : Math.sin(now * 0.4) * 0.12)));
       T.s = s;
       T.out = 1;
