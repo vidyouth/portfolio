@@ -1,6 +1,7 @@
 // What the five designs share: the words, the models, and the maths of moving between projects.
 import * as THREE from 'three';
 import modelsData from '../struck/data/models.bin';
+import { readModels } from '../struck/shapes';
 import { INTRO, LINE, PROJECTS } from './projects';
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k;
@@ -71,4 +72,30 @@ export function set(pen, font, text, x, y, w, h, { stretch = false, stroke } = {
   if (stroke) { pen.lineJoin = 'round'; pen.strokeText(text, 0, 0); }
   pen.fillText(text, 0, 0); pen.restore();
   return { ...f, h: f.h * sy };
+}
+
+/** Draws a scene through a soft bloom and a film curve. `gain` is how far bright things spill, `cut` how bright they must be. */
+export function lens(gl, { gain = 0.13, cut = 0.4, expose = 1.2, grain = 0.02 } = {}) {
+  const full = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, uniforms: { map: { value: full.texture }, asp: { value: 1 }, time: { value: 0 }, flash: { value: 0 }, k: { value: new THREE.Vector4(gain, cut, expose, grain) } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `varying vec2 vUv;uniform sampler2D map;uniform float asp,time,flash;uniform vec4 k;void main(){vec3 c=texture2D(map,vUv).rgb,s=vec3(0.);for(int l=0;l<5;l++){float L=float(l)+2.,p=exp2(L)*.0007;for(int i=0;i<4;i++){float a=float(i)*1.5708+L*.6;s+=max(vec3(0.),min(textureLod(map,vUv+vec2(cos(a)/asp,sin(a))*p,L).rgb,vec3(5.))-k.y)*.25;}}
+c+=s*k.x;c=1.-exp(-c*k.z);c=max(vec3(0.),mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.15));c=mix(c,vec3(1.,.97,.9),flash);vec2 q=vUv-.5;c*=1.-dot(q,q)*.3;c+=(fract(sin(dot(vUv,vec2(12.9,78.2))+fract(time)*7.)*43758.5)-.5)*k.w;gl_FragColor=vec4(max(c,0.),1.);
+#include <colorspace_fragment>
+}` })); quad.frustumCulled = false;
+  const scene = new THREE.Scene().add(quad), cam = new THREE.Camera(), u = quad.material.uniforms;
+  return { size(w, h) { full.setSize(w, h); u.asp.value = w / h; }, draw(world, camera, t = 0, flash = 0) { u.time.value = t; u.flash.value = flash; gl.setRenderTarget(full); gl.render(world, camera); gl.setRenderTarget(null); gl.render(scene, cam); }, dispose() { full.dispose(); quad.material.dispose(); } };
+}
+/** The outline of one of the capitals in letters.json, `w` wide for a height of 1, standing on y = 0. */
+export function capital(letter) {
+  const rings = letter.r.map((r) => Array.from({ length: r.length / 2 }, (_, i) => new THREE.Vector2(r[i * 2] * letter.w, 1 - r[i * 2 + 1]))).sort((a, b) => Math.abs(THREE.ShapeUtils.area(b)) - Math.abs(THREE.ShapeUtils.area(a)));
+  // a ring drawn the same way round as the biggest is another solid part (the leg of the R), the rest are holes
+  const way = Math.sign(THREE.ShapeUtils.area(rings[0])), solid = (r) => Math.sign(THREE.ShapeUtils.area(r)) === way, shape = rings.filter(solid).map((r) => new THREE.Shape(r));
+  shape[0].holes = rings.filter((r) => !solid(r)).map((r) => new THREE.Path(r));
+  return { shape, rings, w: letter.w };
+}
+/** All eight models stacked into the building from the calm page, standing on y = 0. */
+export function towerOf() {
+  if (kept.tower) return kept.tower;
+  const { tower, tall } = readModels(buffer); tower.translate(0, tall / 2, 0);
+  return (kept.tower = Object.assign(tower, { height: tall }));
 }
