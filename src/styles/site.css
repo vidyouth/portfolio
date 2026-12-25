@@ -34,7 +34,7 @@
   --hatch: #20201e12;
   --thread: #20201e59;
   --track: var(--sand);
-  --shade: #20201e;
+  --shade: #2c1208; /* brown on paper, and no lighter than the ink panels */
   /* the five fields a project can have, and the text on each */
   --f-terracotta: var(--terracotta);
   --mark-terracotta: var(--ink);
@@ -587,7 +587,7 @@ body.project #stage.drag {
 #tower {
   position: absolute;
   aspect-ratio: auto;
-  inset: calc(var(--bar) + 1vh) 4% calc(var(--name) * 0.74) 54%;
+  inset: calc(var(--bar) + 1vh) 4% calc(var(--name) * 0.8) 54%;
 }
 #plan {
   display: none;
@@ -654,10 +654,12 @@ body.project #stage.drag {
 .plan a {
   display: inline-block;
   padding: 4px 8px 4px 10px;
-  background: var(--bg); /* the lines stop at the name */
   font-size: clamp(16px, 1.04vw, 20px);
   line-height: 1.2;
   text-decoration: none;
+}
+#plan a {
+  text-shadow: 0 0 5px var(--bg), 0 0 5px var(--bg), 0 0 5px var(--bg), 0 0 5px var(--bg); /* clears the stripes behind it */
 }
 .plan li:hover i,
 .plan li:focus-within i {
@@ -723,6 +725,7 @@ body.project #stage.drag {
    --o is how far a floor is open. main.js moves it with the scroll; without it every floor is open. */
 #tour {
   position: relative;
+  scroll-margin-top: calc(var(--bar) * -1); /* the panels start under the running head */
   --floor: max(480px, 86vh);
   --bold: 27vh;
 }
@@ -951,6 +954,18 @@ body.project #stage.drag {
 .sec h2 {
   font-size: min(5.4vw, 11vh);
   margin-bottom: 5vh;
+}
+.thread {
+  position: absolute;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: visible;
+}
+.thread path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
 }
 .entry {
   display: grid;
@@ -1269,11 +1284,8 @@ body.project #stage.drag {
 #hero .front > * {
   pointer-events: auto;
 }
-#hero nav {
-  align-self: flex-end;
-}
 #hero .back {
-  padding-top: calc(var(--bar) + 2.4vh + 40px);
+  padding-top: calc(var(--bar) + 2.4vh + 8px);
 }
 #hero .back .xl {
   font-size: min(17.4vw, 40vh);
@@ -1285,6 +1297,7 @@ body.project #stage.drag {
   font-size: min(8.4vw, 15vh);
 }
 #intro {
+  margin-top: auto;
   width: min(42%, 620px);
 }
 .sub {
@@ -1381,7 +1394,7 @@ body.project #stage.drag {
 .number b {
   position: relative;
   z-index: 3;
-  font-size: min(calc(93vw / var(--n)), 88vh);
+  font-size: min(calc(93vw / var(--n)), 68vh);
   line-height: 0.8;
   letter-spacing: -0.065em;
   margin-left: -0.05em;
@@ -1482,6 +1495,10 @@ body.project #stage.drag {
   margin: 2vh 0 0;
   font-size: min(calc(94vw / var(--fit)), 27vh);
   line-height: 1;
+}
+#next .l .name,
+#next .l.big .name {
+  font-size: min(calc(76vw / var(--fit)), 22vh);
 }
 #next small {
   position: relative;
@@ -2306,7 +2323,7 @@ body.project #stage.drag {
     min-height: 100vh;
   }
   #hero .back {
-    padding-top: calc(var(--bar) + 2.4vh + 58px);
+    padding-top: calc(var(--bar) + 2.4vh + 12px);
   }
   #intro {
     width: auto;
@@ -2397,7 +2414,7 @@ body.project #stage.drag {
     line-height: 1.4;
   }
   #tower {
-    inset: 47% 6% calc(var(--name) * 0.62) 14%;
+    inset: 47% 6% calc(var(--name) * 0.8) 14%;
   }
   #about {
     grid-template-columns: minmax(0, 1fr);
@@ -2464,6 +2481,15 @@ body.project #stage.drag {
   }
   #skills {
     gap: 40px;
+  }
+  #skills h2 {
+    margin-bottom: 0;
+  }
+  #used {
+    height: 400px;
+  }
+  #row {
+    bottom: 400px;
   }
   .shelf {
     position: relative;

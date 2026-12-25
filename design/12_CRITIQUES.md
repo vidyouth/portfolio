@@ -78,3 +78,9 @@ Not taken: resetting the composed names (each one shows what the project does) a
 Two critics in a row read the bent titles as mistakes, so they are straight now. The other fixes are in the changelog.
 
 Not taken: removing the small building beside each project, and cropping the poster wall to two rows. The posters are drawn for their full height.
+
+## Before 14.0
+
+A fresh critic went over 13.0. Taken: warm light, the thread, and the defects listed in the changelog.
+
+Not taken: paper grain (it makes small text less clear), removing the skills building on phones (choosing a skill moves its floors), and removing the colour squares (the owner asked for a dark and a red version).

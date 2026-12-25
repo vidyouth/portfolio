@@ -137,8 +137,7 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
   const repos = p.links.repositories;
   const a = art(p.slug);
   return `<header id="hero" data-slug="${p.slug}"><div class="back pad"><h1 class="${size(short(p))}" style="${longest(short(p))}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</h1></div>
-  <div class="front pad"><nav><a class="btn line" href="/">All projects</a></nav>
-  <div id="intro">${short(p) === p.title ? '' : `<p class="sub">${esc(p.title.slice(short(p).length + 3))}</p>`}<p class="tag">${dash(p.tagline)}</p>
+  <div class="front pad"><div id="intro">${short(p) === p.title ? '' : `<p class="sub">${esc(p.title.slice(short(p).length + 3))}</p>`}<p class="tag">${dash(p.tagline)}</p>
   <div class="row"><a class="btn" href="#how" id="toarch">See how it works</a>${repos.map((u) => `<a class="btn line" href="${esc(u)}" ${external}>${repos.length > 1 ? esc(u.replace(/\/+$/, '').split('/').pop() ?? 'GitHub') : 'GitHub'}</a>`).join('')}</div></div></div></header>
   <section class="band pad facts-band"><dl><div><dt>When</dt><dd>${esc(p.when)}</dd></div><div><dt>Type</dt><dd>${esc(p.category)}</dd></div><div><dt>Team</dt><dd>${esc(p.team)}</dd></div><div><dt>Result</dt><dd>${esc(p.headline)}</dd></div></dl></section>
   <section class="band pad story"><div><h2>The problem</h2>${p.problem.map((x, n) => (n ? `<p>${dash(x)}</p>` : opening(x))).join('')}

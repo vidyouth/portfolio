@@ -1,5 +1,13 @@
 # Changelog
 
+## 14.0
+- The models are lit by a warm window instead of white light, and their shadows are soft and brown.
+- One red line runs from the posters to the contact form. It follows the margin and the rule under each heading, and is drawn as far as you have read. With reduced motion it is complete from the start.
+- "Projects" in the running head lands exactly on the first project. It stopped 52px short before, and the button was cut off.
+- Next project: long names no longer run behind the model. The large number stays clear of its caption.
+- Cover: no pale boxes behind the project names. Phones: less empty space around the skills building.
+- Removed: the "All projects" button on project covers. The same link is in the running head and at the end of the page.
+
 ## 13.0
 - Project pages: the problem and what the project does are one section. The poster fills the height of the screen beside it and stays while the words scroll. Pages are about 650px shorter.
 - Results follow the big number in the same colour. Bars are five fine lines that swell as far as the value, like the name on the cover, and the values are large.

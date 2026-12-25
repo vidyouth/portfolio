@@ -6,6 +6,7 @@ import { mountContact } from './contact.js';
 import { mountMotion } from './motion.js';
 import { mountField } from './field.js';
 import { mountLines } from './lines.js';
+import { mountThread } from './thread.js';
 import { mountTerrain } from './terrain.js';
 import { PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
@@ -124,16 +125,17 @@ async function build() {
   // No tone mapping: a lit paper model should match the paper of the page.
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(18, 1, 6, 36); // a long lens, close to an architect's projection
   camera.position.z = VIEW / 2 / Math.tan((camera.fov * Math.PI) / 360);
-  const sky = new THREE.HemisphereLight('#ffffff', '#d6cabb', 1);
+  const sky = new THREE.HemisphereLight('#fffdfa', '#dcc3aa', 1);
   scene.add(sky);
-  const sun = new THREE.DirectionalLight('#fffcf7', 1);
+  const sun = new THREE.DirectionalLight('#fff3e4', 1);
   sun.position.set(-4.6, 6.4, 11);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.radius = 5; // soft edges, like a paper model near a window
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.012;
   scene.add(sun, sun.target);
@@ -170,7 +172,7 @@ function tone() {
   gl.sky.intensity = night ? 0.5 : 1.3;
   gl.sun.intensity = night ? 2.7 : 2.35;
   gl.wall.material.color.set(colour('--shade'));
-  gl.wall.material.opacity = night ? 0.42 : 0.24;
+  gl.wall.material.opacity = night ? 0.42 : 0.27;
 }
 
 /* Every model has a list of stops down the page. Each stop holds for a stretch
@@ -664,7 +666,7 @@ function enter(root, first) {
   if (mast) {
     const field = gl && mountField(mast.parentElement, mast, { calm, gap: LINE, full: 0.86, open: 0.42, fine: 0.12 });
     if (field && first && !calm) field.pulse(1);
-    stop.push(field, gl && mountTerrain(room, { calm }));
+    stop.push(field, gl && mountTerrain(room, { calm }), mountThread(root, { calm }));
   }
   if (gl && (!mast || stacked)) {
     const spreads = $$('.step, #hero, .number, #next .big', root).map((el, i) => ({

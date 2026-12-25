@@ -16,6 +16,7 @@ Status: overnight rounds until 06:29 UTC on 25 December 2026 (11:59 AM the owner
 | 11.0 | Skills shown on the building; Experience and Education together with a poster; Contact on one screen | Shared |
 | 12.0 | Straight project titles that only move as they arrive; larger text; tidier phones and tablets | Shared |
 | 13.0 | Project pages: poster stays beside the story; results in the project's colour, drawn as lines | Shared |
+| 14.0 | Warm window light on the models; one red thread from the posters to the contact form | Shared |
 
 ## How a round works
 

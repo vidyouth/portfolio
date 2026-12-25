@@ -185,7 +185,7 @@ test('works with reduced motion', async ({ browser }) => {
   const found = problems(page);
   await page.goto('/projects/logpulse/');
   await ready(page);
-  await page.locator('#hero nav a').click();
+  await page.locator('#next p a').last().click();
   await expect(page.locator('#open h1')).toBeVisible();
   // nothing waits for a scroll animation
   await expect(page.locator('html')).not.toHaveClass(/motion/);
@@ -209,7 +209,7 @@ test('3D scene draws on the homepage and a project page', async ({ page }) => {
   await ready(page);
   await expect(page.locator('#stage')).toBeVisible();
   await expect(page.locator('body')).not.toHaveClass(/flat/);
-  await page.locator('#hero nav a').click();
+  await page.locator('#next p a').last().click();
   await expect(page.locator('#open h1')).toBeVisible();
   expect(found).toEqual([]);
 });
@@ -253,4 +253,23 @@ test('project buttons are readable in every colour', async ({ page }) => {
     expect(ratios.length).toBe(8);
     expect(Math.min(...ratios), theme).toBeGreaterThan(4.5);
   }
+});
+
+test('Projects in the running head lands on the first project, not above it', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bar [data-go="tour"]').click();
+  await expect.poll(() => page.locator('#tour').evaluate((e) => Math.abs(Math.round(e.getBoundingClientRect().top)))).toBeLessThan(2);
+  await expect(page.locator('#tour .btn').first()).toBeInViewport({ ratio: 1 });
+});
+
+test('the thread is drawn as you read, and complete with reduced motion', async ({ page }) => {
+  const left = () => page.locator('.thread path').evaluate((e) => parseFloat(getComputedStyle(e).strokeDashoffset));
+  await page.goto('/');
+  await expect.poll(left).toBeGreaterThan(100);
+  await page.locator('#end').scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect.poll(left).toBeLessThan(1);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect.poll(left).toBeLessThan(1);
 });
