@@ -89,9 +89,9 @@ void main(){
       return g;
     },
     poses({ W, V, wide, rows }) {
-      const r = rows.one(wide ? W * 1.04 : W, V * 0.4, 0.95), two = !wide && rows.two(W * 0.245);
+      const r = rows.one(wide ? W * 0.92 : W, V * 0.4, 0.95), two = !wide && rows.two(W * 0.245);
       return {
-        letters: r.map(([x, s], i) => (wide ? { p: [x, -V * 0.29, i % 2 ? 0.5 : 0.2], r: [-0.05, 0, [0.04, -0.05, 0.03, 0.05, -0.03, 0.04, -0.04][i]], s: s * 1.02 } : { p: [two[i][0], two[i][1] - V * 0.33, 0.4], r: [0, 0, 0], s: two[i][2] })),
+        letters: r.map(([x, s], i) => (wide ? { p: [x, -V * 0.29, i % 2 ? 0.5 : 0.2], r: [-0.05, 0, [0.04, -0.05, 0.03, 0.05, -0.03, 0.04, -0.04][i]], s } : { p: [two[i][0], two[i][1] - V * 0.33, 0.4], r: [0, 0, 0], s: two[i][2] })),
         tower: { p: wide ? [W * 0.14, V * 0.115, -0.5] : [0, V * 0.0, -0.5], r: [0.42, 0.785, 0], s: wide ? 1.05 : 0.5, spin: 0.22 },
         model: { p: wide ? [W * 0.2, 0, 0] : [0, V * 0.2, 0], r: [0.62, 0.6, 0], s: wide ? 1.95 : 1, spin: 0.22 },
       };
