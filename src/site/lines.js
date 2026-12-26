@@ -6,6 +6,8 @@ import { hex6 } from '../storm/stage';
 
 const LINES = 58,
   COLS = 420,
+  REST = 160, // milliseconds without scrolling before a drawing moves again
+  MOST = 2.6e6, // dots in one drawing
   WORDS = 4; // most blocks of text the lines can avoid on a spread
 
 const VERT = `#version 300 es
@@ -126,15 +128,23 @@ function blocks(els, x, y) {
   }
   return out.map((b) => b.map(Math.round));
 }
+/** The words of a spread, with its name the way it stands once the page is in place. */
+function around({ el, words }, x, y) {
+  const was = el.style.getPropertyValue('--t');
+  if (was) el.style.setProperty('--t', 1);
+  const text = blocks(words, x, y);
+  if (was) el.style.setProperty('--t', was);
+  return text;
+}
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex6(hex).slice(i, i + 2), 16) / 255);
 
 /**
  * Draws the lines behind the given spreads: { el, id, words }, where id picks the drawing
  * and words are the elements to avoid. Returns { draw, stop }, or null when the browser can't.
- * With `still` every drawing is finished from the start, for a phone: to draw it again with every step of the scrolling
- * takes the time that the 3D needs to move evenly.
+ * Every drawing is made ahead of time and then scrolls with its page: to draw it again with every step of the scrolling
+ * takes the time that the 3D needs to move evenly. With `touchable` the pointer presses the lines apart while the page rests.
  */
-export function mountLines(list, { calm, live = false, still = calm }) {
+export function mountLines(list, { live = false, touchable = false }) {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl2', {
     alpha: true,
@@ -179,7 +189,7 @@ export function mountLines(list, { calm, live = false, still = calm }) {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-  const spreads = list.map(({ el, id, words, settle }) => {
+  const spreads = list.map(({ el, id, words }) => {
     const css = getComputedStyle(el),
       sheet = document.createElement('canvas');
     sheet.className = 'lines';
@@ -190,7 +200,6 @@ export function mountLines(list, { calm, live = false, still = calm }) {
       el,
       id,
       words,
-      settle,
       sheet,
       pen: sheet.getContext('2d'),
       key: '',
@@ -207,24 +216,20 @@ export function mountLines(list, { calm, live = false, still = calm }) {
     hand.moved = performance.now();
     hand.ring = Math.min(1, hand.ring + speed * 0.004);
   };
-  if (!still) addEventListener('pointermove', move, { passive: true });
-  let H = innerHeight;
-  /** The drawing follows the scroll a moment later, so a fast scroll doesn't rush it. */
-  const follow = (s, r, dt) => {
-    const want = progress(r, s.settle);
-    s.q = still || s.q === undefined || Math.abs(want - s.q) < 0.002 ? want : s.q + (want - s.q) * (1 - Math.exp(-dt * 6));
-    return s.q;
-  };
-  // a spread that settles is finished when it reaches the top of the screen, and then stands still
-  const progress = (r, settle) => {
-    if (still) return 1;
-    const t = Math.min(1, Math.max(0, settle ? 1 - r.top / H : (H * 0.55 - r.top) / (H * 0.95)));
-    return t * t * (3 - 2 * t);
-  };
+  if (touchable) addEventListener('pointermove', move, { passive: true });
+  let H = innerHeight,
+    was = scrollY,
+    screen = '',
+    moved = 0; // the last moment the page moved
   /** Draws what can be seen, and only when it has changed. */
   function draw(dt, now) {
     H = innerHeight;
-    const dpr = Math.min(devicePixelRatio, innerWidth > 760 ? 2 : 1.5);
+    if (scrollY !== was) moved = performance.now();
+    was = scrollY;
+    const resting = performance.now() - moved > REST;
+    let made = false; // one new drawing in a frame is enough
+    const dpr = Math.min(devicePixelRatio, innerWidth > 760 ? 2 : 1.5, Math.max(1, Math.sqrt(MOST / (innerWidth * H))));
+    if (screen !== (screen = `${innerWidth}|${H}`)) for (const s of spreads) s.key = '';
     if (performance.now() - hand.moved > 140) hand.want = 0;
     hand.press += (hand.want - hand.press) * (1 - Math.exp(-dt * (hand.want ? 9 : 4)));
     hand.ring *= Math.exp(-dt * 1.9);
@@ -232,30 +237,24 @@ export function mountLines(list, { calm, live = false, still = calm }) {
     if (hand.ring < 0.004) hand.ring = 0;
     for (const s of spreads) {
       const r = s.el.getBoundingClientRect();
-      if (r.bottom <= 0 || r.top >= (still ? 1.6 : 1) * H) {
-        if (s.key && (r.bottom < -H || r.top > H * 2)) s.sheet.width = s.sheet.height = s.key = 0; // far away: give the memory back
-        continue;
-      }
-      const q = follow(s, r, dt),
-        box = s.sheet.getBoundingClientRect(),
+      const seen = r.bottom > 0 && r.top < H;
+      if (s.key && (!resting || !seen)) continue; // it is there already
+      if (!s.key && !seen && made) continue;
+      const box = s.sheet.getBoundingClientRect(),
         w = Math.round(box.width * dpr),
         h = Math.round(box.height * dpr);
       if (!w || !h) continue;
       const tall = Math.max(H, box.height), // the drawing is as high as the screen; a lower spread shows its middle
         top = (tall - box.height) / 2,
-        text = blocks(s.words, box.left, box.top - top),
+        text = s.key ? s.text : around(s, box.left, box.top - top),
         x = hand.x - box.left,
         y = hand.y - box.top + top,
         touched = hand.press + hand.ring > 0 && y > -160 && y < tall + 160,
-        key = `${w}|${h}|${q}|${text}|${touched && [x, y, hand.press, hand.ring, now]}|${live && Math.floor(now * 11)}`;
+        key = `${w}|${h}|${touched && [x, y, hand.press, hand.ring, now]}|${live && s.key && Math.floor(now * 11)}`;
       if (key === s.key) continue; // nothing moved
-      if (still && s.key && s.sheet.width === w && s.sheet.height === h) {
-        // the words move a little against the drawing: it goes around them again when they have come to rest
-        if (s.next !== key) s.rest = performance.now();
-        s.next = key;
-        if (performance.now() - s.rest < 200) continue;
-      }
+      made = true;
       s.key = key;
+      s.text = text;
       if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
       if (s.sheet.width !== w || s.sheet.height !== h) Object.assign(s.sheet, { width: w, height: h });
       gl.viewport(0, 0, w, h);
@@ -266,7 +265,7 @@ export function mountLines(list, { calm, live = false, still = calm }) {
       gl.uniform1f(uni.dpr, dpr);
       gl.uniform4fv(uni.words, words);
       gl.uniform1i(uni.which, s.id);
-      gl.uniform1f(uni.prog, q);
+      gl.uniform1f(uni.prog, 1);
       gl.uniform1f(uni.time, now);
       gl.uniform1f(uni.live, live ? 1 : 0);
       gl.uniform4f(uni.hand, x, y, touched ? hand.press : 0, touched ? hand.ring : 0);

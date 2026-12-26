@@ -5,6 +5,7 @@ import { mountArchitecture, mountWithdrawals } from './arch.js';
 import { mountContact } from './contact.js';
 import { mountMotion } from './motion.js';
 import { mountField } from './field.js';
+import { glide } from './glide.js';
 import { mountLines } from './lines.js';
 import { mountThread } from './thread.js';
 import { mountTerrain } from './terrain.js';
@@ -664,6 +665,7 @@ let ys = 0,
   last = 0,
   running = false,
   sharp = 0; // canvas pixels per page pixel
+const step = calm || touch ? null : glide(); // the page's own movement
 /** False while nothing of the 3D scene can be seen. */
 const onStage = () => (page.hidden || scrollY <= innerHeight || !!ahead) && (open || !M || bodies.some((o) => o.k >= 0.01) || near(scrollY));
 function frame(now) {
@@ -672,7 +674,8 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05),
     t = now / 1000;
   if (!document.hidden) {
-    beat(now - last);
+    beat(now - last, scrollY);
+    if (!busy()) step?.(dt);
     changing?.before(dt);
     hand.x += (clamp(aim.x * 2, -1, 1) - hand.x) * (1 - Math.exp(-dt * 5));
     hand.y += (clamp(aim.y * 2, -1, 1) - hand.y) * (1 - Math.exp(-dt * 5));
@@ -708,7 +711,8 @@ function draw(dt, now) {
     w = canvas.clientWidth,
     h = canvas.clientHeight;
   age += dt;
-  const dots = sharpness(least(), clamp(devicePixelRatio * 1.25, 1.5, 2));
+  // an outfit is drawn twice, and its light is soft: it needs fewer dots than paper
+  const dots = closet.on ? Math.min(1.5, sharpness(least(), clamp(devicePixelRatio, 1.2, 1.5))) : sharpness(least(), clamp(devicePixelRatio, 1.25, 2));
   if (w !== gl.W || h !== gl.H || dots !== sharp) {
     gl.W = w;
     gl.H = h;
@@ -1040,11 +1044,10 @@ function enter(root, first) {
   if (gl) {
     const spreads = $$(places.on || outfit()?.world ? '#hero, .number, #next .big' : '.step, #hero, .number, #next .big', root).map((el) => ({
       el,
-      settle: el.matches('.step'),
       id: P.findIndex((p) => p.slug === el.dataset.slug),
       words: $$('.name, .what, #intro, nav, small, .number p', el),
     }));
-    lines = mountLines(spreads, { calm, live: !calm && !touch && !!outfit()?.live, still: calm || touch });
+    lines = mountLines(spreads, { live: !calm && !touch && !!outfit()?.live, touchable: !calm && !touch });
     stop.push(() => {
       lines?.stop();
       lines = null;

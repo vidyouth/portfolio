@@ -88,7 +88,7 @@ export function mountPlanet({ calm, struck }) {
       down = down === null || calm ? goal : down + (goal - down) * 0.12;
       if (Math.abs(goal - down) < 0.002) down = goal;
       aside = calm || Math.abs(away - aside) < 0.004 ? away : aside + (away - aside) * 0.07;
-      const dots = sharpness(1, 1.5),
+      const dots = sharpness(0.8, 1),
         now_ = `${w},${h},${dots},${down},${aside}`,
         rest = calm ? 1e9 : down < 1 ? 1 / 40 : 0.5; // clouds are slow: no need to draw them each time
       if (!always && now_ === key && now - last < rest) return;

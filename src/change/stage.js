@@ -314,7 +314,8 @@ export function change(theme, site, from) {
       if (T >= 0) {
         now.live();
         show(it.B, now.canvas);
-        if (how.mask) show(it.outline, site.outline());
+        // it is drawn in the 3D canvas itself, in plain red and green, so not once the page begins to show
+        if (how.mask && left === null) show(it.outline, site.outline());
       }
       try {
         draw();
