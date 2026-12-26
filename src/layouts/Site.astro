@@ -6,6 +6,7 @@
  */
 import '../styles/site.css';
 import '../styles/picker.css';
+import '../styles/invite.css';
 import '../styles/loading.css';
 import '@fontsource-variable/anybody/standard.css';
 import '@fontsource-variable/kumbh-sans';
@@ -45,7 +46,7 @@ const data = JSON.stringify({ projects, profile }).replaceAll('<', '\\u003c');
     </nav>
     <Fragment set:html={pickerHtml} />
   </header>
-  <div id="count" class="off"><span></span><button type="button">Skip to all projects</button></div>
+  <div id="count" class="off"><span>1 of {projects.length}</span><button type="button">Skip to all projects</button></div>
   <canvas id="stage" aria-hidden="true"></canvas>
   <div id="main" tabindex="-1">
   <main id="home" hidden={!!project} set:html={project ? '' : homeHtml(projects, profile)} />

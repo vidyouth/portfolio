@@ -1,0 +1,164 @@
+/* Four ways to point at the looks, on the cover of Original: src/site/invite.js */
+[data-struck] .invite,
+.changing .invite { display: none; }
+.invite button,
+button.invite { touch-action: manipulation; }
+
+/* 1: the corner of the page is turned up */
+.corner {
+  --s: clamp(104px, 11.5vw, 176px);
+  position: absolute;
+  z-index: 4;
+  top: var(--bar);
+  right: 0;
+  width: var(--s);
+  height: var(--s);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 16% 84%);
+  & .under,
+  & i,
+  & .flap { position: absolute; inset: 0; }
+  & .under { clip-path: polygon(0 0, 100% 0, 100% 100%); }
+  & i {
+    background: var(--pic) 50% 40% / auto 135%;
+    opacity: 0;
+    transition: opacity 0.6s;
+  }
+  & i.on { opacity: 1; }
+  & b {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    color: #fff;
+    font: 700 clamp(15px, 1.35vw, 20px) / 1 var(--helvetica);
+    letter-spacing: -0.02em;
+    text-shadow: 0 1px 10px #000c, 0 0 3px #000;
+  }
+}
+/* the paper itself, folded over: a second triangle that covers half of what lies under it */
+.corner .flap {
+  clip-path: polygon(0 0, 100% 100%, 20% 80%);
+  background: linear-gradient(45deg, #fffdf8 22%, #e4dccd 36%, #bfb6a4 45%, #857e6f 50%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .corner { transform-origin: 100% 0; animation: curl 4.8s ease-in-out infinite; }
+}
+@keyframes curl {
+  0%, 60%, 100% { transform: scale(1); }
+  72% { transform: scale(1.16); }
+  84% { transform: scale(1.02); }
+}
+@media (hover: hover) {
+  .corner:hover { animation: none; transform: scale(1.2); transition: transform 0.3s var(--ease); }
+}
+
+/* 2: all of them, side by side */
+.row7 {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  width: min(47vw, 760px);
+  margin-top: 3.4vh;
+  & p {
+    grid-column: 1 / -1;
+    margin: 0 0 4px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  & button { display: block; text-align: left; font-size: 14px; }
+  & i {
+    display: block;
+    aspect-ratio: 4 / 5;
+    margin-bottom: 6px;
+    background: var(--pic) 50% 50% / cover;
+    transition: transform 0.45s var(--ease), box-shadow 0.45s var(--ease);
+  }
+  & button.on i { transform: translateY(-10px); box-shadow: 0 16px 18px -10px #20201e80; }
+}
+@media (hover: hover) {
+  .row7 button:hover i { transform: translateY(-10px) scale(1.06); box-shadow: 0 16px 18px -10px #20201e80; }
+}
+
+/* 3: every letter of the name wears one */
+.letters {
+  z-index: 1;
+  letter-spacing: 0;
+  & button {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    font: inherit;
+    line-height: inherit;
+    text-align: left;
+    text-transform: inherit;
+    white-space: nowrap;
+    overflow: visible;
+    color: transparent;
+    background: var(--pic) 50% 50% / cover;
+    background-clip: text;
+    -webkit-background-clip: text;
+    clip-path: inset(100% -12% -10% -12%);
+    transition: clip-path 0.5s var(--ease);
+  }
+  & [data-look='original'] { background-image: linear-gradient(#b94b32 0 0); }
+  & button.on,
+  & button:focus-visible { clip-path: inset(-10% -12% -10% -12%); }
+  & p {
+    position: absolute;
+    bottom: 100%;
+    left: 0.02em;
+    margin: 0 0 14px;
+    font: 700 clamp(16px, 1.35vw, 21px) / 1.2 var(--helvetica);
+    letter-spacing: -0.02em;
+    text-transform: none;
+  }
+}
+@media (hover: hover) {
+  .letters button:hover { clip-path: inset(-10% -12% -10% -12%); }
+}
+
+/* 4: a pane of glass, through which you see another look */
+.pane {
+  position: fixed;
+  z-index: 7;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  &.on { visibility: visible; }
+  & div {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 46vw;
+    overflow: hidden;
+    border-inline: 4px solid #b94b32;
+    transform-origin: 0 0;
+  }
+  & i {
+    position: absolute;
+    inset: 0 auto 0 -4px;
+    width: 100vw;
+    transform-origin: 0 0;
+    background: var(--large) 50% 0 / cover;
+  }
+}
+[data-large='tesla'] { --large: url('../looks/large/tesla-wide.webp'); }
+[data-large='city'] { --large: url('../looks/large/city-wide.webp'); }
+[data-large='posters'] { --large: url('../looks/large/posters-wide.webp'); }
+[data-large='comic'] { --large: url('../looks/large/comic-wide.webp'); }
+[data-large='orbit'] { --large: url('../looks/large/orbit-wide.webp'); }
+[data-large='pinball'] { --large: url('../looks/large/pinball-wide.webp'); }
+@media (max-aspect-ratio: 19/20) {
+  [data-large='tesla'] { --large: url('../looks/large/tesla-tall.webp'); }
+  [data-large='city'] { --large: url('../looks/large/city-tall.webp'); }
+  [data-large='posters'] { --large: url('../looks/large/posters-tall.webp'); }
+  [data-large='comic'] { --large: url('../looks/large/comic-tall.webp'); }
+  [data-large='orbit'] { --large: url('../looks/large/orbit-tall.webp'); }
+  [data-large='pinball'] { --large: url('../looks/large/pinball-tall.webp'); }
+  .row7 {
+    gap: 5px;
+    width: auto;
+    margin: 18px 0 0;
+    & button { font-size: 0; }
+    & i { aspect-ratio: 5 / 6; margin: 0; }
+  }
+}

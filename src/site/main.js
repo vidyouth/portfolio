@@ -6,6 +6,7 @@ import { mountContact } from './contact.js';
 import { mountMotion } from './motion.js';
 import { mountField } from './field.js';
 import { glide } from './glide.js';
+import { invite } from './invite.js';
 import { mountLines } from './lines.js';
 import { mountThread } from './thread.js';
 import { mountTerrain } from './terrain.js';
@@ -204,6 +205,15 @@ document.addEventListener('click', (ev) => {
   const b = ev.target.closest('.colours [data-theme-is]');
   if (b) changeTo(b.dataset.themeIs);
 });
+if (PREVIEW) {
+  // the ideas for pointing at the looks, one at a time: scripts/build-preview.mjs has the buttons
+  let away = null;
+  const put = (n) => {
+    away?.();
+    away = n ? invite(n, $('#open'), { offer: looks.offer, wear: changeTo }) : null;
+  };
+  addEventListener('idea', (ev) => put(ev.detail));
+}
 const busy = () => changing && !changing.free;
 // while it plays the page stands still, and a click or Escape goes straight to the end
 for (const type of ['wheel', 'touchmove']) addEventListener(type, (ev) => busy() && ev.preventDefault(), { passive: false });
@@ -270,7 +280,7 @@ async function build() {
   const sun = new THREE.DirectionalLight('#fff3e4', 1);
   sun.position.set(-4.6, 6.4, 11);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(touch && innerWidth < 900 ? 1024 : 2048);
+  sun.shadow.mapSize.setScalar(touch && innerWidth < 900 ? 1024 : 1536);
   sun.shadow.radius = 5; // soft edges, like a paper model near a window
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.012;
@@ -713,7 +723,7 @@ function draw(dt, now) {
     h = canvas.clientHeight;
   age += dt;
   // an outfit is drawn twice, and its light is soft: it needs fewer dots than paper
-  const dots = closet.on ? Math.min(1.5, sharpness(least(), clamp(devicePixelRatio, 1.2, 1.5))) : sharpness(least(), clamp(devicePixelRatio, 1.25, 2));
+  const dots = closet.on ? Math.min(least(), touch ? 1.3 : 1.5) : sharpness(least(), clamp(devicePixelRatio, 1.25, 2));
   if (w !== gl.W || h !== gl.H || dots !== sharp) {
     gl.W = w;
     gl.H = h;
@@ -824,7 +834,7 @@ function compose() {
   const c = $('#count'),
     k = home.hidden ? -1 : current();
   c.classList.toggle('off', k < 0);
-  if (k >= 0 && k !== counted) $('span', c).textContent = `${(counted = k) + 1} of ${N}`;
+  if (k >= 0 && k !== counted) $('span', c).firstChild.data = `${(counted = k) + 1} of ${N}`;
   if (calm || home.hidden) return;
   for (const el of steps) {
     const { top, bottom } = el.getBoundingClientRect();

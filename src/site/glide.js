@@ -27,7 +27,13 @@ export function glide() {
     (ev) => {
       if (ev.defaultPrevented || !ev.cancelable || ev.ctrlKey || ev.shiftKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
       const by = ev.deltaY * [1, 33, innerHeight * 0.9][ev.deltaMode];
-      if (!by || inner(ev.target, by) || getComputedStyle(document.documentElement).overflowY === 'hidden' || getComputedStyle(document.body).overflowY === 'hidden') return;
+      if (
+        !by ||
+        inner(ev.target, by) ||
+        getComputedStyle(document.documentElement).overflowY === 'hidden' ||
+        getComputedStyle(document.body).overflowY === 'hidden'
+      )
+        return;
       ev.preventDefault();
       if (goal === null) at = goal = scrollY;
       else if ((goal - at) * by < 0) goal = at; // the other way: turn round at once

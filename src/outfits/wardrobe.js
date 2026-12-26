@@ -13,7 +13,7 @@ const lens = (fov, V) => V / 2 / Math.tan((fov * Math.PI) / 360); // how far awa
 export function wardrobe(gl, bodies, V, word) {
   const rail = {},
     shapes = [],
-    target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }),
+    target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2, resolveDepthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }),
     camera = new THREE.PerspectiveCamera(30, 1, 1, 60);
   const post = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),

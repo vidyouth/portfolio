@@ -7,14 +7,14 @@ const SLOW = 19.5, // milliseconds between two frames: about one in six comes to
   FLUKES = 3; // that many of the slowest don't count
 const MOST = 3.6e6; // dots in one picture. A very large screen has enough of its own
 
-// a phone starts a step lower and stays there: its dots are too small to count, and an even movement is worth more
+// a phone starts at the bottom and stays there: its dots are too small to count, and an even movement is worth more
 const PHONE = matchMedia('(pointer: coarse)').matches;
 
-let level = PHONE ? 1 : 0,
+let level = PHONE ? 2 : 0,
   gaps = [],
   quick = 0,
   climbs = 0,
-  next = PHONE ? 1 : 0, // the level it wants
+  next = PHONE ? 2 : 0, // the level it wants
   at = 0,
   settled = 0, // the page has stood still since then
   deaf = 0; // no judgement before this moment
@@ -43,7 +43,7 @@ export function beat(gap, y) {
   if (next !== level) return;
   quick = usual < QUICK ? quick + 1 : 0;
   if (usual > SLOW && level < LEVELS.length - 1) next++;
-  else if (quick > 5 && level > (PHONE ? 1 : 0) && climbs < 2) {
+  else if (quick > 5 && level > (PHONE ? 2 : 0) && climbs < 2) {
     next--;
     climbs++; // if it turns out too much again, it stays down
     quick = 0;
