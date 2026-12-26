@@ -10,7 +10,7 @@ uniform vec2 size;
 uniform vec3 hand;    // pointer, and how strongly it lifts
 uniform float rows, time, up, dpr;
 out float part, lit;
-flat out float fill;
+out float fill;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float noise(vec2 p){
   vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -43,7 +43,7 @@ void main(){
 const FRAG = `#version 300 es
 precision mediump float;
 in float part, lit;
-flat in float fill;
+in float fill;
 uniform vec3 line, ground;
 out vec4 o;
 void main(){ o = vec4(mix(mix(ground, line, .34 + .66 * smoothstep(.02, .5, lit)), ground, fill), 1.); }`;

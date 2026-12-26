@@ -818,12 +818,13 @@ const current = () =>
     const r = el.getBoundingClientRect();
     return r.top < innerHeight * 0.5 && r.bottom > innerHeight * 0.5;
   });
+let counted = -1; // the project that the count shows
 /** Each project's name finds its form while its page comes in, and has it when the page reaches the top. */
 function compose() {
   const c = $('#count'),
     k = home.hidden ? -1 : current();
   c.classList.toggle('off', k < 0);
-  if (k >= 0) $('span', c).textContent = `${k + 1} of ${N}`;
+  if (k >= 0 && k !== counted) $('span', c).textContent = `${(counted = k) + 1} of ${N}`;
   if (calm || home.hidden) return;
   for (const el of steps) {
     const { top, bottom } = el.getBoundingClientRect();
