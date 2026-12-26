@@ -7,6 +7,7 @@ const VERT = `#version 300 es
 in vec2 at;           // x across, and which side of the line
 in float row;
 in vec2 still;        // the height of the land when nothing moves it, and how near the peak it is
+in vec2 behind;       // of the lowest line behind this one: where it would be on flat land, and how high its land is
 uniform vec2 size;
 uniform vec3 hand;    // pointer, and how strongly it lifts
 uniform float rows, time, up, dpr;
@@ -17,13 +18,14 @@ void main(){
   float base = mix(.42, 1.02, r);              // farther rows sit closer together
   vec2 d = vec2((x - hand.x) * size.x / size.y, r - hand.y);
   float land = still.x + hand.z * exp(-dot(d, d) / .022) * .34 + .012 * sin(x * 60. - time * 1.6 + r * 9.) * still.y;
-  land *= up * clamp(size.x / size.y, .5, 1.);
+  float tall = up * clamp(size.x / size.y, .5, 1.);
+  land *= tall;
   float y = base - land * .62;
   lit = land;
   part = at.y;
   fill = at.y == .5 || at.y > 1.5 ? 1. : 0.;
   float yy = y;
-  if (at.y > 1.5) yy = base + .004;            // the ground that hides what is behind it: no line behind it is lower than this
+  if (at.y > 1.5) yy = max(y, min(base, behind.x - behind.y * tall * .62) + .02 * up); // the ground hides the lines behind it, and goes no deeper than they do
   else yy += (at.y - .5) * (1.15 + r * .75) / size.y * (dpr > 1.4 ? 1. : 1.2);
   gl_Position = vec4(x * 2. - 1., 1. - yy * 2., 0., 1.);
 }`;
@@ -81,11 +83,13 @@ export function mountTerrain(host, { calm = false } = {}) {
   gl.useProgram(program);
   const uni = Object.fromEntries(['size', 'hand', 'rows', 'time', 'up', 'dpr', 'line', 'ground'].map((n) => [n, gl.getUniformLocation(program, n)]));
   // One strip for everything, with empty triangles joining the pieces. Each row is the ground below the line, then the line itself. Far rows first.
-  const list = [];
+  const list = [],
+    tall = Math.min(1, Math.max(0.5, host.clientWidth / host.clientHeight || 1)),
+    lowest = Array.from({ length: COLS + 1 }, () => [0, 0]);
   for (let r = 0; r < ROWS; r++) {
     const row = r + 0.5,
       heights = Array.from({ length: COLS + 1 }, (_, c) => land(c / COLS, row / ROWS)),
-      put = (c, side) => list.push(c / COLS, side, row, ...heights[c]);
+      put = (c, side) => list.push(c / COLS, side, row, ...heights[c], ...lowest[c]);
     for (const [a, b] of [
       [0.5, 2],
       [0, 1],
@@ -97,6 +101,9 @@ export function mountTerrain(host, { calm = false } = {}) {
       }
       put(COLS, b);
     }
+    const base = mix(0.42, 1.02, row / ROWS),
+      down = ([y, h]) => y - h * tall * 0.62;
+    heights.forEach(([h], c) => down([base, h]) > down(lowest[c]) && (lowest[c] = [base, h]));
   }
   const v = new Float32Array(list);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -105,10 +112,11 @@ export function mountTerrain(host, { calm = false } = {}) {
     ['at', 2, 0],
     ['row', 1, 8],
     ['still', 2, 12],
+    ['behind', 2, 20],
   ]) {
     const l = gl.getAttribLocation(program, n);
     gl.enableVertexAttribArray(l);
-    gl.vertexAttribPointer(l, k, gl.FLOAT, false, 20, o);
+    gl.vertexAttribPointer(l, k, gl.FLOAT, false, 28, o);
   }
   gl.uniform1f(uni.rows, ROWS);
   const css = getComputedStyle(host);
@@ -135,7 +143,7 @@ export function mountTerrain(host, { calm = false } = {}) {
     gl.uniform1f(uni.time, calm ? 0 : now / 1000);
     gl.uniform1f(uni.up, up);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, v.length / 5);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, v.length / 7);
   }
   function frame(now) {
     if (!alive || !seen) {
