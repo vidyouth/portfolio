@@ -139,6 +139,9 @@ input,
 textarea {
   caret-color: auto;
 }
+[data-split] {
+  word-spacing: 0.06em;
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -1660,7 +1663,7 @@ body:not(.flat) :is(#tower, #used).drag {
   position: relative;
   z-index: 3;
   margin: 2vh 0 0;
-  font-size: min(calc(94vw / var(--fit)), 27vh);
+  font-size: min(calc(82vw / var(--fit)), 27vh);
   line-height: 1;
 }
 #next .l .name,
@@ -2513,7 +2516,7 @@ body:not(.flat) :is(#tower, #used).drag {
     font-size: min(calc(90vw / var(--fit)), 21vw);
   }
   #next .big.m .name {
-    font-size: 12.4vw;
+    font-size: 9.8vw;
     white-space: normal;
   }
   #next .slot {

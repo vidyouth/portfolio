@@ -61,6 +61,12 @@ html = html.replace(opening, (_, code) => `<script>{
       pick(i + 1);
     }));
     document.body.append(ideas);
+    // both stay with the cover, so that they stand over nothing else
+    const show = () => {
+      const on = !document.getElementById('home').hidden && scrollY < innerHeight * 0.6;
+      tab.style.visibility = ideas.style.visibility = on ? '' : 'hidden';
+    };
+    setInterval(show, 300);
     addEventListener('load', () => pick(1));
   });
 }</script>`);
