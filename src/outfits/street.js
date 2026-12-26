@@ -267,7 +267,7 @@ gl_FragColor.rgb+=(fract(sin(dot(vUv,vec2(12.9,78.2))+time)*43758.5)-.5)*.018;
   function stop(i, eye, look) {
     if (!i) {
       eye.set(0, 2.1, 22);
-      look.set(0, phone ? 7.5 : 5.4, 0);
+      look.set(0, phone ? 7.5 : gaze, 0);
       return;
     }
     const b = boards[i - 1],
@@ -279,9 +279,10 @@ gl_FragColor.rgb+=(fract(sin(dot(vUv,vec2(12.9,78.2))+time)*43758.5)-.5)*.018;
     eye.set(b.at.x + Math.sin(turn) * far, 2.6, b.at.z + Math.cos(turn) * far);
     eye.x = clamp(eye.x, -8.5, 8.5);
     look.copy(b.at);
-    look.y -= phone ? 3.6 : 2.6;
+    look.y -= phone ? 3.6 : 1.8;
   }
   let at = null,
+    gaze = 7.6, // how high you look on the cover
     spin = 0,
     push = 0,
     grip = 9;
@@ -352,7 +353,13 @@ gl_FragColor.rgb+=(fract(sin(dot(vUv,vec2(12.9,78.2))+time)*43758.5)-.5)*.018;
       if (phone) {
         line(all.slice(0, 3), 14.4, 0, 12.4, 6.2);
         line(all.slice(3), 7.6, 0, 12.4, 6.2);
-      } else line(all, 6.35, 22 - 21.6 / (2 * Math.tan(0.4538) * cam.aspect * 0.87), 21.6, 5.2);
+      } else {
+        // the name is as wide as the screen, and hangs a little above its middle, whatever the shape of the screen
+        const tan = Math.tan((cam.fov * Math.PI) / 360),
+          away = 21.6 / (2 * tan * cam.aspect * 0.87);
+        line(all, 6.35, 22 - away, 21.6, Math.min(5.2, 0.4 * 2 * away * tan));
+        gaze = 2.1 + 22 * Math.tan(Math.atan((6.35 - 2.1) / away) - Math.atan(0.12 * tan));
+      }
     },
     frame({ p: goal, dt, mouse, t, age }) {
       // you drive there, unless it is far away

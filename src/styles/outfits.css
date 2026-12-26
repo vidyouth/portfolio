@@ -617,7 +617,7 @@
   pointer-events: none;
 }
 /* a world draws the page itself, so the canvas of the models rests until the building or a project page needs it */
-[data-world] body:not(.project, .ahead) #stage:not(.docked) {
+[data-world] body:not(.project, .ahead) #stage:not(.shown) {
   visibility: hidden;
 }
 [data-theme='orbit'] body canvas.lines {

@@ -180,7 +180,7 @@ void main(){
           l.scale.multiplyScalar(0.02 + 0.98 * grown);
         }
       });
-      on.update({ dt, still, W, point: m, letters: cover === null ? [] : on.letters, stands: on.parts.filter(({ g }) => g.visible && g.scale.x > 0.3 && Math.abs(g.position.y) < V * 0.7), mode: building ? 'building' : 'model' });
+      on.update({ dt, still, W, point: m, letters: cover === null ? [] : on.letters, stands: on.parts.filter(({ g }) => g.visible && g.scale.x > 0.3 && Math.abs(g.position.y) < V * 0.5), mode: building ? 'building' : 'model' });
       post.material.uniforms.asp.value = w / h;
       post.material.uniforms.glow.value = on.bloom ?? 0;
       renderer.setRenderTarget(target);

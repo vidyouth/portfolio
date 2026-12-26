@@ -10,6 +10,7 @@ uniform vec2 size;
 uniform vec3 hand;    // pointer, and how strongly it lifts
 uniform float rows, time, up, dpr;
 out float part, lit;
+flat out float fill;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float noise(vec2 p){
   vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -33,16 +34,17 @@ void main(){
   float y = base - land(x, r) * .62;
   lit = land(x, r);
   part = at.y;
+  fill = at.y == .5 || at.y > 1.5 ? 1. : 0.;
   float yy = y;
-  if (at.y > 1.5) yy = 1.2;                    // the ground that hides what is behind it
+  if (at.y > 1.5) yy = base + .004;            // the ground that hides what is behind it: no line behind it is lower than this
   else yy += (at.y - .5) * (1.15 + r * .75) / size.y * (dpr > 1.4 ? 1. : 1.2);
   gl_Position = vec4(x * 2. - 1., 1. - yy * 2., 0., 1.);
 }`;
 const FRAG = `#version 300 es
 precision mediump float;
 in float part, lit;
+flat in float fill;
 uniform vec3 line, ground;
-uniform float fill;
 out vec4 o;
 void main(){ o = vec4(mix(mix(ground, line, .34 + .66 * smoothstep(.02, .5, lit)), ground, fill), 1.); }`;
 
@@ -68,16 +70,19 @@ export function mountTerrain(host, { calm = false } = {}) {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
   gl.useProgram(program);
-  const uni = Object.fromEntries(['size', 'hand', 'rows', 'time', 'up', 'dpr', 'line', 'ground', 'fill'].map((n) => [n, gl.getUniformLocation(program, n)]));
-  // Two strips a row: the ground below the line, then the line itself. Far rows first.
-  const v = new Float32Array(ROWS * 2 * (COLS + 1) * 2 * 3);
-  let i = 0;
+  const uni = Object.fromEntries(['size', 'hand', 'rows', 'time', 'up', 'dpr', 'line', 'ground'].map((n) => [n, gl.getUniformLocation(program, n)]));
+  // One strip for everything, with empty triangles joining the pieces. Each row is the ground below the line, then the line itself. Far rows first.
+  const list = [];
   for (let r = 0; r < ROWS; r++)
     for (const [a, b] of [
       [0.5, 2],
       [0, 1],
-    ])
-      for (let c = 0; c <= COLS; c++) for (const side of [a, b]) v.set([c / COLS, side, r + 0.5], 3 * i++);
+    ]) {
+      list.push(0, a, r + 0.5);
+      for (let c = 0; c <= COLS; c++) list.push(c / COLS, a, r + 0.5, c / COLS, b, r + 0.5);
+      list.push(1, b, r + 0.5);
+    }
+  const v = new Float32Array(list);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
   for (const [n, k, o] of [
@@ -107,18 +112,13 @@ export function mountTerrain(host, { calm = false } = {}) {
     last = 0;
   const hand = { x: 0.5, y: 0.5 },
     goal = { x: 0.5, y: 0.5 };
-  const strip = (COLS + 1) * 2;
   function draw(now) {
     if (!W) return;
     gl.uniform3f(uni.hand, hand.x, hand.y, lift);
     gl.uniform1f(uni.time, calm ? 0 : now / 1000);
     gl.uniform1f(uni.up, up);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    for (let r = 0; r < ROWS; r++)
-      for (const f of [1, 0]) {
-        gl.uniform1f(uni.fill, f);
-        gl.drawArrays(gl.TRIANGLE_STRIP, (r * 2 + (f ? 0 : 1)) * strip, strip);
-      }
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, v.length / 3);
   }
   function frame(now) {
     if (!alive || !seen) {

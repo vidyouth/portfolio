@@ -513,21 +513,22 @@ function label(list, slot, u, h) {
     for (const [k, v] of Object.entries({ y: `${y.toFixed(1)}px`, w: `${Math.hypot(dx, dy).toFixed(1)}px`, a: `${Math.atan2(-dy, dx).toFixed(4)}rad` })) items[i].style.setProperty('--' + k, v);
   });
 }
-/* The canvas normally stays fixed and the models are moved to follow the page, which leaves them a frame
-   behind a fast scroll. The building stands still on its page, so there the canvas is part of the page
-   and scrolls with it, as smoothly as the words do. */
-const dock = { at: null, x: 0, y: 0 }; // the element that holds the canvas, and where the canvas is on the screen
-const berth = document.createComment('the canvas'); // its own place
+/* The canvas normally stays fixed and the models are moved to follow the page, which can leave them a frame
+   behind a fast scroll. The building stands still on its page, so there the canvas is laid on the page itself
+   and scrolls with it, as smoothly as the words do. It never moves to another place in the document: that made
+   the page stop for a moment on some computers. */
+const dock = { at: null, x: 0, y: 0 }; // 'cover' or 'skills' while the building stands there, and where the canvas is on the screen
+const berth = document.createComment('the canvas'); // behind it stand the worlds
 canvas.before(berth);
 function moor() {
   if (!gl) return;
-  const a = !M || open || home.hidden ? null : ys > M.stops[0].at(-1).a ? $('.shelf') : ys < M.H * 0.9 && !places.on ? $('#open') : null;
+  const a = !M || open || home.hidden ? null : ys > M.stops[0].at(-1).a ? 'skills' : ys < M.H * 0.9 && !places.on ? 'cover' : null;
   if (a !== dock.at) {
     const was = canvas.getBoundingClientRect();
     dock.at = a;
-    a ? a.append(canvas) : berth.after(canvas);
-    canvas.classList.toggle('docked', !!a);
-    if (!a) canvas.style.cssText = '';
+    canvas.classList.toggle('shown', !!a);
+    // beside a list of skills that is longer than the screen the building doesn't move, so there the canvas needn't either
+    canvas.classList.toggle('docked', a === 'cover' || (!!a && getComputedStyle($('.shelf')).position !== 'sticky'));
     fit(a);
     const at = canvas.getBoundingClientRect(),
       u = VIEW / M.H;
@@ -537,14 +538,14 @@ function moor() {
   dock.x = at.left;
   dock.y = at.top;
 }
-/** Lays the docked canvas out: on the cover it is the screen itself, beside the skills its middle is the middle of the building. */
+/** Lays the canvas on the page: on the cover it is the first screen, beside the skills its middle is the middle of the building. */
 function fit(a) {
-  if (a) {
-    const b = a.getBoundingClientRect(),
-      s = $('#used').getBoundingClientRect(),
-      css = { left: -b.left - a.clientLeft, top: a.id ? 0 : Math.round(s.top + s.height / 2 - M.H / 2 - b.top - a.clientTop), width: M.W };
-    for (const [k, v] of Object.entries(css)) if (canvas.style[k] !== `${v}px`) canvas.style[k] = `${v}px`;
+  let top = '';
+  if (a === 'skills' && canvas.classList.contains('docked')) {
+    const s = $('#used').getBoundingClientRect();
+    top = `${Math.round(s.top + scrollY + s.height / 2 - M.H / 2)}px`;
   }
+  if (canvas.style.top !== top) canvas.style.top = top;
 }
 let whirl = 0; // how far the building has turned in a change of outfit
 let look = 0, // the building on the cover turns with the pointer
