@@ -305,6 +305,14 @@ test('contact shows the email address, GitHub and LinkedIn', async ({ page }) =>
   await expect(mail).toHaveAttribute('href', /^mailto:[^@]+@gmail\.com$/);
   await expect(mail).toHaveText(/^\S+@gmail\.com$/);
   await expect(page.locator('.reach .btn')).toHaveText(['GitHub', 'LinkedIn']);
+  await expect(page.locator('.reach .btn').last()).toHaveAttribute('href', 'https://www.linkedin.com/in/vidyuth-baraneetharan/');
+});
+
+test('only the fields of the form can show a typing cursor', async ({ page }) => {
+  await page.goto('/');
+  const caret = (at: string) => page.locator(at).first().evaluate((e) => getComputedStyle(e).caretColor);
+  for (const at of ['h1', '.name', '#end h2']) expect(await caret(at), at).toBe('rgba(0, 0, 0, 0)');
+  expect(await caret('#end textarea')).not.toBe('rgba(0, 0, 0, 0)');
 });
 
 test('the loading page shows once a visit and makes way for the site', async ({ page }) => {

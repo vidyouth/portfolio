@@ -132,6 +132,12 @@
 html {
   scroll-padding-top: var(--bar);
   overflow-x: clip;
+  /* with "caret browsing" (F7) on, Chrome blinks a typing line in any text that was clicked */
+  caret-color: transparent;
+}
+input,
+textarea {
+  caret-color: auto;
 }
 body {
   margin: 0;
