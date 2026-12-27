@@ -1,7 +1,7 @@
 // Plays a change of outfit: a canvas over the page that shows the old page turning into the new one (ways.js).
 // Under it the real page changes at once and goes home, so that what you see at the end is already there.
 import * as THREE from 'three';
-import { hush, sharpness } from '../site/pace.js';
+import { hush, isModest, sharpness } from '../site/pace.js';
 import { picture } from './picture';
 import { shout, streets } from './sets';
 import { HEAD, PLAN, WAYS, clamp, smooth } from './ways';
@@ -37,7 +37,7 @@ function make() {
     new THREE.WebGLRenderTarget(4, 4, { samples: 4, resolveDepthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const page = () =>
     Object.assign(new THREE.CanvasTexture(document.createElement('canvas')), {
-      colorSpace: THREE.SRGBColorSpace,
+      colorSpace: THREE.NoColorSpace, // the shaders turn it into light themselves (lin): for the browser that takes six times as long
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter,
     });
@@ -182,7 +182,7 @@ export function change(theme, site, from) {
   const size = () => {
     W = document.documentElement.clientWidth;
     H = innerHeight;
-    const d = sharpness(1, Math.min(1.6, Math.max(1.25, devicePixelRatio)));
+    const d = sharpness(1, isModest() ? 1.1 : Math.min(1.6, Math.max(1.25, devicePixelRatio)));
     it.gl.setPixelRatio(d);
     it.gl.setSize(W, H, false);
     it.M.setSize(Math.round(W * d), Math.round(H * d));
