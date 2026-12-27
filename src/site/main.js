@@ -19,7 +19,7 @@ import { picker } from './picker.js';
 import { change } from '../change/stage';
 import { plan } from '../change/plan';
 import { COLOURS } from './models.js';
-import { beat, hush, least, sharpness } from './pace.js';
+import { beat, hush, least, meet, sharpness } from './pace.js';
 import { art } from './art';
 import { BRIEF, PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
@@ -267,6 +267,7 @@ async function build() {
   const model = await loadModels();
   arrived(0.6);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  meet(renderer.getContext());
   renderer.setClearColor(0, 0);
   // No tone mapping: a lit paper model should match the paper of the page.
   renderer.toneMapping = THREE.NoToneMapping;

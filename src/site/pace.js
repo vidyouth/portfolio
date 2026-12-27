@@ -49,6 +49,14 @@ export function beat(gap, y) {
     quick = 0;
   }
 }
+let modest = false;
+/** Tells it which graphics card draws: one that shares the processor's memory gets fewer dots in the outfits that fill the screen. */
+export const meet = (gl) => {
+  const more = gl.getExtension('WEBGL_debug_renderer_info'),
+    name = more ? gl.getParameter(more.UNMASKED_RENDERER_WEBGL) : '';
+  modest = /intel|radeon\(tm\) (vega|graphics)/i.test(name) && !/\barc\b/i.test(name);
+};
+export const isModest = () => modest;
 /** Canvas pixels for each pixel of the page, between `low` and `high`. */
 export const sharpness = (low, high) => {
   const most = Math.min(high, Math.sqrt(MOST / (innerWidth * innerHeight)));
