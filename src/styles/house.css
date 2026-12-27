@@ -1,7 +1,7 @@
 /* House: the building cut open (src/outfits/house.js). The canvas draws the rooms and what is painted in them. The words of
    a project stand on the cut face of the floor under its room, so they are always on plain paper. */
 /* only here a room does something */
-:root:not([data-world='house']) .step :is(.try, .told) {
+:root:not([data-world='house']) :is(.try, .told) {
   display: none;
 }
 :root[data-world='house'] {
@@ -195,6 +195,155 @@
       background: var(--terracotta);
       color: #fff;
     }
+  }
+}
+/* A project page starts in the room of the project, and what there is to read is drawn over it like a blind. At the end the
+   blind is up again, and you look into the next room. */
+:root[data-world='house'] body.project {
+  & #stage,
+  & #hero .slot,
+  & #next .slot {
+    display: none;
+  }
+  & #page > section {
+    position: relative;
+    z-index: 1;
+  }
+  & #hero {
+    min-height: 100vh;
+    background: none;
+    color: var(--ink);
+  }
+  & #hero > .back {
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  & #hero > .front {
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--slab);
+    padding: 0 max(20px, 1.7vw);
+    background: var(--bg);
+  }
+  & #hero .btn:not(.line) {
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: none;
+  }
+  & #hero .btn:hover {
+    background: var(--terracotta);
+    color: #fff;
+    box-shadow: none;
+  }
+  & #intro {
+    display: grid;
+    grid-template-columns: 24vw minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 3.4vw;
+    width: auto;
+    height: 100%;
+    margin: 0;
+    animation: words-in 0.5s backwards;
+    & .sub {
+      margin: 0;
+      font-size: clamp(17px, 1.55vw, 24px);
+      line-height: 1.12;
+      text-wrap: balance;
+    }
+    & :is(.tag, .told) {
+      grid-column: 2;
+      margin: 0;
+      font-size: clamp(14px, 1.12vw, 18px);
+      line-height: 1.32;
+    }
+    & .told,
+    &.telling .tag {
+      display: none;
+    }
+    &.telling .told {
+      display: block;
+    }
+    & .row {
+      grid-column: 3;
+      flex-wrap: nowrap;
+      margin: 0;
+    }
+  }
+  & #next {
+    background: none;
+    & .big {
+      min-height: 100vh;
+      padding: 0;
+      background: none;
+      color: var(--ink);
+    }
+    & .big .name {
+      opacity: 0;
+    }
+    & small {
+      position: absolute;
+      left: max(20px, 1.7vw);
+      bottom: 0;
+      height: var(--slab);
+      display: flex;
+      align-items: center;
+      font-size: clamp(20px, 2.2vw, 34px);
+      letter-spacing: -0.03em;
+    }
+    & > p {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      height: var(--slab);
+      align-items: center;
+      margin: 0;
+      padding-block: 0;
+    }
+  }
+}
+@keyframes words-in {
+  from {
+    opacity: 0;
+  }
+}
+/* No wall you read from is bare: the sun falls on it through a window, a tree or a stair (scripts/artwork/daylight.py). */
+:root[data-world='house'] body :is(#about, #work, #skills, .story, .live-arch, .learned, .facts-band) {
+  --light: url('../assets/light/window.webp');
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -7% 0;
+    background: var(--light) center / 100% 100% var(--bg);
+    background-blend-mode: multiply;
+    pointer-events: none;
+  }
+}
+:root[data-world='house'] body :is(.live-arch, #skills) {
+  --light: url('../assets/light/tree.webp');
+}
+:root[data-world='house'] body :is(.learned, #work) {
+  --light: url('../assets/light/stair.webp');
+}
+/* the light moves a little as you read past it */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-world='house'] body :is(#about, #work, #skills, .story, .live-arch, .learned)::before {
+      animation: daylight linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@keyframes daylight {
+  from {
+    transform: translateY(-6%);
+  }
+  to {
+    transform: translateY(6%);
   }
 }
 /* On a phone the floors are thicker, and hold the words. The name stands on all three storeys. */

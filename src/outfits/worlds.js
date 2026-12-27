@@ -87,13 +87,13 @@ export function worlds(about, before) {
       return on?.ready;
     },
     /** `p` is how far down the projects you are, or null when nothing of it can be seen. */
-    draw({ p, held, dt, now, mouse, pick }) {
+    draw({ p, held, dt, now, mouse, pick, step }) {
       if (!on) return;
       on.canvas.hidden = p === null;
       if (p === null) return;
       size(on);
       age += dt;
-      on.frame({ p, held, dt, t: about.calm ? 3 : now, age, mouse, pick });
+      on.frame({ p, held, dt, t: about.calm ? 3 : now, age, mouse, pick, step });
     },
   };
 }

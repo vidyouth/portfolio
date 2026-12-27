@@ -210,9 +210,9 @@ function changeTo(theme, from) {
 }
 /** In House: the object in the room moves, and the words under it say what the project measured. */
 function tryIt(b) {
-  const box = b.closest('.what'),
+  const box = b.closest('.what, #intro'),
     told = $('.told', box);
-  places?.on?.run?.(steps.indexOf(b.closest('.step')) + 1);
+  places?.on?.run?.(steps.findIndex((el) => el.dataset.slug === b.dataset.try) + 1);
   told.textContent = TRY[b.dataset.try][1];
   box.classList.add('telling');
 }
@@ -411,8 +411,16 @@ function visitWorld(dt, now) {
       if (s && !calm) held = clamp((scrollY - s.top) / (HOLD * M.H), 0, 1);
     }
   }
-  places.draw({ p, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick });
-  if (p === null) return;
+  // in House a project page starts in its room, and ends with a look into the next one
+  let step = 0;
+  if (indoors()) {
+    const slot = $('#next .big').getBoundingClientRect(),
+      i = steps.findIndex((el) => el.dataset.slug === page.dataset.slug);
+    if (scrollY < screen()) [p, step] = [i + 1, scrollY / screen()];
+    else if (slot.top < screen() && slot.bottom > 0) [p, step] = [((i + 1) % N) + 1, clamp(slot.top / screen(), 0, 1)];
+  }
+  places.draw({ p, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick, step: calm ? 0 : step });
+  if (p === null || indoors()) return;
   if (root.dataset.world === 'house') root.style.setProperty('--cover', clamp(1 - p * 5, 0, 1).toFixed(2));
   // the words of a project show while you stand in front of it
   const at = places.on.at ?? p;
@@ -421,6 +429,9 @@ function visitWorld(dt, now) {
     if (el.dataset.show !== show) el.style.setProperty('--show', (el.dataset.show = show));
   });
 }
+const screen = () => canvas.clientHeight || innerHeight;
+/** A project page in House, where the room is the first thing you see. */
+const indoors = () => root.dataset.world === 'house' && !page.hidden;
 const hand = { x: 0, y: 0 }; // follows the pointer
 let planet = null;
 /** Puts the planet behind the page, or takes it away. */
@@ -695,7 +706,7 @@ let ys = 0,
   sharp = 0; // canvas pixels per page pixel
 const step = calm || touch ? null : glide(); // the page's own movement
 /** False while nothing of the 3D scene can be seen. */
-const onStage = () => (page.hidden || scrollY <= innerHeight || !!ahead) && (open || !M || bodies.some((o) => o.k >= 0.01) || near(scrollY));
+const onStage = () => !indoors() && (page.hidden || scrollY <= innerHeight || !!ahead) && (open || !M || bodies.some((o) => o.k >= 0.01) || near(scrollY));
 function frame(now) {
   if (!running) return;
   requestAnimationFrame(frame);
@@ -1023,6 +1034,8 @@ function visit(path) {
   const el = source(path);
   if (PREVIEW) history.pushState({ path }, '');
   else history.pushState(null, '', path);
+  // in House you are standing in the room already
+  if (root.dataset.world === 'house' && (el?.matches('.field') || el?.matches('#next .big'))) return show();
   travel(el, () => $('#hero'));
 }
 /** Changes the page while `from` grows into the element that `to` finds on the new page. */
@@ -1105,7 +1118,7 @@ function enter(root, first) {
     stop.push(typeof field === 'function' ? field : field?.stop, gl && mountTerrain(room, { calm }), mountThread(root, { calm }));
   }
   if (gl) {
-    const spreads = $$(places.on || outfit()?.world ? '#hero, .number, #next .big' : '.step, #hero, .number, #next .big', root).map((el) => ({
+    const spreads = $$(outfit()?.id === 'house' ? '.number' : places.on || outfit()?.world ? '#hero, .number, #next .big' : '.step, #hero, .number, #next .big', root).map((el) => ({
       el,
       id: P.findIndex((p) => p.slug === el.dataset.slug),
       words: $$('.name, .what, #intro, nav, small, .number p', el),

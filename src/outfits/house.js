@@ -32,7 +32,7 @@ uniform sampler2D day,night,parts,name,titles,grain;
 uniform highp sampler2DShadow sunMap;
 uniform mat4 sunAt,nameAt,titleAt[9];
 uniform vec3 sun,sunTone,origin[9],field[9],paint[9],tint[7];
-uniform float stretch,nights,named[9],titled[9],lit[9],soft;
+uniform float stretch,inner,nights,named[9],titled[9],lit[9],soft;
 `;
 const VERTEX = /* glsl */ `
 attribute vec4 look; // colour, part, room, stretch
@@ -50,7 +50,7 @@ vec3 place(out vec3 n){
   vec3 p=spin(q,(position+alt*c.w-c.xyz)*vec3(1.,m.w,1.))+c.xyz+m.xyz;
   n=spin(q,normal);
   p.x+=look.w*stretch;
-  if(look.x>5.5)p.x*=1.002; // no gap between two rooms
+  if(look.x>5.5&&abs(position.x)>inner+.1)p.x*=1.002; // no gap between two rooms
   return p;
 }`;
 
@@ -201,6 +201,7 @@ export default function house({ projects, word, calm, area }) {
       paint: { value: each((s) => raw(PAINT[s])) },
       tint: { value: TINT.map((c) => raw(c ?? '#fff')) },
       stretch: { value: 0 },
+      inner: { value: 0 }, // half of how wide a room was made
       nights: { value: 0 },
       named: { value: each(() => 1) },
       titled: { value: each(() => 0) },
@@ -438,6 +439,7 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
   function lay() {
     const { slab, w } = SHAPES[shape];
     cell = (TALL * W) / (H - bar);
+    U.inner.value = w / 2;
     U.stretch.value = (cell - WALL - w) / 2;
     ORDER.forEach((_, i) => {
       centre(i, U.origin.value[i]);
@@ -545,9 +547,11 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     set night(v) {
       U.nights.value = v;
     },
-    frame({ p, dt, t, age, mouse, pick = -1 }) {
+    frame({ p, dt, t, age, mouse, pick = -1, step = 0 }) {
       if (!ready) return;
       stand(p, eye);
+      eye.z *= 1 - 0.13 * ease(step); // a step into the room
+      eye.y -= 0.35 * ease(step);
       // the first time you stand in a room, it shows you what it does
       const here = Math.round(p);
       if (!calm && here && Math.abs(p - here) < 0.03 && !played.has(here)) this.run(here);
