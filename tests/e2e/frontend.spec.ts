@@ -602,6 +602,7 @@ test('Zoom: the next poster is in this one, and a click on it goes in', async ({
   const first = page.locator('.step').first();
   await expect(first.locator('.what')).toHaveCSS('opacity', '1');
   await expect(first.locator('.what')).toContainText('Open project');
+  await first.locator('a.btn').click({ trial: true }); // nothing lies over the button
   // the ring in the first poster holds the second
   const { width, height } = page.viewportSize()!;
   if (!isMobile) {

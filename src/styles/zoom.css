@@ -54,6 +54,7 @@
   }
   /* the projects: the title is the canvas's, and its place on the page is the link */
   & #tour {
+    isolation: isolate; /* the building of looks stands in front of it */
     & .step {
       color: var(--ink-on);
     }
@@ -77,7 +78,11 @@
       opacity: 0;
     }
     & .step .inside {
+      z-index: 5; /* its button lies over the link that is the poster */
       height: 100vh;
+    }
+    & .step a.btn {
+      pointer-events: auto;
     }
     & .step .figure {
       display: none;
