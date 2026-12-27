@@ -57,7 +57,8 @@
   --ease: cubic-bezier(0.2, 0.75, 0.15, 1);
 }
 /* The dark and red colours. The list of looks in the running head chooses between them. */
-[data-theme='dark'] {
+[data-theme='dark'],
+[data-theme='house'][data-lamps] {
   color-scheme: dark;
   --bg: #161513;
   --fg: #ece7dc;

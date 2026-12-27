@@ -21,6 +21,7 @@ const looks = Object.fromEntries([['dark', ''], ['red', ''], ...OUTFITS.map((o) 
       try {
         const theme = localStorage.getItem('theme') ?? FIRST;
         if (Object.hasOwn(looks, theme)) document.documentElement.dataset.theme = theme;
+        if (theme === 'house' && localStorage.getItem('lamps')) document.documentElement.dataset.lamps = 'on';
         if (looks[theme]) document.documentElement.dataset.struck = looks[theme];
       } catch {}
       // the loading page shows once a visit

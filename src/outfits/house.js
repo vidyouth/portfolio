@@ -493,6 +493,9 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     Y = new THREE.Vector3();
   const was = { x: 0, y: 0 };
   let fromOutside = false,
+    lampsOn = false,
+    evening = null, // how dark it is outside
+    struck = 9, // seconds since the lamps went on
     lamps = null, // the rooms that are chosen
     since = 0; // for how long
   let loose = 0; // how much the pointer has moved lately
@@ -569,15 +572,23 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     /**
      * At the end of the page the whole house comes back. `dusk` is how far the evening is, `seat` where the house stands on
      * the page ({ x, y, w } in pixels, and `k`: 0 it fills the page, 1 it stands there), `chosen` the projects whose lamps
-     * are on, and `greeting` whether the visitor is greeted.
+     * are on, and `greeting` whether the visitor is greeted. `night` is when the visitor has put the lamps on.
      */
-    frame({ p, dt, t, age, mouse, pick = -1, step = 0, dusk = 0, seat = null, chosen = null, greeting = false }) {
+    frame({ p, dt, t, age, mouse, pick = -1, step = 0, dusk = 0, seat = null, chosen = null, greeting = false, night = false }) {
       if (!ready) return;
       if (greeting !== (sign !== null)) {
         sign = greeting ? (area.dataset.greet || 'HELLO') : null;
         name.paint();
       }
-      U.nights.value = ease(dusk);
+      if (night !== lampsOn) {
+        lampsOn = night;
+        // the sun goes down, and then the lamps go on, room by room
+        if (evening !== null && night && !calm) U.lit.value.fill(0.12);
+        struck = 0;
+      }
+      struck += dt;
+      evening = evening === null || calm ? +night : clamp(evening + (night ? dt : -dt) / 0.7);
+      U.nights.value = Math.max(ease(dusk), ease(evening));
       stand(p, eye);
       eye.z *= 1 - 0.13 * ease(step); // a step into the room
       eye.y -= 0.35 * ease(step);
@@ -594,7 +605,7 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
         on = calm ? { x: 0, y: 0 } : { x: mouse.x * much, y: mouse.y * much },
         inside = ease(p),
         sway = mix(6, 2.6, inside);
-      if (U.nights.value < 1) sunlight(on, p);
+      if (U.nights.value < 1 || !sunWas.lengthSq()) sunlight(on, p); // once at least, because the shader wants its shadows
       const come = calm ? 0 : (1 - clamp(age / 2.8)) ** 4 * (1 - inside); // you arrive from the side, and the name falls into place
       const ox = on.x * sway - come * 34,
         oy = mix(...RAISED, inside) - on.y * sway * 0.5 + come * 12,
@@ -608,7 +619,7 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
           y = (mix(bar, seat.y, aside) + ((H - bar) * s) / 2 - (H + bar) / 2) * u;
         aimed(cam, x, y, eye.z, ox - x, oy - y, true, ((H - bar) / 2) * u);
       } else aimed(cam, eye.x, eye.y, eye.z, ox, oy);
-      for (const i of [2, 4]) U.paint.value[i].copy(DAY).lerp(NIGHT, 1 - aside); // walls that are dim by lamplight
+      U.paint.value[4].copy(DAY).lerp(NIGHT, 1 - Math.max(aside, p ? evening : 0)); // a wall that is dim by lamplight
       if (chosen !== lamps) [lamps, since] = [chosen, 0];
       since += dt;
       ORDER.forEach((_, i) => {
@@ -617,6 +628,7 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
         // and the lamps go on and off one after the other
         if (chosen && i && aside) want = since < i * 0.055 && !calm ? U.lit.value[i] : chosen.has(ORDER[i]) ? 1.5 : 0.1;
         else if (aside) want = 1.15;
+        if (night && struck < 0.45 + i * 0.09 && U.lit.value[i] < want) want = U.lit.value[i];
         U.lit.value[i] += (want - U.lit.value[i]) * (1 - Math.exp(-dt * 9));
         const near = i ? clamp(1.35 - Math.abs(p - i) * 1.6) : 0;
         U.titled.value[i] = i && aside ? aside : ease(near);

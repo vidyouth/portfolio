@@ -402,6 +402,35 @@ test('House is what you see first: every room is a link, and does something', as
   expect(found).toEqual([]);
 });
 
+test('House has a light switch, and a skill lights the rooms that use it', async ({ page }) => {
+  test.setTimeout(90_000);
+  await wearing(page, 'house');
+  const found = problems(page);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await page.goto('/');
+  const html = page.locator('html'),
+    lamps = page.locator('#lamps');
+  await lamps.click();
+  await expect(lamps).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(32, 32, 30)');
+  // the evening stays when you come back, and every page has it
+  await page.goto('/projects/quill/');
+  await expect(html).toHaveAttribute('data-lamps', 'on');
+  await lamps.click();
+  await expect(html).not.toHaveAttribute('data-lamps', /./);
+  await page.goto('/');
+  const skill = page.locator('#groups button', { hasText: 'SHAP' });
+  await skill.scrollIntoViewIfNeeded();
+  await skill.click();
+  await expect(page.locator('#proof')).toContainText('used in');
+  await expect(page.locator('canvas.house')).toBeVisible();
+  // the first button on the cover is not under the links of the rooms
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.locator('.cover [data-go="tour"]').click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  expect(found).toEqual([]);
+});
+
 test('Original has no lightning', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('theme', ''));
   await page.goto('/');

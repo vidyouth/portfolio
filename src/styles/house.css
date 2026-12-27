@@ -1,8 +1,68 @@
 /* House: the building cut open (src/outfits/house.js). The canvas draws the rooms and what is painted in them. The words of
    a project stand on the cut face of the floor under its room, so they are always on plain paper. */
 /* only here a room does something */
-:root:not([data-world='house']) :is(.try, .told) {
+:root:not([data-world='house']) :is(.try, .told, #lamps, [data-lamps]) {
   display: none;
+}
+:root[data-lamps] .unlit,
+:root:not([data-lamps]) .alight {
+  display: none;
+}
+/* The light switch in the running head. With the lamps on the page around the house is dark too (site.css). */
+:root[data-lamps] {
+  --bg: #20201e; /* as house.js paints it */
+  --head: #20201efe;
+  --sheet: #2b2a27;
+  --f-paper: #2b2a27;
+}
+#lamps {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  margin: 0 clamp(4px, 1vw, 16px) 0 clamp(16px, 2.4vw, 36px);
+  font-size: 15px;
+  & i {
+    position: relative;
+    width: 17px;
+    height: 27px;
+    border: 1.5px solid currentColor;
+  }
+  & i::before {
+    content: '';
+    position: absolute;
+    inset: 3px 3px calc(50% + 0.5px);
+    background: currentColor;
+    transition: transform 0.18s var(--ease);
+  }
+  &[aria-pressed='false'] i::before {
+    transform: translateY(calc(100% + 1px));
+  }
+  &[aria-pressed='true'] i {
+    background: #f3c98a;
+    color: var(--ink);
+    border-color: #f3c98a;
+  }
+  &:hover i {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+@media (max-width: 760px) {
+  #lamps span {
+    display: none;
+  }
+  #lamps {
+    min-width: 44px;
+    justify-content: center;
+    margin: 0;
+  }
+}
+@media (max-aspect-ratio: 19/20), (max-width: 1240px) {
+  :root[data-world] body #open .cover [data-lamps] {
+    display: none;
+  }
 }
 :root[data-world='house'] {
   --world: var(--bg);
@@ -44,6 +104,7 @@
     display: block;
     height: calc(100vh - var(--bar));
     opacity: var(--cover, 1);
+    pointer-events: none; /* the buttons in the first room are under it */
     & li {
       --y: 0;
       left: calc(var(--col) * 33.333%);
@@ -58,6 +119,7 @@
     & a {
       position: absolute;
       inset: 0 calc(0.5vw + 1px);
+      pointer-events: auto;
       padding: 12px 14px;
       font-size: clamp(14px, 1.05vw, 18px);
       text-shadow: none;
@@ -67,10 +129,13 @@
       top: 0;
       bottom: calc(var(--slab) / -3);
       padding: 0 14px;
-      display: flex;
-      align-items: flex-end;
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      align-content: end;
       line-height: calc(var(--slab) / 3);
-      color: #20201e;
+      color: var(--fg);
     }
     & a:focus-visible {
       outline-offset: -4px;
@@ -81,9 +146,9 @@
   }
   /* the projects */ 
   & #tour {
-    --on: var(--ink) !important;
+    --on: var(--fg) !important;
     & .step {
-      color: var(--ink);
+      color: var(--fg);
     }
     & .step h2 {
       z-index: 4;
@@ -169,19 +234,19 @@
       grid-area: 2 / 3 / 4 / 4;
       margin: 0 -2.4vw 0 0;
       background: none;
-      color: var(--ink);
-      box-shadow: inset 0 0 0 1.5px var(--ink);
+      color: var(--fg);
+      box-shadow: inset 0 0 0 1.5px var(--fg);
     }
     & .step a.btn {
       grid-area: 2 / 4 / 4 / 5;
       margin: 0;
-      background: var(--ink);
-      color: var(--paper);
+      background: var(--fg);
+      color: var(--bg);
       box-shadow: none;
     }
     & .step .try:hover {
-      background: var(--ink);
-      color: var(--paper);
+      background: var(--fg);
+      color: var(--bg);
     }
     & .step a.btn:hover {
       background: var(--terracotta);
@@ -204,7 +269,7 @@
   & #hero {
     min-height: 100vh;
     background: none;
-    color: var(--ink);
+    color: var(--fg);
   }
   & #hero > .back {
     opacity: 0;
@@ -220,8 +285,8 @@
     background: var(--bg);
   }
   & #hero .btn:not(.line) {
-    background: var(--ink);
-    color: var(--paper);
+    background: var(--fg);
+    color: var(--bg);
     box-shadow: none;
   }
   & #hero .btn:hover {
@@ -269,7 +334,7 @@
       min-height: 100vh;
       padding: 0;
       background: none;
-      color: var(--ink);
+      color: var(--fg);
     }
     & .big .name {
       opacity: 0;
@@ -461,7 +526,7 @@
     position: absolute;
     z-index: -1;
     inset: -7% 0;
-    background: var(--light) center / 100% 100% var(--bg);
+    background: var(--light) center / 100% 100% var(--wall, var(--bg));
     background-blend-mode: multiply;
     pointer-events: none;
   }
@@ -471,6 +536,9 @@
 }
 :root[data-world='house'] body :is(.learned, #work) {
   --light: url('../assets/light/stair.webp');
+}
+:root[data-lamps] body {
+  --wall: #35322c; /* by moonlight */
 }
 /* the light moves a little as you read past it */
 @supports (animation-timeline: view()) {
@@ -663,5 +731,23 @@
   :root[data-world='house'] body.home #foot {
     width: auto;
     padding: 20px 16px 28px;
+  }
+}
+/* the wall behind the first words is light by day and by lamplight */
+@media (min-aspect-ratio: 19/20) {
+  :root[data-world='house'][data-lamps] body #open .cover {
+    color: #20201e;
+    & .btn {
+      background: #20201e;
+      color: #f1eee7;
+    }
+    & .btn.line {
+      background: none;
+      color: #20201e;
+      box-shadow: inset 0 0 0 1.5px #20201e;
+    }
+  }
+  :root[data-world='house'][data-lamps] body #plan li:nth-child(4) a {
+    color: #f1eee7;
   }
 }

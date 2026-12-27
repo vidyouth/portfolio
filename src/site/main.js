@@ -142,6 +142,7 @@ function wear(theme, struck) {
   else delete root.dataset.theme;
   if (on && !on.paper) root.dataset.struck = on.live ? 'live' : 'calm';
   else delete root.dataset.struck;
+  lamps();
   pressed();
   if (gl) tone(struck);
   behind(struck);
@@ -150,6 +151,20 @@ function wear(theme, struck) {
   keep('theme', theme);
   found();
 }
+/** Evening in House: the sun goes down, the lamps go on, and the page turns dark with it. */
+function lamps(on = !!keep('lamps')) {
+  const lit = on && root.dataset.theme === 'house';
+  if (lit) root.dataset.lamps = 'on';
+  else delete root.dataset.lamps;
+  $('#lamps').setAttribute('aria-pressed', lit);
+}
+for (const b of [$('#lamps'), ...$$('[data-lamps]', home)])
+  b.addEventListener('click', () => {
+    const on = !root.dataset.lamps;
+    keep('lamps', on ? '1' : '');
+    lamps(on);
+  });
+lamps();
 /** To the top of the homepage, at once. */
 function goHome() {
   if (root.dataset.wall) hang(null, { now: true });
@@ -452,7 +467,7 @@ function visitWorld(dt, now) {
       };
     }
   }
-  places.draw({ p, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick, step: calm ? 0 : step, ...evening });
+  places.draw({ p, night: !!root.dataset.lamps, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick, step: calm ? 0 : step, ...evening });
   if (p === null || indoors()) return;
   if (root.dataset.world === 'house') root.style.setProperty('--cover', clamp(1 - p * 5, 0, 1).toFixed(2));
   // the words of a project show while you stand in front of it

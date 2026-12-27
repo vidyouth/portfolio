@@ -45,6 +45,7 @@ const data = JSON.stringify({ projects, profile }).replaceAll('<', '\\u003c');
       <a href="/#work" data-go="work">Experience</a>
       <a href="/#end" data-go="end">Contact</a>
     </nav>
+    <button type="button" id="lamps" aria-pressed="false" title="Turn the lamps on or off"><i aria-hidden="true"></i><span>Lamps</span></button>
     <Fragment set:html={pickerHtml} />
   </header>
   <div id="count" class="off"><span>1 of {projects.length}</span><button type="button">Skip to all projects</button></div>
