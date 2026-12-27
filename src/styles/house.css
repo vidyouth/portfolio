@@ -638,7 +638,7 @@
       top: calc(100svh - var(--slab) / 3);
       width: 100%;
       height: calc(var(--slab) / 3);
-      padding: 0 12px;
+      padding: 18px 12px 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -659,8 +659,32 @@
         font-size: 14px;
       }
     }
-    & #plan a {
+    /* the names stand on the floor under each room */
+    & #plan a,
+    & #plan li:is(:nth-child(1), :nth-child(3), :nth-child(5), :nth-child(8), :nth-child(n + 6)) a {
+      inset: 0 5px;
+      bottom: -22px;
+      padding: 0;
+      display: block;
+      align-content: end;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
       font-size: 0;
+      line-height: 20px;
+      color: var(--fg);
+    }
+    & #plan li a[data-nick]::after {
+      content: attr(data-nick);
+      font-size: 12px;
+      line-height: 20px;
+      letter-spacing: -0.02em;
+    }
+    & #plan li {
+      height: calc(var(--storey) * 0.71);
+    }
+    & #plan li:nth-child(4) a {
+      color: var(--fg);
     }
     & #tour .step .what {
       grid-template-columns: 1fr 1fr;

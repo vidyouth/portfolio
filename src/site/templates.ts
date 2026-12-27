@@ -98,7 +98,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
   </div>
   <span class="slot" id="tower"></span>
   <p id="hooks" class="tip posters">${projects.map((p, i) => `<button type="button" data-hang="${i + 1}">${esc(short(p))}</button>`).join('')}<button type="button" data-hang="me">About, experience and contact</button></p>
-  <ul id="plan" class="plan" aria-label="Projects in this building">${projects.map((p, i) => `<li style="--i:${i}"><a href="${projectPath(p)}">${esc(short(p))}</a><i></i></li>`).join('')}</ul>
+  <ul id="plan" class="plan" aria-label="Projects in this building">${projects.map((p, i) => `<li style="--i:${i}"><a href="${projectPath(p)}" data-nick="${esc(NICK[p.slug] ?? short(p))}">${esc(short(p))}</a><i></i></li>`).join('')}</ul>
   <p class="mast" aria-hidden="true">${esc(first)}</p>
 </section>
 <section id="about">

@@ -2,6 +2,7 @@
 
     python scripts/artwork/finish_house.py BAKE_DIR public/house [tile size: 1024]
 """
+import gzip
 import json
 import struct
 import sys
@@ -82,7 +83,9 @@ for shape, tile in (("wide", TILE), ("tall", TILE // 2)):
         night.append(lamp)
     h = json.dumps(head, separators=(",", ":")).encode()
     h += b" " * (-len(h) % 4)
-    (out / f"{shape}.bin").write_bytes(struct.pack("<I", len(h)) + h + body)
+    whole = struct.pack("<I", len(h)) + h + body
+    (out / f"{shape}.bin").write_bytes(whole)
+    (out / f"{shape}.pack").write_bytes(gzip.compress(whole, 9, mtime=0))
     picture(day, f"{shape}-day.webp", tile)
     picture(night, f"{shape}-night.webp", tile)
 for f in sorted(out.iterdir()):

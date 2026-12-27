@@ -479,7 +479,10 @@ function visitWorld(dt, now) {
   // the words of a project show while you stand in front of it
   const at = places.on.at ?? p;
   steps.forEach((el, i) => {
-    const show = calm ? '1' : clamp(1.28 - Math.abs(at - i - 1) * 6, 0, 1).toFixed(2);
+    let show = calm ? 1 : clamp(1.28 - Math.abs(at - i - 1) * 6, 0, 1);
+    // in House the words stand under the room, and are gone before they would pass over it
+    if (show && root.dataset.world === 'house') show = Math.min(show, clamp(1 - (screen() - $('.what', el).getBoundingClientRect().bottom) / (screen() * 0.07), 0, 1));
+    show = `${+show.toFixed(2)}`;
     if (el.dataset.show !== show) el.style.setProperty('--show', (el.dataset.show = show));
   });
 }
@@ -988,6 +991,28 @@ addEventListener('scroll', here, { passive: true });
 let press = null,
   aim = { x: 0, y: 0 }; // the pointer, from -0.5 to 0.5 across and down the screen
 addEventListener('pointermove', (ev) => ev.pointerType === 'mouse' && (aim = { x: ev.clientX / innerWidth - 0.5, y: ev.clientY / innerHeight - 0.5 }), { passive: true });
+/* On a phone you look into the rooms of House by tilting it, where the browser allows that without asking, or by moving a finger sideways. */
+if (touch && !calm) {
+  let level = null; // how the phone is held
+  const lean = ({ gamma, beta }) => {
+    if (gamma === null || root.dataset.world !== 'house' || finger) return;
+    level ??= { x: gamma, y: beta };
+    level.x += (gamma - level.x) * 0.01; // you may hold it another way after a while
+    level.y += (beta - level.y) * 0.01;
+    aim = { x: clamp((gamma - level.x) / 50, -0.5, 0.5), y: clamp((beta - level.y) / 70, -0.5, 0.5) };
+  };
+  if ('DeviceOrientationEvent' in window && !DeviceOrientationEvent.requestPermission) addEventListener('deviceorientation', lean, { passive: true });
+  let finger = null;
+  addEventListener('touchstart', (ev) => (finger = { x: ev.touches[0].clientX, from: aim.x }), { passive: true });
+  addEventListener(
+    'touchmove',
+    (ev) => {
+      if (finger && root.dataset.world === 'house') aim = { x: clamp(finger.from + (finger.x - ev.touches[0].clientX) / innerWidth, -0.5, 0.5), y: aim.y };
+    },
+    { passive: true },
+  );
+  for (const type of ['touchend', 'touchcancel']) addEventListener(type, () => (finger = null), { passive: true });
+}
 canvas.addEventListener('pointerdown', (ev) => {
   if (open) {
     press = { x: ev.clientX, y: ev.clientY, spin, tilt };
@@ -1256,7 +1281,10 @@ addEventListener('arrive', () => {
   if (planet) planet.age = 0;
 });
 if (root.classList.contains('loading')) {
-  await Promise.race([Promise.resolve(places?.ready), new Promise((done) => setTimeout(done, 2500))]);
+  // the rooms of House take the place of the drawn ones, so they have to be there
+  const { world } = root.dataset,
+    here = Promise.all([places?.ready, places?.on?.arrived]).catch(() => {});
+  await Promise.race([here, new Promise((done) => setTimeout(done, world === 'house' ? 5500 : 2500))]);
   arrived(0.9);
   // two pictures have to be drawn first: the first one makes the shaders
   requestAnimationFrame(() => requestAnimationFrame(() => arrived(1)));

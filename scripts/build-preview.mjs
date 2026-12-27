@@ -20,9 +20,9 @@ const bin = readFileSync(`${from}/models/models.bin`).toString('base64');
 const call = /fetch\(([`"'])\/models\/models\.bin\1\)/;
 if (!call.test(js)) throw new Error('models.bin is not fetched the way this script expects');
 // the rooms of House, in both shapes
-const rooms = /fetch\(`\/house\/\$\{(\w+)\}\.bin`\)/;
+const rooms = /fetch\(\w+\s*\?\s*`\/house\/\$\{(\w+)\}\.pack`\s*:\s*`\/house\/\$\{\w+\}\.bin`\)/;
 if (!rooms.test(js)) throw new Error('The rooms are not fetched the way this script expects');
-const shapes = Object.fromEntries(['wide', 'tall'].map((k) => [k, readFileSync(`${from}/house/${k}.bin`).toString('base64')]));
+const shapes = Object.fromEntries(['wide', 'tall'].map((k) => [k, readFileSync(`${from}/house/${k}.pack`).toString('base64')]));
 js = js.replace(rooms, (_, kind) => `Promise.resolve(new Response(Uint8Array.from(atob((${JSON.stringify(shapes)})[${kind}]),c=>c.charCodeAt(0))))`);
 js = local(js.replace(call, `Promise.resolve(new Response(Uint8Array.from(atob("${bin}"),c=>c.charCodeAt(0))))`));
 html = local(html)
@@ -38,4 +38,4 @@ writeFileSync(`${to}/index.html`, html);
 writeFileSync(`${to}/site.js`, js);
 writeFileSync(`${to}/site.css`, css.replace(/url\((["']?)\/_astro\//g, 'url($1'));
 for (const f of [...only('.woff2'), ...only('.webp')]) if (css.includes(f)) cpSync(`${from}/_astro/${f}`, `${to}/${f}`);
-for (const d of ['models', 'art', 'house']) cpSync(`${from}/${d}`, `${to}/${d}`, { recursive: true, filter: (f) => !f.endsWith('.bin') });
+for (const d of ['models', 'art', 'house']) cpSync(`${from}/${d}`, `${to}/${d}`, { recursive: true, filter: (f) => !/\.(bin|pack)$/.test(f) });

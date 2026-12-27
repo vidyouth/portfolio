@@ -51,7 +51,7 @@
     font: 700 15px / var(--bar) var(--helvetica);
     letter-spacing: -0.02em;
   }
-  & svg {
+  & .site > svg {
     position: absolute;
     top: 8vh;
     /* where the building of the cover will stand */
@@ -171,7 +171,7 @@
 }
 @media (max-aspect-ratio: 19/20) {
   :is(.loading, .arriving) #loading {
-    & svg {
+    & .site > svg {
       top: 11vh;
       right: 50%;
       height: 58vh;
@@ -179,6 +179,79 @@
     }
     & .far b {
       font-size: min(44vw, 24vh);
+    }
+  }
+}
+/* House: the rooms stand where the real ones will be, and those take their place */
+#loading .rooms {
+  display: none;
+}
+[data-theme='house']:is(.loading, .arriving) #loading {
+  & .site > svg:not(.rooms) {
+    display: none;
+  }
+  & .site > .rooms {
+    top: var(--bar);
+    left: 0;
+    right: auto;
+    width: 100%;
+    height: calc(100% - var(--bar));
+    transform: none;
+  }
+  & .rooms path {
+    stroke: none;
+  }
+  & .site > .rooms.wide {
+    display: block;
+  }
+  & .storey,
+  & .storey.up {
+    transform: none;
+    transition: opacity 0.4s;
+  }
+  /* the number stands in the first room, in the place of the first words */
+  & .far {
+    left: max(20px, 1.7vw);
+    top: calc(var(--bar) + 2.4vh);
+    bottom: auto;
+    color: #20201e;
+  }
+  & .far span {
+    display: none;
+  }
+  & .far b {
+    font-size: min(11vw, 20vh);
+    font-weight: 400;
+    letter-spacing: -0.06em;
+  }
+}
+[data-theme='house'][data-lamps] #loading .rooms {
+  filter: brightness(0.62) sepia(0.25);
+}
+[data-theme='house'][data-lamps] #loading .far {
+  color: var(--fg);
+}
+[data-theme='house'].arriving #loading {
+  opacity: 0;
+  transition: opacity 0.7s;
+  & > i {
+    transform: none;
+  }
+}
+@media (max-aspect-ratio: 19/20) {
+  [data-theme='house']:is(.loading, .arriving) #loading {
+    & .site > .rooms.wide {
+      display: none;
+    }
+    & .site > .rooms.tall {
+      display: block;
+    }
+    & .far {
+      left: 14px;
+      top: calc(var(--bar) + 12px);
+    }
+    & .far b {
+      font-size: 17vw;
     }
   }
 }

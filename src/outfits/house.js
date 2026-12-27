@@ -303,7 +303,7 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     (loads[kind] ??= (async () => {
       const pictures = new THREE.TextureLoader();
       const [buffer, day, night] = await Promise.all([
-        fetch(`/house/${kind}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`House: ${r.status}`)))),
+        shapes(kind),
         pictures.loadAsync(`/house/${kind}-day.webp`),
         pictures.loadAsync(`/house/${kind}-night.webp`),
       ]);
@@ -698,6 +698,13 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
 }
 /** A part where it was built: its turn, where it went and how tall it is, its middle and its shape, its colour. */
 const REST = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0];
+/** The rooms, packed where the browser can unpack them: that is less than half as much to load. */
+async function shapes(kind) {
+  const packed = 'DecompressionStream' in window,
+    r = await fetch(packed ? `/house/${kind}.pack` : `/house/${kind}.bin`);
+  if (!r.ok) throw new Error(`House: ${r.status}`);
+  return packed ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : r.arrayBuffer();
+}
 /** Titles that are painted in more than one line. */
 const LINES = { 'vuln-triage': ['Vulnerability', 'Triage'], 'floorplan-rlvr': ['Floor', 'Plans'], rectifyclip: ['Rectify', 'CLIP'], intentbridge: ['Intent', 'Bridge'], hackforge: ['Hack', 'Forge'], logpulse: ['Log', 'Pulse'], referrai: ['Referr', 'AI'] };
 /** Rooms where the object stands on the left. */
