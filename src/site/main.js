@@ -6,7 +6,6 @@ import { mountContact } from './contact.js';
 import { mountMotion } from './motion.js';
 import { mountField } from './field.js';
 import { glide } from './glide.js';
-import { invite } from './invite.js';
 import { mountLines } from './lines.js';
 import { mountThread } from './thread.js';
 import { mountTerrain } from './terrain.js';
@@ -205,15 +204,6 @@ document.addEventListener('click', (ev) => {
   const b = ev.target.closest('.colours [data-theme-is]');
   if (b) changeTo(b.dataset.themeIs);
 });
-if (PREVIEW) {
-  // the ideas for pointing at the looks, one at a time: scripts/build-preview.mjs has the buttons
-  let away = null;
-  const put = (n) => {
-    away?.();
-    away = n ? invite(n, $('#open'), { offer: looks.offer, wear: changeTo }) : null;
-  };
-  addEventListener('idea', (ev) => put(ev.detail));
-}
 const busy = () => changing && !changing.free;
 // while it plays the page stands still, and a click or Escape goes straight to the end
 for (const type of ['wheel', 'touchmove']) addEventListener(type, (ev) => busy() && ev.preventDefault(), { passive: false });

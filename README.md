@@ -67,7 +67,6 @@ npm run check && npm test && npm run test:e2e
 | `src/site/terrain.js` | The landscape of lines behind the contact form |
 | `src/site/glide.js` | Scrolling with a mouse wheel or touchpad, in the same frame as the 3D |
 | `src/site/pace.js` | Lowers the sharpness of the 3D when a device cannot keep up |
-| `src/site/invite.js` | Four ideas that point at the Change the look button; only the preview shows them until the owner picks one |
 | `src/data/about.ts` | The about text on the homepage |
 | `scripts/artwork/` | Makes the pictures in `public/art/` and the objects in `public/models/` with Blender's Python package (`bpy`) |
 | `src/site/arch.js` | The architecture on the page: components, lines, routes |

@@ -28,34 +28,6 @@ html = local(html)
   .replace(src ? src[0] : inline[0], '')
   .replace('</head>', '<link rel="stylesheet" href="site.css"></head>')
   .replace('</body>', '<script type="module" src="site.js"></script></body>');
-// On the edge, only here: a switch between the ideas for the button.
-const opening = /<script>(\(\(\) => \{\s*const root = document\.documentElement, el = [\s\S]*?\}\)\(\);)<\/script>/;
-if (!opening.test(html)) throw new Error('The loading page is not where this script expects it');
-html = html.replace(opening, (_, code) => `<script>{
-  ${code}
-  addEventListener('DOMContentLoaded', () => {
-    const ideas = document.createElement('div');
-    ideas.style.cssText = 'position:fixed;z-index:9;right:0;top:50%;transform:translateY(-50%);width:46px;display:grid;gap:2px;padding:8px 3px 3px;background:#111;color:#fff;border:1px solid #fff8;border-right:0;font:700 13px/1.1 sans-serif;letter-spacing:0;text-align:center';
-    ideas.innerHTML = 'Idea' + [1, 2, 3, 4].map((n) => '<button type="button" style="width:38px;height:40px;font:inherit;cursor:pointer">' + n + '</button>').join('');
-    const pick = (n) => {
-      [...ideas.children].forEach((b, i) => (b.style.cssText += i + 1 === n ? ';background:#fff;color:#111' : ';background:#333;color:#fff'));
-      dispatchEvent(new CustomEvent('idea', { detail: n }));
-    };
-    [...ideas.children].forEach((b, i) => (b.onclick = () => {
-      if (document.documentElement.dataset.theme) document.querySelector('#looks [data-look="original"]').click();
-      else { if (document.getElementById('home').hidden) document.querySelector('#bar a').click(); scrollTo({ top: 0, behavior: 'smooth' }); }
-      pick(i + 1);
-    }));
-    document.body.append(ideas);
-    // it stays with the cover, so that it stands over nothing else
-    const show = () => {
-      const on = !document.getElementById('home').hidden && scrollY < innerHeight * 0.6;
-      ideas.style.visibility = on ? '' : 'hidden';
-    };
-    setInterval(show, 300);
-    addEventListener('load', () => pick(1));
-  });
-}</script>`);
 if (/<style/.test(html)) console.warn('The page has inline styles');
 writeFileSync(`${to}/index.html`, html);
 writeFileSync(`${to}/site.js`, js);

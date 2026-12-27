@@ -23,7 +23,9 @@ Status: overnight rounds until 06:29 UTC on 25 December 2026 (11:59 AM the owner
 | 18.0 | Drag the building from side to side to turn it (asked for by the owner) | Shared |
 | 19.0 | From the owner's notes: project pages keep their size, models travel as flat plans and stand up, models left, right and centre, the cover building follows the cursor | Shared |
 
-Seven looks have been live since 25 December 2026 (pull request 9). Round of 26 December, on the branch `claude/project-thread-nl10d2`, NOT DEPLOYED: smoother scrolling, no green and red flash after a transition, whole letters in Comic, City centred on laptops, no typing cursor in plain text, new LinkedIn address, and four ideas for the Change the look button (`src/site/invite.js`). The owner picks one idea; then remove the other three, mount the chosen one for real, and ask before merging.
+Seven looks have been live since 25 December 2026 (pull request 9). Round of 26 and 27 December: smoother scrolling and transitions in every look (measured on the owner's laptop), no green and red flash after a transition, whole letters in Comic, City centred on laptops, no typing cursor in plain text and a new LinkedIn address. The owner approved putting it live once it was smooth.
+
+Open: how to make people notice the Change the look button. Of the first four ideas (tag `ideas-1-to-4`) the owner liked the turned-up corner a little and dropped the rest. Next: three new ones and a small box on the right edge that is always there.
 
 ## How a round works
 
