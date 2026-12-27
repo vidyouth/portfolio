@@ -115,7 +115,8 @@ export function mountPlanet({ calm, struck }) {
       aside = calm || Math.abs(away - aside) < 0.004 ? away : aside + (away - aside) * 0.07;
       const dots = sharpness(0.8, 1),
         now_ = `${w},${h},${dots},${down},${aside}`,
-        rest = calm ? 1e9 : down < 1 ? 1 / 40 : 0.5; // clouds are slow: no need to draw them each time
+        moving = now - rested < 0.2,
+        rest = calm || (moving && down === 1) ? 1e9 : down < 1 ? 1 / 40 : 0.5; // clouds are slow: no need to draw them each time
       if (!always && now_ === key && now - last < rest) return;
       if (key.split(',', 3).join() !== `${w},${h},${dots}`) {
         gl.setPixelRatio(dots);
@@ -133,7 +134,7 @@ export function mountPlanet({ calm, struck }) {
       u.globe.value.set(g.x, g.y, g.r);
       u.low.value = down * 0.42;
       u.dim.value = down * 0.35;
-      if (made < 0 || (!calm && now - rested > 0.2 && now - made > 1 / 15)) {
+      if (made < 0 || (!calm && !moving && now - made > 1 / 15)) {
         if (!calm && made > 0) still.time.value += Math.min(now - made, 0.5); // the clouds never jump
         made = now;
         gl.setRenderTarget(drawn);

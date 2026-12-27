@@ -649,7 +649,7 @@
 }
 /* words that stand over the dawn keep a little night around them */
 [data-theme='orbit'] body :is(.cover, .step .what, #intro, .say p) {
-  text-shadow: 0 0 5px #050914cc, 0 0 14px #050914, 0 0 30px #050914;
+  text-shadow: 0 0 4px #050914, 0 0 16px #050914; /* each one is work while the page scrolls */
 }
 [data-theme='orbit'] body .btn {
   text-shadow: none;
