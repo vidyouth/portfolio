@@ -1,3 +1,4 @@
+import { invite } from './invite.js';
 import * as THREE from 'three';
 import { loadModels } from './models.js';
 import { RESULTS, mountResults, mountGuard, mountBlend } from './results.js';
@@ -95,7 +96,10 @@ for (const a of $$('[data-mail]')) Object.assign(a, { href: `mailto:${mail}`, te
 for (const b of $$('[data-copy-mail]')) {
   b.hidden = !navigator.clipboard;
   b.onclick = async () => {
-    const done = await navigator.clipboard.writeText(mail).then(() => true, () => false);
+    const done = await navigator.clipboard.writeText(mail).then(
+      () => true,
+      () => false,
+    );
     b.textContent = done ? 'Copied' : 'Select it to copy';
     setTimeout(() => (b.textContent = 'Copy'), 2000);
   };
@@ -164,35 +168,42 @@ function changeTo(theme, from) {
   }
   root.classList.add('changing');
   const floor = OUTFITS.indexOf(outfit()) + 1; // of the look that is on, in the picker
-  changing = change(theme, {
-    redraw,
-    plan(picture) {
-      laid?.remove();
-      laid = picture && plan(gl, bodies, picture, Math.min(floor, N - 1));
-      root.classList.toggle('landing', !!laid);
-      root.style.setProperty('--words', 0);
+  changing = change(
+    theme,
+    {
+      redraw,
+      plan(picture) {
+        laid?.remove();
+        laid = picture && plan(gl, bodies, picture, Math.min(floor, N - 1));
+        root.classList.toggle('landing', !!laid);
+        root.style.setProperty('--words', 0);
+      },
+      outline: () => closet.outline(),
+      globe: () => globe(innerWidth / innerHeight > 0.95),
+      pose: tower,
+      set(age, motion, T) {
+        if (laid && T !== undefined) root.style.setProperty('--words', laid.at(T).toFixed(3));
+        whirl = motion?.spin ?? 0;
+        closet.motion = motion;
+        if (age === null) return;
+        closet.age = places.age = age;
+        if (planet) planet.age = age;
+      },
+      async swap() {
+        goHome();
+        wear(theme, true);
+        measure();
+        const css = getComputedStyle(root);
+        const faces = ['--big', '--number'].map((k) => css.getPropertyValue(k).trim()).filter(Boolean);
+        const heavy = css.getPropertyValue('--heavy').trim() || '400';
+        await Promise.race([
+          Promise.all([places.ready, ...faces.map((f) => document.fonts.load(`${heavy} 1em ${f}`))]),
+          new Promise((done) => setTimeout(done, 900)),
+        ]);
+      },
     },
-    outline: () => closet.outline(),
-    globe: () => globe(innerWidth / innerHeight > 0.95),
-    pose: tower,
-    set(age, motion, T) {
-      if (laid && T !== undefined) root.style.setProperty('--words', laid.at(T).toFixed(3));
-      whirl = motion?.spin ?? 0;
-      closet.motion = motion;
-      if (age === null) return;
-      closet.age = places.age = age;
-      if (planet) planet.age = age;
-    },
-    async swap() {
-      goHome();
-      wear(theme, true);
-      measure();
-      const css = getComputedStyle(root);
-      const faces = ['--big', '--number'].map((k) => css.getPropertyValue(k).trim()).filter(Boolean);
-      const heavy = css.getPropertyValue('--heavy').trim() || '400';
-      await Promise.race([Promise.all([places.ready, ...faces.map((f) => document.fonts.load(`${heavy} 1em ${f}`))]), new Promise((done) => setTimeout(done, 900))]);
-    },
-  }, from);
+    from,
+  );
   changing.done.then(() => {
     changing = null;
     root.classList.remove('changing');
@@ -204,6 +215,21 @@ document.addEventListener('click', (ev) => {
   const b = ev.target.closest('.colours [data-theme-is]');
   if (b) changeTo(b.dataset.themeIs);
 });
+if (PREVIEW) {
+  // the ideas for pointing at the looks, one at a time: scripts/build-preview.mjs has the buttons
+  let away = null;
+  /** Puts a look on without the transition, under a picture of it. */
+  const turn = async (theme) => {
+    goHome();
+    wear(theme, false);
+    await Promise.race([places?.ready, new Promise((done) => setTimeout(done, 1500))]);
+    await new Promise((done) => setTimeout(done, 700));
+  };
+  addEventListener('idea', (ev) => {
+    away?.();
+    away = ev.detail ? invite(ev.detail, { offer: looks.offer, wear: changeTo, turn }) : null;
+  });
+}
 const busy = () => changing && !changing.free;
 // while it plays the page stands still, and a click or Escape goes straight to the end
 for (const type of ['wheel', 'touchmove']) addEventListener(type, (ev) => busy() && ev.preventDefault(), { passive: false });
@@ -283,7 +309,10 @@ async function build() {
   wall.material.onBeforeCompile = (shader) => {
     shader.uniforms.ends = ends;
     shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying float high;\nvoid main() {\nhigh = (modelMatrix * vec4(position, 1.)).y;');
-    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform vec2 ends;\nvarying float high;\nvoid main() {\nif (high < ends.x || high > ends.y) discard;');
+    shader.fragmentShader = shader.fragmentShader.replace(
+      'void main() {',
+      'uniform vec2 ends;\nvarying float high;\nvoid main() {\nif (high < ends.x || high > ends.y) discard;',
+    );
   };
   scene.add(wall);
 
@@ -301,7 +330,10 @@ async function build() {
   const word = $('.mast').textContent.toUpperCase();
   closet = wardrobe(gl, bodies, VIEW, word);
   const projects = P.map((p) => ({ slug: p.slug, name: BRIEF[p.slug] ?? short(p), figure: art(p.slug).figure[0], kind: p.category, when: p.when }));
-  places = worlds({ projects, meshes: bodies.map((o) => o.mesh), word, calm, area: $('#open'), bar: $('#bar'), choose, enter: (n) => visit(projectPath(P[n - 1])) }, berth);
+  places = worlds(
+    { projects, meshes: bodies.map((o) => o.mesh), word, calm, area: $('#open'), bar: $('#bar'), choose, enter: (n) => visit(projectPath(P[n - 1])) },
+    berth,
+  );
 }
 /* In Posters the homepage is one wall that you move over in every direction. It doesn't scroll: a poster comes off
    the wall with its words beside it, and the one with the name opens into the pages about me. `data-wall` on the
@@ -466,7 +498,17 @@ function measure() {
   steps.forEach((el, i) => {
     const r = el.getBoundingClientRect(),
       top = r.top + y;
-    stops[i].push({ kind: 'tour', el: $('.slot', el), name: $('h2', el), side: el.matches('.turn, .low:not(.right)') ? -1 : 1, top, a: top - H, b: top + r.height, in: 0.01, out: 0.01 });
+    stops[i].push({
+      kind: 'tour',
+      el: $('.slot', el),
+      name: $('h2', el),
+      side: el.matches('.turn, .low:not(.right)') ? -1 : 1,
+      top,
+      a: top - H,
+      b: top + r.height,
+      in: 0.01,
+      out: 0.01,
+    });
   });
   const skills = $('#skills').getBoundingClientRect();
   P.forEach((p, i) => stops[i].push({ kind: 'used', a: skills.top + y - H, b: skills.bottom + y - H * 0.8, in: 0.01, out: 0.6 }));
@@ -501,7 +543,10 @@ function label(list, slot, u, h) {
     ends = bodies.map((o) => {
       const a = 0.785 + o.turn; // the lines end at the corner of the floor, whichever way it faces
       V.copy(o.g.position).project(gl.camera);
-      return { x: dock.x + ((V.x + 1) / 2) * gl.W + (o.k * 0.85 * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)))) / u, y: dock.y + ((1 - V.y) / 2) * h - box.top };
+      return {
+        x: dock.x + ((V.x + 1) / 2) * gl.W + (o.k * 0.85 * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)))) / u,
+        y: dock.y + ((1 - V.y) / 2) * h - box.top,
+      };
     }),
     mast = $('.mast').getBoundingClientRect(),
     low = (list.id === 'plan' ? mast.top + mast.height * 0.04 : slot.getBoundingClientRect().bottom) - box.top - 20, // clear of the big name
@@ -511,7 +556,8 @@ function label(list, slot, u, h) {
     const y = top + i * step,
       dx = left - e.x,
       dy = e.y - y;
-    for (const [k, v] of Object.entries({ y: `${y.toFixed(1)}px`, w: `${Math.hypot(dx, dy).toFixed(1)}px`, a: `${Math.atan2(-dy, dx).toFixed(4)}rad` })) items[i].style.setProperty('--' + k, v);
+    for (const [k, v] of Object.entries({ y: `${y.toFixed(1)}px`, w: `${Math.hypot(dx, dy).toFixed(1)}px`, a: `${Math.atan2(-dy, dx).toFixed(4)}rad` }))
+      items[i].style.setProperty('--' + k, v);
   });
 }
 /* The canvas normally stays fixed and the models are moved to follow the page, which can leave them a frame
@@ -576,7 +622,16 @@ function pose(o, s, y, t, u, r) {
     flat(W / 2, H / 2);
     r.s = 0; // it stands in the street, or on a poster
   } else if (s.kind === 'open') {
-    floor(o, s, y + dock.y, t, u, r, 0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7 + (closet.on?.apart ?? 0), 0.16 * Math.sin(t * 0.22));
+    floor(
+      o,
+      s,
+      y + dock.y,
+      t,
+      u,
+      r,
+      0.05 * (1 + Math.sin(t * 0.6)) * (calm ? 0 : 1) + clamp(y / H, 0, 1) * 0.7 + (closet.on?.apart ?? 0),
+      0.16 * Math.sin(t * 0.22),
+    );
     if (pick === o.i) r.p.x += r.s * 0.7;
     const back = closet.on?.back;
     if (back) {
@@ -585,13 +640,11 @@ function pose(o, s, y, t, u, r) {
       r.p.set(r.p.x * back, r.p.y * back, eye + (r.p.z - eye) * back);
       r.s *= back;
     }
-  }
-  else if (s.kind === 'used') {
+  } else if (s.kind === 'used') {
     const b = $('#used').getBoundingClientRect();
     floor(o, { x: b.left - dock.x + b.width / 2, y: b.top - dock.y + b.height / 2, w: b.width, h: b.height }, 0, t, u, r, 0.04, 0.12 * Math.sin(t * 0.2));
     if (using.has(P[o.i].slug)) r.p.x += r.s * 0.85;
-  }
-  else {
+  } else {
     // it comes in over the title as a flat plan and stands up beside the words. Everything is in place when
     // the page reaches the top and stays so for the whole HOLD; it folds flat again while the page leaves
     const d = calm ? HOLD : (ys - s.top) / H, // screens scrolled since its page reached the top
@@ -603,7 +656,10 @@ function pose(o, s, y, t, u, r) {
       title = $('.name', s.name).getBoundingClientRect(),
       x = b.left + b.width / 2,
       py = b.top + b.height / 2;
-    flat(x + (W * (s.side > 0 ? -0.2 : 1.2) - x) * go - s.side * W * 0.08 * leave, py + (title.top + title.height * 0.55 - py) * ease(go * 2.4) - H * 0.16 * leave);
+    flat(
+      x + (W * (s.side > 0 ? -0.2 : 1.2) - x) * go - s.side * W * 0.08 * leave,
+      py + (title.top + title.height * 0.55 - py) * ease(go * 2.4) - H * 0.16 * leave,
+    );
     r.q.setFromEuler(E.set(-0.14 - up * 0.84 + 0.015 * sway * Math.sin(t * 0.7), 0, s.side * (go * 1.5 - 0.3 - leave * 0.7) + 0.02 * sway * Math.sin(t * 0.5)));
     r.s = ((b.height + (Math.min(H * 0.45, b.height) - b.height) * ease(go * 2.4)) * u) / 1.95;
     r.out = 0.05 + up * 0.95;
@@ -706,7 +762,12 @@ function tower() {
   if (places.on) return { x: 0.54, y: 0.54, up: 0.24, half: 0.17 };
   const r = $('#tower').getBoundingClientRect(),
     k = Math.min(r.width / 2.8, r.height / (gl.tall * Math.cos(0.5) + 2.8 * Math.sin(0.5)));
-  return { x: (r.left + r.width / 2) / W, y: 1 - (r.top + r.height / 2) / H, up: (k * (gl.tall * Math.cos(0.5) * 0.5 + 1.15 * Math.sin(0.5))) / H, half: (1.32 * k) / H };
+  return {
+    x: (r.left + r.width / 2) / W,
+    y: 1 - (r.top + r.height / 2) / H,
+    up: (k * (gl.tall * Math.cos(0.5) * 0.5 + 1.15 * Math.sin(0.5))) / H,
+    half: (1.32 * k) / H,
+  };
 }
 function draw(dt, now) {
   const { renderer, scene, camera, sun, wall } = gl,
@@ -808,7 +869,16 @@ function draw(dt, now) {
   }
   if (!closet.on) return renderer.render(scene, camera);
   const cover = !open && !home.hidden && y < h ? $('#open').getBoundingClientRect() : null;
-  closet.render({ dt, now, still: calm, dock, w, h, cover: cover && (h / 2 - cover.top - cover.height / 2 + dock.y) * u, building: !open && (y < h || settled) });
+  closet.render({
+    dt,
+    now,
+    still: calm,
+    dock,
+    w,
+    h,
+    cover: cover && (h / 2 - cover.top - cover.height / 2 + dock.y) * u,
+    building: !open && (y < h || settled),
+  });
 }
 
 /* Every project has a page of its own, which stands still for a moment while its model lands. */
@@ -861,7 +931,9 @@ addEventListener('scroll', here, { passive: true });
 /* ---------- pointer ---------- */
 let press = null,
   aim = { x: 0, y: 0 }; // the pointer, from -0.5 to 0.5 across and down the screen
-addEventListener('pointermove', (ev) => ev.pointerType === 'mouse' && (aim = { x: ev.clientX / innerWidth - 0.5, y: ev.clientY / innerHeight - 0.5 }), { passive: true });
+addEventListener('pointermove', (ev) => ev.pointerType === 'mouse' && (aim = { x: ev.clientX / innerWidth - 0.5, y: ev.clientY / innerHeight - 0.5 }), {
+  passive: true,
+});
 canvas.addEventListener('pointerdown', (ev) => {
   if (open) {
     press = { x: ev.clientX, y: ev.clientY, spin, tilt };
@@ -1088,12 +1160,16 @@ function render(p, ready) {
   else mountResults(el, r, { calm });
 }
 addEventListener('popstate', () => {
-  if (root.dataset.wall && !home.hidden && clean(PREVIEW ? (history.state?.path ?? '/') : location.pathname) === address) return hang(history.state?.wall === 'wall' ? null : history.state?.wall, { push: false });
+  if (root.dataset.wall && !home.hidden && clean(PREVIEW ? (history.state?.path ?? '/') : location.pathname) === address)
+    return hang(history.state?.wall === 'wall' ? null : history.state?.wall, { push: false });
   travel($('#hero'), () => (home.hidden || current() < 0 ? null : $('.field', steps[current()])));
-  if (root.dataset.wall && !home.hidden) hang(history.state?.wall === 'wall' ? null : history.state?.wall, { now: true, push: false, at: () => scrollTo(0, from ?? 0) });
+  if (root.dataset.wall && !home.hidden)
+    hang(history.state?.wall === 'wall' ? null : history.state?.wall, { now: true, push: false, at: () => scrollTo(0, from ?? 0) });
 });
 
-await Promise.race([Promise.all(['700 1em Heros', '400 1em Heros'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+await Promise.race([Promise.all(['700 1em Heros', '400 1em Heros'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(
+  () => {},
+);
 arrived(0.45);
 try {
   await build();
