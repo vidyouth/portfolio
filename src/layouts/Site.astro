@@ -4,6 +4,7 @@
  * 3D canvas, the homepage and one project page. The one you asked for is pre-rendered here;
  * src/site/main.js fills in the other when you move between them.
  */
+import { existsSync } from 'node:fs';
 import '../styles/site.css';
 import '../styles/picker.css';
 import '../styles/tag.css';
@@ -30,10 +31,11 @@ const { projects, profile } = await loadSite();
 const [first, ...others] = profile.person.name.split(' ');
 const rest = others.join(' ');
 const project = projects.find((p) => p.slug === slug);
+const share = project && existsSync(`public/share/${project.slug}.jpg`) ? project.slug : 'home';
 // "<" is escaped so the data can never close the script tag.
 const data = JSON.stringify({ projects, profile }).replaceAll('<', '\\u003c');
 ---
-<Base title={title} description={description} bodyClass={project ? 'project' : 'home'}>
+<Base title={title} description={description} image={`/share/${share}.jpg`} bodyClass={project ? 'project' : 'home'}>
   <Fragment set:html={loadingHtml(projects, profile.person.name)} />
   <script is:inline set:html={loadingScript} />
   <a class="skip" href="#main">Skip to the content</a>

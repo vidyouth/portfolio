@@ -75,7 +75,8 @@ npm run check && npm test && npm run test:e2e
 
 Without WebGL or a graphics card the models become still pictures, and with "reduce motion" on nothing moves by itself.
 Design notes, decisions and image sources are in [design/](design/).
-`public/og-default.png` is the picture shown when the site is shared; it is a screenshot of the homepage.
+`public/share/` has the pictures shown when a link to the site is shared: the house for the homepage and its own room for
+every project. `scripts/artwork/share.cjs` takes them again.
 
 ## Updating projects
 

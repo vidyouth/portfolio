@@ -4,10 +4,12 @@ import { FIRST, OUTFITS } from '../outfits/list';
 interface Props {
   title: string;
   description: string;
+  /** The picture that goes with a link to this page (scripts/artwork/share.cjs). */
+  image?: string;
   noindex?: boolean;
   bodyClass?: string;
 }
-const { title, description, noindex, bodyClass } = Astro.props;
+const { title, description, image, noindex, bodyClass } = Astro.props;
 const looks = Object.fromEntries([['dark', ''], ['red', ''], ...OUTFITS.map((o) => [o.id, o.paper ? '' : o.live ? 'live' : 'calm'])]);
 ---
 <!doctype html>
@@ -29,7 +31,7 @@ const looks = Object.fromEntries([['dark', ''], ['red', ''], ...OUTFITS.map((o) 
         if (!sessionStorage.getItem('seen') && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('loading');
       } catch {}
     </script>
-    <Seo title={title} description={description} noindex={noindex ?? false} />
+    <Seo title={title} description={description} image={image} noindex={noindex ?? false} />
   </head>
   <body class={bodyClass}>
     <slot />

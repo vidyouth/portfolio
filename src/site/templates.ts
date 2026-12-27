@@ -186,12 +186,12 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
     .join('')}</ol></div></section>` : ''}
   <section class="number pad" data-slug="${p.slug}" style="--n:${wide(a.figure[0])}"><b>${esc(a.figure[0])}</b><p>${esc(a.figure[1])}</p></section></div>
   <section class="band pad outcome" style="${pageColours(p)}"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
-  ${p.challenges.length ? `<section class="band pad learned"><h2 data-split>What went wrong, and what I learned</h2>${p.challenges
+  ${p.challenges.length ? `<section class="band pad learned"><h2 data-split>What went wrong, and what I learned</h2><div class="steps" style="--n:${p.challenges.length}">${p.challenges
     .map(
-      (c) =>
-        `<details class="entry"><summary><span>${esc(c.title)}</span><b>${esc(c.lesson)}</b></summary><div><p>${esc(c.problem)}</p><p>${esc(c.fix)}</p></div></details>`,
+      (c, i) =>
+        `<details class="entry" style="--i:${i}"><summary><span>${esc(c.title)}</span><b>${esc(c.lesson)}</b></summary><div><p>${esc(c.problem)}</p><p>${esc(c.fix)}</p></div></details>`,
     )
-    .join('')}</section>` : ''}
+    .join('')}</div></section>` : ''}
   <nav id="next" aria-label="More projects"><a class="big ${size(short(next))}" href="${projectPath(next)}" data-slug="${next.slug}" aria-label="Next project: ${esc(short(next))}" style="${pageColours(next)};--fit:${fit(short(next))}"><small>Next project</small>${name(next.slug, short(next))}${slot(next.slug, 'next')}</a>
   <p class="pad"><a href="${projectPath(prev)}">Previous: ${esc(short(prev))}</a><a href="/">All projects</a></p></nav>`;
 }

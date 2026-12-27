@@ -2,7 +2,22 @@
 import '../styles/site.css';
 import '../styles/outfits.css';
 import Base from '../layouts/Base.astro';
+
+// The number stands on the floor as three blocks, drawn like the town of an architecture (src/site/city.js):
+// heights go up and to the left, and the sun comes from the left.
+const TALL = 0.17,
+  STEPS = 84;
+const at = (x: number, y: number, colour: string) => `${x.toFixed(4)}em ${y.toFixed(4)}em ${colour}`;
+const depth = Array.from({ length: STEPS }, (_, i) => ((i + 1) / STEPS) * TALL);
+const block = [
+  ...depth.map((d) => at(d * 0.42, d, 'var(--front)')),
+  ...depth.map((d) => at(TALL * 0.42 + d * 1.05, TALL + d * 0.3, 'var(--shade)')),
+].join(',');
 ---
 <Base title="Not found" description="This page does not exist." noindex>
-  <main class="lost pad"><p class="big" aria-hidden="true">404</p><h1>This page isn’t in the building.</h1><a class="btn" href="/">Go to the homepage</a></main>
+  <main class="lost pad">
+    <p class="big" aria-hidden="true" style={`text-shadow:${block}`}>404<svg viewBox="0 0 60 60"><path class="shade" d="M8 48h10l34 8-10 3z" /><path d="M8 48 10 18h6l2 30zM8.600 11a4.400 4.400 0 1 0 8.800 0a4.400 4.400 0 1 0-8.800 0z" /></svg></p>
+    <h1>This page isn’t in the building.</h1>
+    <a class="btn" href="/">Go to the homepage</a>
+  </main>
 </Base>
