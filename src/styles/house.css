@@ -636,7 +636,7 @@
   }
 }
 /* No wall you read from is bare: the sun falls on it through a window, a tree or a stair (scripts/artwork/daylight.py). */
-:root[data-world='house'] body :is(#all, .story, .live-arch, .learned, .facts-band) {
+:root[data-world='house'] body :is(#all, .story, .live-arch, .learned, .facts-band, .outcome) {
   --light: url('../assets/light/window.webp');
   position: relative;
   isolation: isolate;
@@ -663,7 +663,7 @@
 /* the light moves a little as you read past it */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    :root[data-world='house'] body :is(#all, .story, .live-arch, .learned)::before {
+    :root[data-world='house'] body :is(#all, .story, .live-arch, .learned, .outcome)::before {
       animation: daylight linear both;
       animation-timeline: view();
     }
@@ -1707,11 +1707,6 @@
   --thread: color-mix(in srgb, var(--on) 42%, transparent);
   --sheet: var(--field);
   --track: color-mix(in srgb, var(--on) 14%, transparent);
-  /* the blocks */
-  --roof: #f8f5ee;
-  --front: #cdc5b6;
-  --flank: #a59d8f;
-  --word: #20201e;
   color: var(--on);
   & .routes button[aria-pressed='true'] {
     background: var(--on);
@@ -1827,11 +1822,18 @@
     --quiet: var(--on);
   }
 }
+/* what the blocks are made of */
+:root[data-world='house'] body :is(.live-arch, .outcome) {
+  --roof: #f8f5ee;
+  --front: #cdc5b6;
+  --flank: #a59d8f;
+  --word: #20201e;
+}
 /* a red floor has black things on it */
-:root[data-world='house'] body .live-arch[style*='--f-terracotta'] {
+:root[data-world='house'] body :is(.live-arch, .outcome)[style*='--f-terracotta'] {
   --block: #20201e;
 }
-:root[data-lamps][data-world='house'] body .live-arch {
+:root[data-lamps][data-world='house'] body :is(.live-arch, .outcome) {
   --roof: #efdcbb;
   --front: #a88f6b;
   --flank: #6d5b43;
@@ -1845,6 +1847,125 @@
     }
     & .line[data-in]:not([data-in='']):not(.many) {
       margin-bottom: 60px;
+    }
+  }
+}
+
+/* The results lie on the same floor, drawn the same way: a number is a beam as long as it is. --h is how high a thing is. */
+:root[data-world='house'] body .outcome {
+  --wall: var(--field);
+  --light: url('../assets/light/window.webp');
+  /* the front and the end of a block; the element itself is its roof */
+  & :is(.bars i, .bar i, .rank li, .cmds button) {
+    position: relative;
+    overflow: visible;
+    background: var(--roof);
+    filter: drop-shadow(calc(var(--h) * 0.75) calc(var(--h) * 0.28) 0 rgb(0 0 0 / 0.24));
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      transform-origin: 0 0;
+    }
+    &::before {
+      inset: 100% 0 auto;
+      height: var(--h);
+      background: var(--front);
+      transform: skewX(22.8deg);
+    }
+    &::after {
+      inset: 0 auto 0 100%;
+      width: calc(var(--h) * 0.42);
+      background: var(--flank);
+      transform: skewY(67.2deg);
+    }
+  }
+  & .bars .hot i,
+  & .bar i,
+  & .rank .top,
+  & .cmds .no {
+    --roof: var(--block, var(--terracotta));
+    --front: color-mix(in srgb, var(--roof), #000 24%);
+    --flank: color-mix(in srgb, var(--roof), #000 42%);
+  }
+  & .bars > div > div,
+  & .bar {
+    --h: 20px;
+    --floor: color-mix(in srgb, var(--on) 12%, transparent);
+    height: 50px;
+    padding-right: calc(var(--h) * 0.42);
+    overflow: visible;
+    background: linear-gradient(var(--floor), var(--floor)) calc(var(--h) * 0.42) var(--h) / 100% 28px no-repeat;
+    background-size: calc(100% - var(--h) * 0.42) 28px;
+  }
+  & :is(.bars i, .bar i) {
+    height: 28px;
+  }
+  & :is(.bars i, .bar i):is([style*='width: 0%'], [style*='width:0%']) {
+    visibility: hidden;
+  }
+  & .bad .bar i {
+    background: repeating-linear-gradient(45deg, var(--roof) 0 6px, var(--field) 6px 12px);
+  }
+  & .bars > div:not(.hot) > div {
+    --h: 12px;
+    padding-top: 8px;
+    background-position: calc(var(--h) * 0.42) 20px;
+  }
+  /* Quill: the best answer stands highest */
+  & .rank {
+    margin-right: 12px;
+    height: 456px;
+  }
+  & .rank li {
+    position: absolute;
+    --h: 7px;
+    height: 54px;
+    color: var(--word);
+    transform: translateY(calc(var(--k) * 76px));
+    transition:
+      transform 0.45s,
+      background-color 0.3s;
+    &.top {
+      --h: 20px;
+      color: #fffdf9;
+      transform: translateY(-13px);
+    }
+  }
+  & .rank i {
+    background: currentColor;
+  }
+  /* HackForge: keys. An allowed one goes down, a blocked one stays up and turns red. */
+  & .cmds {
+    display: grid;
+    gap: 20px;
+    margin-right: 12px;
+  }
+  & .cmds button {
+    --h: 9px;
+    min-height: 44px;
+    padding: 4px 16px;
+    border: 0;
+    color: var(--word);
+    transition: transform 0.12s;
+    &:hover {
+      background: color-mix(in srgb, var(--roof) 92%, var(--word));
+    }
+    &:active,
+    &.yes {
+      --h: 2px;
+      transform: translate(3px, 7px);
+    }
+    &.no {
+      --h: 14px;
+      color: #fffdf9;
+      transform: translate(-2px, -5px);
+      &:hover {
+        background: var(--roof);
+      }
+    }
+    & b {
+      color: inherit;
     }
   }
 }

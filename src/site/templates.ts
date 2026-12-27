@@ -185,7 +185,7 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
     .map((d) => `<li><div><h3>${esc(d.decision).replace(/[\w]+-[\w]+/g, '<span class="whole">$&</span>')}</h3><p>${dash(d.reasoning)}</p></div></li>`)
     .join('')}</ol></div></section>` : ''}
   <section class="number pad" data-slug="${p.slug}" style="--n:${wide(a.figure[0])}"><b>${esc(a.figure[0])}</b><p>${esc(a.figure[1])}</p></section></div>
-  <section class="band pad outcome"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
+  <section class="band pad outcome" style="${pageColours(p)}"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
   ${p.challenges.length ? `<section class="band pad learned"><h2 data-split>What went wrong, and what I learned</h2>${p.challenges
     .map(
       (c) =>
