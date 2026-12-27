@@ -472,6 +472,29 @@ test('choosing what you hire for lights those rooms, and the walk goes through t
   expect(found).toEqual([]);
 });
 
+test('in the house an architecture is a town, and the words lie on its roofs', async ({ page }) => {
+  test.setTimeout(60_000);
+  await wearing(page, 'house');
+  const found = problems(page);
+  await page.goto('/projects/quill/');
+  await ready(page);
+  const node = page.locator('#live .node').first();
+  await node.scrollIntoViewIfNeeded();
+  await expect(node).toHaveClass(/lit/);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector('#live .node button b')!);
+        const words = range.getBoundingClientRect(),
+          roof = document.querySelector('#live .block .roof')!.getBoundingClientRect();
+        return words.left >= roof.left && words.top >= roof.top && words.right <= roof.right && words.bottom <= roof.bottom;
+      }),
+    )
+    .toBe(true);
+  expect(found).toEqual([]);
+});
+
 test('the tour plays by itself, and stops when you do something', async ({ page }) => {
   test.setTimeout(60_000);
   await wearing(page, 'house');

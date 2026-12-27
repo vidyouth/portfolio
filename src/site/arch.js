@@ -1,6 +1,8 @@
 // An architecture drawn directly on the page. Components are normal page
 // elements; the connecting lines are an SVG behind them that follows wherever
 // the components move. Scrolling pushes the data along the lines.
+import { town } from './city.js';
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const NS = 'http://www.w3.org/2000/svg';
@@ -53,10 +55,18 @@ export function mountArchitecture(root, p, { calm }) {
       prog: -1,
     };
   });
+  // in the house the components are blocks that stand on the page
+  const city = () => document.documentElement.dataset.world === 'house';
   const dots = E.map(() => add('circle', 'dot'));
   dots.forEach((d) => d.setAttribute('r', 7));
   const runner = add('circle', 'dot run');
   runner.setAttribute('r', 10);
+  const blocks = town(svg, nodes),
+    names = add('g', 'names');
+  E.forEach((e) => e.text && names.append(e.text));
+  const roofs = {},
+    moved = {}; // how far the words are to the right of where they stand at full height
+  let scale = 1; // blocks are lower on a phone
 
   /* ---- where the lines go ---- */
   let box = {},
@@ -71,15 +81,25 @@ export function mountArchitecture(root, p, { calm }) {
     const o = map.getBoundingClientRect(),
       W = o.width,
       phone = W < 720;
+    scale = phone ? 0.68 : 1;
     svg.setAttribute('width', W);
     svg.setAttribute('height', o.height);
     for (const id in el) {
       const r = el[id].getBoundingClientRect(),
-        bare = !el[id].matches('.open, .output, .decision'),
+        bare = city() ? !el[id].matches('.open') : !el[id].matches('.open, .output, .decision'),
         words = bare ? [...el[id].querySelectorAll('button > *')].map(reach) : [], // lines end at the words where there is no block
         left = words.length ? Math.min(...words.map((q) => q.left)) - 14 : r.left,
         right = words.length ? Math.max(...words.map((q) => q.right)) + 14 : r.right;
       box[id] = { l: left - o.left, r: right - o.left, t: r.top - o.top, b: r.bottom - o.top, x: (r.left + r.right) / 2 - o.left, h: r.height };
+      if (!city()) continue;
+      // the words move with the roof they lie on: count from where they are when the block stands
+      const c = box[id],
+        dx = bare ? (moved[id] ?? 0) : 0;
+      c.l -= dx;
+      c.r -= dx;
+      roofs[id] = bare ? [c.l - 8, c.t, c.r + 8, c.b] : [c.l, c.t, c.r, c.b];
+      [c.l, , c.r] = roofs[id];
+      c.b += blocks.tall(id, scale); // lines start at the foot of a block
     }
     const rowOf = (id) => (phone ? order.indexOf(id) : rows.findIndex((r) => r.some((n) => n.id === id))),
       lanes = new Map(),
@@ -244,11 +264,18 @@ export function mountArchitecture(root, p, { calm }) {
       dots[i].style.display = show ? '' : 'none';
       if (show) put(dots[i], e, t);
     });
-    for (const id in el)
-      el[id].classList.toggle(
-        'lit',
-        calm || (play ? play.path.indexOf(id) >= 0 && (play.done || play.path.indexOf(id) <= play.i) : front > box[id].t + 10),
-      );
+    const reached = (id) => calm || (play ? play.path.indexOf(id) >= 0 && (play.done || play.path.indexOf(id) <= play.i) : front > box[id].t + 10);
+    for (const id in el) el[id].classList.toggle('lit', reached(id));
+    if (city()) {
+      // when you follow one part, the rest of the town sinks
+      const aside = root.classList.contains('focus');
+      blocks.draw(roofs, (id) => +(id === opened || (reached(id) && (!aside || el[id].classList.contains('on')))), scale, calm);
+    }
+    for (const id in el) {
+      const [x, y] = city() ? blocks.drop(id, scale) : [0, 0];
+      moved[id] = x;
+      el[id].firstElementChild.style.transform = x + y > 0.05 ? `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` : '';
+    }
     runner.style.display = play && !play.done && !calm ? '' : 'none';
     if (play && !play.done) put(runner, play.legs[play.i], play.t);
   }

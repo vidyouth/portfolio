@@ -1693,3 +1693,158 @@
     }
   }
 }
+
+/* How it works: a model of a small town on the floor of the project's room (src/site/city.js). */
+:root:not([data-world='house']) .city {
+  display: none;
+}
+:root[data-world='house'] body .live-arch {
+  --bg: var(--field);
+  --wall: var(--field);
+  --fg: var(--on);
+  --quiet: color-mix(in srgb, var(--on) 82%, var(--field));
+  --rule: color-mix(in srgb, var(--on) 45%, transparent);
+  --thread: color-mix(in srgb, var(--on) 42%, transparent);
+  --sheet: var(--field);
+  --track: color-mix(in srgb, var(--on) 14%, transparent);
+  /* the blocks */
+  --roof: #f8f5ee;
+  --front: #cdc5b6;
+  --flank: #a59d8f;
+  --word: #20201e;
+  color: var(--on);
+  & .routes button[aria-pressed='true'] {
+    background: var(--on);
+    color: var(--field);
+  }
+  & .map .line {
+    margin-bottom: 92px;
+  }
+  & .map .line[data-in]:not([data-in='']):not(.many) {
+    margin-bottom: 78px;
+  }
+  & .map svg {
+    z-index: 0;
+  }
+  & .map {
+    isolation: isolate;
+    padding-bottom: 60px;
+  }
+  & .grp {
+    border: 0;
+  }
+  & .grp::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: color-mix(in srgb, var(--on) 9%, transparent);
+  }
+  & .grp.over p {
+    background: color-mix(in srgb, var(--on) 9%, var(--field));
+  }
+  & .node {
+    background: none;
+    border: 0;
+    outline: 0;
+    color: color-mix(in srgb, var(--word) 72%, var(--roof));
+    opacity: 1;
+    --quiet: #5f5b54;
+  }
+  & .node.lit,
+  & .node.open {
+    color: var(--word);
+  }
+  & .node > button span {
+    opacity: 1;
+  }
+  & .node:not(.open) > button {
+    display: grid;
+    align-content: center;
+    padding-block: 10px;
+  }
+  & .node:is(.output, .decision) {
+    color: #fffdf9;
+    --quiet: #fffdf9;
+  }
+  & .focus .edge:not(.on) {
+    opacity: 0.25;
+  }
+  & .live {
+    stroke: var(--mark);
+    stroke-width: 5 !important;
+  }
+  & .base {
+    stroke-width: 2;
+  }
+  & .dot {
+    fill: var(--mark);
+    stroke: var(--on);
+    stroke-width: 2.5;
+  }
+  & .roof {
+    fill: var(--roof);
+  }
+  & .wall {
+    fill: var(--front);
+  }
+  & .side {
+    fill: var(--flank);
+  }
+  & .floors {
+    fill: none;
+    stroke: var(--word);
+    stroke-width: 2.5;
+  }
+  & .shade {
+    fill: #000;
+    opacity: 0.26;
+  }
+  & .person {
+    fill: var(--on);
+  }
+  & .output {
+    --roof: var(--block, var(--terracotta));
+    --front: color-mix(in srgb, var(--roof), #000 24%);
+    --flank: color-mix(in srgb, var(--roof), #000 42%);
+  }
+  & .decision {
+    --roof: #34322e;
+    --front: #171614;
+    --flank: #0c0b0a;
+  }
+  & .planned .roof {
+    fill: none;
+    stroke: var(--on);
+    stroke-width: 2;
+    stroke-dasharray: 8 6;
+  }
+  & .planned :is(.wall, .side) {
+    display: none;
+  }
+  & .node.planned {
+    color: var(--on);
+    --quiet: var(--on);
+  }
+}
+/* a red floor has black things on it */
+:root[data-world='house'] body .live-arch[style*='--f-terracotta'] {
+  --block: #20201e;
+}
+:root[data-lamps][data-world='house'] body .live-arch {
+  --roof: #efdcbb;
+  --front: #a88f6b;
+  --flank: #6d5b43;
+}
+@media (max-width: 760px) {
+  :root[data-world='house'] body .live-arch .map {
+    & .line,
+    & .line.many {
+      margin-bottom: 62px;
+      gap: 62px;
+    }
+    & .line[data-in]:not([data-in='']):not(.many) {
+      margin-bottom: 60px;
+    }
+  }
+}
