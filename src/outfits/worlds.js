@@ -33,7 +33,7 @@ export function worlds(about, before) {
     const v = {
       W: document.documentElement.clientWidth,
       H: w.canvas.clientHeight || innerHeight,
-      dpr: sharpness(least(), isModest() ? 1.1 : clamp(devicePixelRatio, 1.25, 1.75)),
+      dpr: sharpness(least(), isModest() ? (w === made.house ? clamp(devicePixelRatio, 1, 1.25) : 1.1) : clamp(devicePixelRatio, 1.25, 1.75)),
     };
     v.phone = v.W / v.H < 0.95;
     v.top = about.bar.offsetHeight; // the running head lies over the canvas
@@ -87,13 +87,13 @@ export function worlds(about, before) {
       return on?.ready;
     },
     /** `p` is how far down the projects you are, or null when nothing of it can be seen. */
-    draw({ p, held, dt, now, mouse, pick, step }) {
+    draw({ p, held, dt, now, mouse, pick, step, dusk }) {
       if (!on) return;
       on.canvas.hidden = p === null;
       if (p === null) return;
       size(on);
       age += dt;
-      on.frame({ p, held, dt, t: about.calm ? 3 : now, age, mouse, pick, step });
+      on.frame({ p, held, dt, t: about.calm ? 3 : now, age, mouse, pick, step, dusk });
     },
   };
 }

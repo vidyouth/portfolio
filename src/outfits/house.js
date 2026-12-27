@@ -23,6 +23,8 @@ const CAP = 0.72; // how tall a capital is
 const RAISED = [5, 1.7]; // how high the eye is above the middle of the picture: before the house, and in a room
 const SPAN = 12,
   MOST = 1.6;
+const DAY = new THREE.Color('#f1eee7'),
+  NIGHT = new THREE.Color('#20201e');
 const ease = (t) => ((t = clamp(t)), t * t * (3 - 2 * t));
 const raw = (hex) => new THREE.Color(hex);
 const heros = (px, bold = true) => `${bold ? 700 : 400} ${px}px Heros`;
@@ -92,28 +94,31 @@ export default function house({ projects, word, calm, area }) {
 
   /* ---- paint ---- */
   /** The name, from the floor to the ceiling of the last storey, or of more storeys where the page is narrow. */
+  let sign = null; // what is painted at the end of the page, in place of the name
   const name = sheet((el, c) => {
     const w = (el.width = phone ? 1280 : 2048),
       h = (el.height = Math.round((w * (H - bar)) / W)),
       room = (h / ROWS) * (1 - SHAPES[shape].slab / TALL), // from floor to ceiling
       edge = w * (phone ? 0.03 : 0.0165),
+      left = sign !== null && !phone ? w / COLS + edge : edge, // the first rooms are behind the form then
+      said = sign ?? word,
       em = (text) => {
         c.font = heros(100);
         c.letterSpacing = '-4px';
         return (c.measureText(text).width + 4) / 100;
       },
-      split = (n) => Array.from({ length: n }, (_, i) => word.slice(Math.ceil((word.length * i) / n), Math.ceil((word.length * (i + 1)) / n))),
-      fit = (text) => (w - edge * 2) / em(text),
-      lines = [3, 2, 1].map(split).find((l) => fit(l[0]) * CAP < room * 1.12) ?? [word];
+      split = (n) => Array.from({ length: n }, (_, i) => said.slice(Math.ceil((said.length * i) / n), Math.ceil((said.length * (i + 1)) / n))),
+      fit = (text) => (w - edge - left) / em(text),
+      lines = [3, 2, 1].map(split).find((l) => fit(l[0]) * CAP < room * 1.12) ?? [said];
     c.fillStyle = '#000';
     c.fillRect(0, 0, w, h);
     c.fillStyle = '#fff';
     lines.forEach((text, i) => {
       const px = Math.min(fit(text), room / CAP),
-        wide = Math.min(1.16, fit(text) / px), // a low window gets broader letters, and then more air
-        air = (fit(text) - px * wide) * em(text) / (text.length - 1);
+        wide = Math.min(sign ? 1 : 1.16, fit(text) / px), // a low window gets broader letters, and then more air
+        air = sign ? 0 : ((fit(text) - px * wide) * em(text)) / Math.max(1, text.length - 1);
       c.save();
-      c.translate(edge, (h * (ROWS - lines.length + i)) / ROWS + room / 2 + (px * CAP) / 2);
+      c.translate(left, (h * (ROWS - lines.length + i)) / ROWS + room / 2 + (px * CAP) / 2);
       c.scale(wide, 1);
       c.font = heros(px);
       c.letterSpacing = `${-0.04 * px + air / wide}px`;
@@ -268,14 +273,14 @@ void main(){
   float sand=texture2D(grain,g*.8).r-.5;
   base*=1.+sand*.06;
   vec3 light=texture2D(day,vUv).rgb*${MOST.toFixed(1)}*(1.-nights)*lit[vRoom];
-  light+=texture2D(night,vUv).rgb*${(MOST * 1.5).toFixed(2)}*nights*lit[vRoom];
+  light+=(texture2D(night,vUv).rgb*${(MOST * 1.55).toFixed(2)}+vec3(.13,.11,.1)*max(0.,n.z))*nights*lit[vRoom];
   light+=sunTone*reach(normalize(n+vec3(sand*.12)))*(1.-nights)*(.4+.6*lit[vRoom]);
   vec3 c=base*light;
   // a soft shoulder, so that paper in the sun is paper and not a lamp
   c=c/(1.+max(vec3(0.),c-.72)*.55);
   // letters stay readable in the shade
   c=mix(c,base*.92,k*.5*(1.-.5*nights));
-  if(vTint==6)c=base*(1.-.8*nights);
+  if(vTint==6)c=mix(base,mix(tint[1]*.62,paint[1],k),nights);
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
 }`,
@@ -544,11 +549,21 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
       runs.set(i, 0);
       return true;
     },
-    set night(v) {
-      U.nights.value = v;
+    /** What is painted at the end of the page: a greeting, or the name of whoever is writing. */
+    greet(text) {
+      const now = text.trim().toLocaleUpperCase().slice(0, 14) || 'HELLO';
+      if (!shape || now === sign || sign === null) return;
+      sign = now;
+      name.paint();
     },
-    frame({ p, dt, t, age, mouse, pick = -1, step = 0 }) {
+    frame({ p, dt, t, age, mouse, pick = -1, step = 0, dusk = 0 }) {
       if (!ready) return;
+      if (dusk > 0 !== (sign !== null)) {
+        sign = dusk > 0 ? (area.dataset.greet || 'HELLO') : null;
+        name.paint();
+      }
+      U.nights.value = ease(dusk * 1.25 - 0.1);
+      gl.setClearColor(DAY.clone().lerp(NIGHT, U.nights.value));
       stand(p, eye);
       eye.z *= 1 - 0.13 * ease(step); // a step into the room
       eye.y -= 0.35 * ease(step);

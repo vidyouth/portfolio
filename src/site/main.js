@@ -90,6 +90,9 @@ if (PREVIEW) {
   });
 } else mountContact($('#end form'));
 
+/** In House your name is painted across the rooms while you type it. */
+$('#end [name=name]').addEventListener('input', (ev) => places?.on?.greet?.(ev.target.value));
+
 /** The email address is put together here, because robots that collect addresses only read the page as it is sent. */
 const mail = ME.person.mail.join('@');
 for (const a of $$('[data-mail]')) Object.assign(a, { href: `mailto:${mail}`, textContent: mail });
@@ -419,7 +422,13 @@ function visitWorld(dt, now) {
     if (scrollY < screen()) [p, step] = [i + 1, scrollY / screen()];
     else if (slot.top < screen() && slot.bottom > 0) [p, step] = [((i + 1) % N) + 1, clamp(slot.top / screen(), 0, 1)];
   }
-  places.draw({ p, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick, step: calm ? 0 : step });
+  // and the homepage ends in front of the whole house, while the evening comes
+  let dusk = 0;
+  if (root.dataset.world === 'house' && !home.hidden && p === null) {
+    const { top } = $('#end').getBoundingClientRect();
+    if (top < screen()) [p, dusk] = [0, clamp((screen() - top) / (screen() * 0.8), 0.001, 1)];
+  }
+  places.draw({ p, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick, step: calm ? 0 : step, dusk });
   if (p === null || indoors()) return;
   if (root.dataset.world === 'house') root.style.setProperty('--cover', clamp(1 - p * 5, 0, 1).toFixed(2));
   // the words of a project show while you stand in front of it

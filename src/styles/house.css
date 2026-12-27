@@ -308,6 +308,50 @@
     opacity: 0;
   }
 }
+/* The end: the whole house again, in the evening with its lamps on. You write in front of its first rooms. */
+:root[data-world='house'] body.home {
+  & #end {
+    display: block;
+    min-height: 0;
+    background: none;
+    pointer-events: none;
+  }
+  & #end .room {
+    display: none;
+  }
+  & #end .talk {
+    box-sizing: border-box;
+    width: calc(33.333% - 0.25vw);
+    min-height: calc(100vh - 92px);
+    padding: calc(var(--bar) + 3.4vh) max(20px, 1.7vw) 2vh;
+    background: var(--ink);
+    pointer-events: auto;
+  }
+  & #end h2 {
+    font-size: min(4.6vw, 9vh);
+  }
+  & #end .mail a {
+    font-size: clamp(17px, 1.5vw, 24px);
+  }
+  & #end form {
+    margin-top: 2.6vh;
+    gap: 8px;
+  }
+  /* it stands under the form, so that nothing covers the house */
+  & #foot {
+    z-index: 2;
+    box-sizing: border-box;
+    width: calc(33.333% - 0.25vw);
+    min-height: 92px;
+    align-content: center;
+    gap: 0 20px;
+    padding: 12px max(20px, 1.7vw);
+    font-size: 14px;
+    & a:first-child {
+      margin-left: 0;
+    }
+  }
+}
 /* No wall you read from is bare: the sun falls on it through a window, a tree or a stair (scripts/artwork/daylight.py). */
 :root[data-world='house'] body :is(#about, #work, #skills, .story, .live-arch, .learned, .facts-band) {
   --light: url('../assets/light/window.webp');
@@ -471,5 +515,25 @@
       height: calc(var(--slab) / 2);
       padding-inline: 16px;
     }
+  }
+  :root[data-world='house'] body.home {
+    & #end {
+      padding-top: calc(100svh - var(--slab) / 3);
+    }
+    & #end .talk {
+      width: auto;
+      min-height: 0;
+      padding: 28px 16px 40px;
+    }
+    & #end h2 {
+      font-size: 15.6vw;
+    }
+    & #end .mail a {
+      font-size: 21px;
+    }
+  }
+  :root[data-world='house'] body.home #foot {
+    width: auto;
+    padding: 20px 16px 28px;
   }
 }
