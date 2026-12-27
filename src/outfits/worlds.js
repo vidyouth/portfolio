@@ -32,7 +32,7 @@ export function worlds(about, before) {
     const v = {
       W: document.documentElement.clientWidth,
       H: w.canvas.clientHeight || innerHeight,
-      dpr: sharpness(least(), clamp(devicePixelRatio * 1.25, 1.25, 1.75)),
+      dpr: sharpness(least(), clamp(devicePixelRatio, 1.25, 1.75)),
     };
     v.phone = v.W / v.H < 0.95;
     v.top = about.bar.offsetHeight; // the running head lies over the canvas

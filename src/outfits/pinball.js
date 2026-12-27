@@ -35,7 +35,13 @@ const smooth = (x) => {
 
 /** Draws a scene with light spilling off its bright things. */
 function lens(gl, spill, cut, expose) {
-  const full = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }),
+  const full = new THREE.WebGLRenderTarget(4, 4, {
+      type: THREE.HalfFloatType,
+      samples: 4,
+      resolveDepthBuffer: false,
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+    }),
     u = { map: { value: full.texture }, asp: { value: 1 }, time: { value: 0 } };
   const quad = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
@@ -257,10 +263,12 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
         .replace('void main() {', 'uniform sampler2D wet;uniform vec2 res;void main(){')
         .replace(
           '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=min(textureLod(wet,gl_FragCoord.xy/res,1.2).rgb,vec3(1.5))*.2;',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=min(textureLod(wet,gl_FragCoord.xy/res,.2).rgb,vec3(1.5))*.2;',
         );
     };
-    return mesh(field, m, false);
+    const o = mesh(field, m, false);
+    o.renderOrder = 1; // after everything that stands on it, so that nothing is drawn twice
+    return o;
   }
   const blank = new THREE.DataTexture(new Uint8Array([90, 20, 20, 255]), 1, 1);
   blank.needsUpdate = true;
@@ -857,7 +865,7 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
       gl.setPixelRatio(v.dpr);
       gl.setSize(W, H, false);
       film.size(w, h);
-      wet.setSize(w >> 1, h >> 1);
+      wet.setSize(w >> 2, h >> 2);
       U.res.value.set(w, h);
       cam.aspect = W / H;
       cam.updateProjectionMatrix();

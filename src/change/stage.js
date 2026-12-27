@@ -8,7 +8,17 @@ import { HEAD, PLAN, WAYS, clamp, smooth } from './ways';
 
 const FADE = 0.2; // seconds in which the picture gives way to the page
 /** The light each look brings. */
-const HOT = { '': '#ffe2b0', dark: '#ffe2b0', red: '#ffb59a', tesla: '#4a66ff', city: '#ff4a8c', posters: '#fff0d8', comic: '#ffe100', orbit: '#8cc0ff', pinball: '#ffb04a' };
+const HOT = {
+  '': '#ffe2b0',
+  dark: '#ffe2b0',
+  red: '#ffb59a',
+  tesla: '#4a66ff',
+  city: '#ff4a8c',
+  posters: '#fff0d8',
+  comic: '#ffe100',
+  orbit: '#8cc0ff',
+  pinball: '#ffb04a',
+};
 /** How each look arrives. Original comes back as a floor plan. */
 const WAY = { tesla: 'toe', city: 'skyline', posters: 'press', comic: 'krakoom', orbit: 'planet', pinball: 'ricochet' };
 const lerp = THREE.MathUtils.lerp;
@@ -23,8 +33,14 @@ function make() {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const bad = { shader: false }; // a shader that this graphics card refuses
   gl.debug.onShaderError = () => (bad.shader = true);
-  const target = () => new THREE.WebGLRenderTarget(4, 4, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-  const page = () => Object.assign(new THREE.CanvasTexture(document.createElement('canvas')), { colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const target = () =>
+    new THREE.WebGLRenderTarget(4, 4, { samples: 4, resolveDepthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const page = () =>
+    Object.assign(new THREE.CanvasTexture(document.createElement('canvas')), {
+      colorSpace: THREE.SRGBColorSpace,
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+    });
   const M = target(),
     A = page(),
     B = page(),

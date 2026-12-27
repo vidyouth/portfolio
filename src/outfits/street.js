@@ -241,7 +241,13 @@ float dash=step(abs(vAt.x),.16)*step(.5,fract(vAt.z*.09));vec3 base=vec3(.006)+d
   scene.add(cars, heads);
 
   /* ---- light spilling off bright things ---- */
-  const full = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const full = new THREE.WebGLRenderTarget(4, 4, {
+    type: THREE.HalfFloatType,
+    samples: 4,
+    resolveDepthBuffer: false,
+    generateMipmaps: true,
+    minFilter: THREE.LinearMipmapLinearFilter,
+  });
   const quad = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
