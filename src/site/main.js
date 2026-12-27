@@ -18,7 +18,7 @@ import { picker } from './picker.js';
 import { change } from '../change/stage';
 import { plan } from '../change/plan';
 import { COLOURS } from './models.js';
-import { beat, hush, least, meet, sharpness } from './pace.js';
+import { beat, hush, least, meet, sharpness, thin } from './pace.js';
 import { art } from './art';
 import { BRIEF, PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
@@ -407,7 +407,9 @@ function behind(struck) {
   planet?.draw(performance.now() / 1000, depth(), offCover());
 }
 /** 0 on the cover, 1 a screen further down and on the pages of the projects. */
-const offCover = () => (home.hidden ? 1 : clamp(scrollY / innerHeight, 0, 1));
+/** The height of the screen. On a phone it stays the same when the address bar comes or goes, or everything would jump then. */
+const tall = () => (touch && gl?.H) || innerHeight;
+const offCover = () => (home.hidden ? 1 : clamp(scrollY / tall(), 0, 1));
 /** 0 on the cover, near 0 behind a project's model, and 1 where there is text to read. */
 function depth() {
   const H = innerHeight;
@@ -708,13 +710,39 @@ function tower() {
     k = Math.min(r.width / 2.8, r.height / (gl.tall * Math.cos(0.5) + 2.8 * Math.sin(0.5)));
   return { x: (r.left + r.width / 2) / W, y: 1 - (r.top + r.height / 2) / H, up: (k * (gl.tall * Math.cos(0.5) * 0.5 + 1.15 * Math.sin(0.5))) / H, half: (1.32 * k) / H };
 }
+/** The box round the models and their shadows, or their light: [left, bottom, width, height] in pixels of the page. */
+function part3d(w, h, u) {
+  let l = 1e9,
+    r = -1e9,
+    b = 1e9,
+    t = -1e9;
+  const eye = gl.camera.position.z;
+  for (const o of bodies) {
+    if (!o.g.visible) continue;
+    const { x, y, z } = o.g.position,
+      size = o.k * (1.75 + o.height * o.lift),
+      near = eye / Math.max(eye * 0.4, eye - z - size), // what is closer looks larger
+      fall = closet.on ? 0 : Math.max(0, z + size - gl.wall.position.z) * 0.62; // the shadow lies to the right and below
+    l = Math.min(l, (x - size) * near, x - size);
+    r = Math.max(r, (x + size + fall) * near, x + size + fall);
+    b = Math.min(b, (y - size - fall) * near, y - size - fall);
+    t = Math.max(t, (y + size) * near, y + size);
+  }
+  if (l > r) return [0, 0, 1, 1];
+  const room = VIEW * (closet.on ? 0.1 : 0.02),
+    x0 = clamp(Math.floor((l - room) / u + w / 2), 0, w),
+    x1 = clamp(Math.ceil((r + room) / u + w / 2), 0, w),
+    y0 = clamp(Math.floor((b - room) / u + h / 2), 0, h),
+    y1 = clamp(Math.ceil((t + room) / u + h / 2), 0, h);
+  return [x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)];
+}
 function draw(dt, now) {
   const { renderer, scene, camera, sun, wall } = gl,
     w = canvas.clientWidth,
     h = canvas.clientHeight;
   age += dt;
-  // an outfit is drawn twice, and its light is soft: it needs fewer dots than paper
-  const dots = closet.on ? Math.min(least(), touch ? 1.3 : 1.5) : sharpness(least(), clamp(devicePixelRatio, 1.25, 2));
+  // an outfit is drawn twice, so it gets fewer dots than paper on a phone, where they are too small to count. The bright edges of its letters need enough of them on a laptop
+  const dots = closet.on ? (touch ? Math.min(least(), 1.3) * thin() : sharpness(least(), clamp(devicePixelRatio * 1.25, 1.4, 1.75))) : sharpness(least(), clamp(devicePixelRatio, 1.25, 2));
   if (w !== gl.W || h !== gl.H || dots !== sharp) {
     gl.W = w;
     gl.H = h;
@@ -806,9 +834,16 @@ function draw(dt, now) {
     if (scrollY < h) label($('#plan'), $('#tower'), u, h);
     else if (settled) label($('#row'), $('#used'), u, h);
   }
-  if (!closet.on) return renderer.render(scene, camera);
+  // only the part of the screen that has something on it is drawn, which on a phone is about half
+  const part = !laid && !changing && age > 2 && part3d(w, h, u);
+  if (!closet.on) {
+    renderer.setScissorTest(!!part);
+    if (part) renderer.setScissor(...part);
+    renderer.render(scene, camera);
+    return renderer.setScissorTest(false);
+  }
   const cover = !open && !home.hidden && y < h ? $('#open').getBoundingClientRect() : null;
-  closet.render({ dt, now, still: calm, dock, w, h, cover: cover && (h / 2 - cover.top - cover.height / 2 + dock.y) * u, building: !open && (y < h || settled) });
+  closet.render({ dt, now, still: calm, part, dock, w, h, cover: cover && (h / 2 - cover.top - cover.height / 2 + dock.y) * u, building: !open && (y < h || settled) });
 }
 
 /* Every project has a page of its own, which stands still for a moment while its model lands. */
@@ -827,9 +862,10 @@ function compose() {
   c.classList.toggle('off', k < 0);
   if (k >= 0 && k !== counted) $('span', c).firstChild.data = `${(counted = k) + 1} of ${N}`;
   if (calm || home.hidden) return;
+  const H = tall();
   for (const el of steps) {
     const { top, bottom } = el.getBoundingClientRect();
-    if (bottom > 0 && top < innerHeight) el.style.setProperty('--t', ease((innerHeight - top) / innerHeight).toFixed(4));
+    if (bottom > 0 && top < H) el.style.setProperty('--t', ease((H - top) / H).toFixed(4));
   }
 }
 $('#count button').onclick = () => {

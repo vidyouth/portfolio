@@ -40,7 +40,8 @@ export const WAYS = {
         span(T, 0.02, 0.14) * (1 - span(T, 1.12, 1.3)),
       ];
     },
-    motion: (T) => ({ spin: smooth(span(T, 0.02, 1.7)) * TAU, tower: out(span(T, 1.75, 2.85)), letters: (i) => out(span(T, 1.72 + i * 0.04, 2.8)) }),
+    // a letter isn't there before the light reaches it, or it would stand in front of the building as a hole
+    motion: (T) => ({ spin: smooth(span(T, 0.02, 1.7)) * TAU, shown: (x) => span(T, 1.12, 1.62) > x }),
     frag: `vec3 scene(vec2 u){vec2 m=texture2D(mask,u).rg;vec3 A=night(pageA(u));
  // the ring runs round the building: its front edge dips, its back edge rises
  float x=(u.x-box.x)*asp/box.w,arc=sqrt(max(0.,1.-x*x)),top=box.y+box.w*.3,low=box.z-box.w*.3,line=mix(top,low,k.x);

@@ -1,5 +1,6 @@
 // City: a wet street at night where every project has its own giant screen, with the model climbing out of it.
 import * as THREE from 'three';
+import { halo } from './halo';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import LETTERS from './outlines.json';
 import { clamp, hash } from './kit';
@@ -248,13 +249,14 @@ float dash=step(abs(vAt.x),.16)*step(.5,fract(vAt.z*.09));vec3 base=vec3(.006)+d
     generateMipmaps: true,
     minFilter: THREE.LinearMipmapLinearFilter,
   });
+  const spilt = halo(full.texture, 'vec3 take(vec3 c){return max(vec3(0.),min(c,vec3(4.))-.35);}vec3 ring(vec3 k,float l){return k*.25*(1.-l*.1);}');
   const quad = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
       depthTest: false,
-      uniforms: { map: { value: full.texture }, asp: { value: 1 }, time: U.time },
+      uniforms: { map: { value: full.texture }, light: { value: spilt.texture }, time: U.time },
       vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `varying vec2 vUv;uniform sampler2D map;uniform float asp,time;void main(){vec3 c=texture2D(map,vUv).rgb,s=vec3(0.);for(int l=0;l<5;l++){float L=float(l)+2.,p=exp2(L)*.0007;for(int i=0;i<4;i++){float a=float(i)*1.5708+L*.6;s+=max(vec3(0.),min(textureLod(map,vUv+vec2(cos(a)/asp,sin(a))*p,L).rgb,vec3(4.))-.35)*.25*(1.-float(l)*.1);}}c+=s*.13;c=1.-exp(-c*1.25);c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.18);gl_FragColor=vec4(max(c,0.),1.);
+      fragmentShader: `varying vec2 vUv;uniform sampler2D map,light;uniform float time;void main(){vec3 c=texture2D(map,vUv).rgb+texture2D(light,vUv).rgb*.13;c=1.-exp(-c*1.25);c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.18);gl_FragColor=vec4(max(c,0.),1.);
 #include <colorspace_fragment>
 gl_FragColor.rgb+=(fract(sin(dot(vUv,vec2(12.9,78.2))+time)*43758.5)-.5)*.018;
 }`,
@@ -309,9 +311,10 @@ gl_FragColor.rgb+=(fract(sin(dot(vUv,vec2(12.9,78.2))+time)*43758.5)-.5)*.018;
       const w = Math.round(W * dpr),
         h = Math.round(H * dpr);
       full.setSize(w, h);
+      spilt.size(w, h);
       wet.setSize(w >> 1, h >> 1);
       U.res.value.set(w, h);
-      quad.material.uniforms.asp.value = cam.aspect = W / H;
+      cam.aspect = W / H;
       cam.fov = phone ? 68 : 52;
       cam.updateProjectionMatrix();
       for (const b of boards) {
@@ -447,7 +450,7 @@ gl_FragColor.rgb+=(fract(sin(dot(vUv,vec2(12.9,78.2))+time)*43758.5)-.5)*.018;
       road.visible = true;
       gl.setRenderTarget(full);
       gl.render(scene, cam);
-      gl.setRenderTarget(null);
+      spilt.draw(gl);
       gl.render(last, flat);
     },
     refresh() {
@@ -461,6 +464,7 @@ gl_FragColor.rgb+=(fract(sin(dot(vUv,vec2(12.9,78.2))+time)*43758.5)-.5)*.018;
     destroy() {
       boards.forEach((b) => b.tex?.dispose());
       full.dispose();
+      spilt.dispose();
       wet.dispose();
       gl.dispose();
       gl.forceContextLoss();

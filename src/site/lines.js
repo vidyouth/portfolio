@@ -8,6 +8,7 @@ const LINES = 58,
   COLS = 420,
   REST = 160, // milliseconds without scrolling before a drawing moves again
   MOST = 2.6e6, // dots in one drawing
+  PHONE = matchMedia('(pointer: coarse)').matches,
   WORDS = 4; // most blocks of text the lines can avoid on a spread
 
 const VERT = `#version 300 es
@@ -229,7 +230,8 @@ export function mountLines(list, { live = false, touchable = false }) {
     const resting = performance.now() - moved > REST;
     let made = false; // one new drawing in a frame is enough
     const dpr = Math.min(devicePixelRatio, innerWidth > 760 ? 2 : 1.5, Math.max(1, Math.sqrt(MOST / (innerWidth * H))));
-    if (screen !== (screen = `${innerWidth}|${H}`)) for (const s of spreads) s.key = '';
+    // on a phone the height changes in the middle of a movement, when the address bar goes away. The drawings keep theirs, so they stay
+    if (screen !== (screen = `${innerWidth}|${PHONE || H}`)) for (const s of spreads) s.key = '';
     if (performance.now() - hand.moved > 140) hand.want = 0;
     hand.press += (hand.want - hand.press) * (1 - Math.exp(-dt * (hand.want ? 9 : 4)));
     hand.ring *= Math.exp(-dt * 1.9);

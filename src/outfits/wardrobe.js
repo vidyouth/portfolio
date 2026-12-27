@@ -2,6 +2,7 @@
 // src/site/main.js decides where everything stands; an outfit only decides what it is made of.
 import * as THREE from 'three';
 import { NOISE, U } from './kit';
+import { halo } from './halo';
 import { letterShapes, modelShape } from './shapes';
 import tesla from './tesla';
 import orbit from './orbit';
@@ -13,23 +14,31 @@ const lens = (fov, V) => V / 2 / Math.tan((fov * Math.PI) / 360); // how far awa
 export function wardrobe(gl, bodies, V, word) {
   const rail = {},
     shapes = [],
-    target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2, resolveDepthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }),
+    target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, resolveDepthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }),
     camera = new THREE.PerspectiveCamera(30, 1, 1, 60);
+  const plain = { value: false },
+    light = halo(
+      target.texture,
+      `uniform bool plain;
+vec3 take(vec3 c){c=min(c,vec3(6.));return plain?pow(c,vec3(2.2)):c;}
+vec3 ring(vec3 k,float l){return (plain?k*k*.7:max(vec3(0.),k-.4))*.0625*(1.-l*.1);}`,
+      { plain },
+    );
   const post = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
       depthTest: false,
       depthWrite: false,
       blending: THREE.NoBlending,
-      uniforms: { a: { value: target.texture }, asp: { value: 1 }, glow: { value: 0 } },
+      uniforms: { a: { value: target.texture }, light: { value: light.texture }, glow: { value: 0 }, plain },
       vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: `${NOISE}
-varying vec2 vUv;uniform sampler2D a;uniform float asp,glow;
-// light spilling over the edges of bright things, read from smaller and smaller copies of the picture
-vec3 spill(vec2 uv){vec3 s=vec3(0.);for(int l=0;l<5;l++){float L=float(l)+2.,p=exp2(L)*.0007;vec3 k=vec3(0.);for(int i=0;i<4;i++){float r=float(i)*1.5708+L*.6;k+=min(textureLod(a,uv+vec2(cos(r)/asp,sin(r))*p,L).rgb,vec3(6.));}k=max(vec3(0.),k-.4);s+=k*.25*(1.-float(l)*.1);}return s*.25;}
+varying vec2 vUv;uniform sampler2D a,light;uniform float glow;uniform bool plain;
 void main(){
- vec4 t=texture2D(a,vUv);
- gl_FragColor=vec4(clamp(t.rgb+spill(vUv)*glow,0.,1.),1.);
+ vec4 t=texture2D(a,vUv);vec3 spill=texture2D(light,vUv).rgb*glow;
+ // the picture is as the screen shows it, so its edges mix with the page as they are, and only the light is added
+ if(plain){vec3 g=pow(min(spill,1.),vec3(1./2.2));float l=max(g.r,max(g.g,g.b));gl_FragColor=vec4(t.rgb+g*(1.-t.rgb),t.a+l*(1.-t.a));gl_FragColor.rgb+=(h21(vUv*913.)-.5)*.008*step(.004,gl_FragColor.a);return;}
+ gl_FragColor=vec4(clamp(t.rgb+spill,0.,1.),1.);
  #include <colorspace_fragment>
  // light alone is see-through, and brighter light covers more of the page
  float m=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));
@@ -105,7 +114,7 @@ void main(){
     set age(s) {
       age = s;
     },
-    /** How a change moves the building and the letters: { born, stagger(i) } let them grow out of the middle. */
+    /** How a change moves the building and the letters: { born, stagger(i) } let them grow out of the middle, shown(x) says whether a letter at x (0 to 1 across) is there yet. */
     motion: null,
     /** Draws what is worn flat, the building red and the letters green, and returns the canvas. */
     outline() {
@@ -129,12 +138,21 @@ void main(){
       all.forEach(([o, was]) => (o.visible = was));
       return renderer.domElement;
     },
-    render({ dt, now, still, cover, building, dock, w, h }) {
+    render({ dt, now, still, cover, building, dock, part, w, h }) {
       const { renderer } = gl,
         size = renderer.getDrawingBufferSize(U.res.value),
         u = V / h,
         W = w * u;
-      if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
+      // a picture in plain colours needs half the memory
+      const type = on.plain ? THREE.UnsignedByteType : THREE.HalfFloatType;
+      if (target.texture.type !== type) {
+        target.dispose();
+        target.texture.type = type;
+      }
+      if (target.width !== size.x || target.height !== size.y) {
+        target.setSize(size.x, size.y);
+        light.size(size.x, size.y);
+      }
       age += dt;
       away += dt;
       U.age.value = still ? 99 : age;
@@ -168,7 +186,7 @@ void main(){
         }
       }
       on.letters.forEach((l, i) => {
-        l.visible = cover !== null;
+        l.visible = cover !== null && (this.motion?.shown?.(on.poses[i].p[0] / W + 0.5) ?? true);
         if (cover === null) return;
         const { p, r, s } = on.poses[i];
         l.position.set(p[0], p[1] + cover, p[2]);
@@ -181,13 +199,25 @@ void main(){
         }
       });
       on.update({ dt, still, W, point: m, letters: cover === null ? [] : on.letters, stands: on.parts.filter(({ g }) => g.visible && g.scale.x > 0.3 && Math.abs(g.position.y) < V * 0.5), mode: building ? 'building' : 'model' });
-      post.material.uniforms.asp.value = w / h;
       post.material.uniforms.glow.value = on.bloom ?? 0;
+      plain.value = !!on.plain;
+      // lightning goes anywhere, and so do the letters of the name
+      const cut = part && on.plain && cover === null ? part : null,
+        dots = renderer.getPixelRatio();
       renderer.setRenderTarget(target);
       renderer.clear();
+      if (cut) {
+        target.scissor.set(...cut.map((v) => v * dots));
+        target.scissorTest = true;
+        renderer.setRenderTarget(target);
+      }
       renderer.render(on.scene, gl.camera);
-      renderer.setRenderTarget(null);
+      target.scissorTest = false;
+      light.draw(renderer, cut && cut.map((v) => v * dots));
+      renderer.setScissorTest(!!cut);
+      if (cut) renderer.setScissor(...cut);
       renderer.render(postScene, postCamera);
+      renderer.setScissorTest(false);
     },
   };
 }
