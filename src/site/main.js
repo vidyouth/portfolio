@@ -557,7 +557,7 @@ function visitWorld(dt, now) {
   if (rooms && p !== null && !evening.seat) evening.chosen = rooms;
   places.draw({ p, leg, night: !!root.dataset.lamps, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick, step: calm ? 0 : step, ...evening });
   if (p === null || indoors()) return;
-  if (passing()) root.style.setProperty('--cover', clamp(1 - Math.max(p, places.on.inside) * 5, 0, 1).toFixed(2));
+  if (passing()) $('#open').style.setProperty('--cover', clamp(1 - Math.max(p, places.on.inside) * 5, 0, 1).toFixed(2));
   // the words of a project show while you stand in front of it
   const at = places.on.at ?? p;
   if (passing()) {

@@ -142,8 +142,8 @@ const SCENES = {
           [q.at(a, b), q.at(d, b), q.at(d, e), q.at(a, e)].forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y)));
           c.fill();
         };
-      quad(0, 0, 1, 1, I);
-      for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) quad(...this.pane(i, j), (i + j * 2) % 5 === 4 ? T : P);
+      quad(0, 0, 1, 1, I); // the pane with the next poster stays dark, or a light line shows around it
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) if (i !== 1 || j !== 1) quad(...this.pane(i, j), (i + j * 2) % 5 === 4 ? T : P);
       // what it should be
       c.setLineDash([7, 7]);
       c.strokeStyle = I;
