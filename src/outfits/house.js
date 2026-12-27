@@ -486,6 +486,27 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     return eye;
   }
 
+  let inside = 0; // 0 in front of the house, 1 in a room
+  let flight = null; // from one place in the house straight to another
+  const stood = { p: 0, t: -9, seat: false, eye: new THREE.Vector3() };
+  /** When you jump to another room, you step back until you see both, and go in there. Moves `eye`. */
+  function fly(p, dt, t, seat) {
+    if (!calm && Math.abs(p - stood.p) > 0.6 && t - stood.t < 0.5 && !seat && !stood.seat) {
+      const from = stood.eye.clone();
+      flight = { from, t: 0, back: Math.min(0.9, Math.hypot(from.x - eye.x, from.y - eye.y) / cell / 3) };
+    }
+    if (flight) {
+      flight.t += dt / (1.05 + flight.back * 0.5);
+      const { from, back } = flight,
+        e = ease(flight.t),
+        z = Math.exp(mix(Math.log(from.z), Math.log(eye.z), e)),
+        k = Math.abs(from.z - eye.z) > far * 0.4 ? (from.z - z) / (from.z - eye.z) : e;
+      if (flight.t >= 1) flight = null;
+      else eye.set(mix(from.x, eye.x, k), mix(from.y, eye.y, k), Math.min(far * ROWS, z * (1 + back * Math.sin(Math.PI * e) ** 2)));
+    }
+    Object.assign(stood, { p, t, seat });
+    stood.eye.copy(eye);
+  }
   /** Walks round what stands in room `i`. */
   function around(i, { w, h, k }, mouse) {
     const { mid, reach } = (rooms.head[ORDER[i]].stands ??= stands(i)),
@@ -584,6 +605,10 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     get arrived() {
       return loads[shape];
     },
+    /** How far you are inside, 0 to 1. After a jump that takes a moment. */
+    get inside() {
+      return inside;
+    },
     /** The object in room `i` does what it does. False when it is still at it. */
     run(i) {
       if (!ready || runs.has(i) || !MOVES[ORDER[i]]) return false;
@@ -623,9 +648,11 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
       stand(p, eye);
       eye.z *= 1 - 0.13 * ease(step); // a step into the room
       eye.y -= 0.35 * ease(step);
+      fly(p, dt, t, !!seat);
+      inside = 1 - clamp(Math.log(eye.z / far) / Math.log(ROWS));
       // the first time you stand in a room, it shows you what it does
       const here = Math.round(p);
-      if (!calm && here && Math.abs(p - here) < 0.03 && !played.has(here)) this.run(here);
+      if (!calm && here && Math.abs(p - here) < 0.03 && !flight && !played.has(here)) this.run(here);
       if (near && near.k > 0.12 && !calm && !rounds.has(here)) {
         rounds.add(here);
         this.run(here);
@@ -638,7 +665,6 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
       loose = Math.max(loose - dt * 0.9, Math.min(1.15, loose + by * dt * 2.2));
       const much = ease(loose),
         on = calm ? { x: 0, y: 0 } : { x: mouse.x * much, y: mouse.y * much },
-        inside = ease(p),
         sway = mix(6, 2.6, inside);
       if (U.nights.value < 1 || !sunWas.lengthSq()) sunlight(on, p); // once at least, because the shader wants its shadows
       const come = calm ? 0 : (1 - clamp(age / 2.8)) ** 4 * (1 - inside); // you arrive from the side, and the name falls into place
@@ -666,8 +692,8 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
         if (night && struck < 0.45 + i * 0.09 && U.lit.value[i] < want) want = U.lit.value[i];
         U.lit.value[i] += (want - U.lit.value[i]) * (1 - Math.exp(-dt * 9));
         const beside = i ? clamp(1.35 - Math.abs(p - i) * 1.6) : 0;
-        U.titled.value[i] = i && aside ? aside : near ? 0 : ease(beside);
-        U.named.value[i] = (1 - ease(clamp(p * 1.5))) * (1 - clamp(aside * 2.5));
+        U.titled.value[i] = i && aside ? aside : near ? 0 : ease(beside) * (flight ? ease(flight.t * 2 - 1) : 1);
+        U.named.value[i] = (1 - ease(clamp((flight ? inside : p) * 1.5))) * (1 - clamp(aside * 2.5));
       });
       gl.setClearColor(air.copy(DAY).lerp(NIGHT, U.nights.value)); // after the shadows, which leave a colour of their own
       if (near) {

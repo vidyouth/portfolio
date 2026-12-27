@@ -475,13 +475,13 @@ function visitWorld(dt, now) {
   }
   places.draw({ p, night: !!root.dataset.lamps, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick, step: calm ? 0 : step, ...evening });
   if (p === null || indoors()) return;
-  if (root.dataset.world === 'house') root.style.setProperty('--cover', clamp(1 - p * 5, 0, 1).toFixed(2));
+  if (root.dataset.world === 'house') root.style.setProperty('--cover', clamp(1 - Math.max(p, places.on.inside) * 5, 0, 1).toFixed(2));
   // the words of a project show while you stand in front of it
   const at = places.on.at ?? p;
   steps.forEach((el, i) => {
     let show = calm ? 1 : clamp(1.28 - Math.abs(at - i - 1) * 6, 0, 1);
     // in House the words stand under the room, and are gone before they would pass over it
-    if (show && root.dataset.world === 'house') show = Math.min(show, clamp(1 - (screen() - $('.what', el).getBoundingClientRect().bottom) / (screen() * 0.07), 0, 1));
+    if (show && root.dataset.world === 'house') show = Math.min(clamp(1.3 - Math.abs(at - i - 1) * 13, 0, 1), clamp(1 - (screen() - $('.what', el).getBoundingClientRect().bottom) / (screen() * 0.07), 0, 1));
     show = `${+show.toFixed(2)}`;
     if (el.dataset.show !== show) el.style.setProperty('--show', (el.dataset.show = show));
   });
@@ -953,6 +953,7 @@ function compose() {
   const c = $('#count'),
     k = home.hidden ? -1 : current();
   c.classList.toggle('off', k < 0);
+  mark(k);
   if (k >= 0 && k !== counted) $('span', c).firstChild.data = `${(counted = k) + 1} of ${N}`;
   if (calm || home.hidden) return;
   const H = tall();
@@ -961,6 +962,24 @@ function compose() {
     if (bottom > 0 && top < H) el.style.setProperty('--t', ease((H - top) / H).toFixed(4));
   }
 }
+/* The plan of the house in the running head: where you are, and a way to every other room. */
+const map = $('#map'),
+  cells = $$('a', map);
+function mark(k) {
+  const at = home.hidden ? P.findIndex((p) => p.slug === page.dataset.slug) : k;
+  map.classList.toggle('off', at < 0 || (home.hidden && touch && scrollY > innerHeight * 0.25));
+  cells.forEach((a, i) => (i === at + 1 ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+}
+map.addEventListener('click', (ev) => {
+  const i = cells.indexOf(ev.target);
+  if (i < 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+  if (home.hidden) {
+    if (!i) from = 0; // to the front of the house, and not to where you were
+    return; // the page of that project opens, like from any link
+  }
+  ev.preventDefault();
+  scrollTo({ top: i ? M.stops[i - 1][1].top : 0, behavior: 'instant' });
+});
 $('#count button').onclick = () => {
   $('#all').scrollIntoView();
   $('#grid a').focus({ preventScroll: true });
@@ -1108,6 +1127,8 @@ const source = (path) => {
   if (home.hidden) return seen($('#next .big'))?.getAttribute('href') === projectPath(P[i]) ? $('#next .big') : null;
   return (current() === i && $('.field', steps[i])) || seen($$('#grid a')[i]);
 };
+/** In House: true when you can see the rooms now and on the page you go to, so that you walk there. */
+const inSight = (path) => places?.on && !places.on.canvas.hidden && (clean(path) !== '/' || (from ?? 0) < (M ? M.stops.at(-1)[1].top + M.H : 0));
 let left = null; // where you came from, to go back into it
 function visit(path) {
   if (clean(path) === address) return;
@@ -1115,7 +1136,7 @@ function visit(path) {
   if (PREVIEW) history.pushState({ path }, '');
   else history.pushState(null, '', path);
   // in House you are standing in the room already
-  if (root.dataset.world === 'house' && (el?.matches('.field') || el?.matches('#next .big'))) return show();
+  if (root.dataset.world === 'house' && (el?.matches('.field') || el?.matches('#next .big') || inSight(path))) return show();
   travel(el, () => $('#hero'));
 }
 /** Changes the page while `from` grows into the element that `to` finds on the new page. */

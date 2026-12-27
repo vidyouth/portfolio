@@ -431,6 +431,30 @@ test('House has a light switch, and a skill lights the rooms that use it', async
   expect(found).toEqual([]);
 });
 
+test('the plan of the house says where you are, and takes you to every room', async ({ page }) => {
+  test.setTimeout(90_000);
+  await wearing(page, 'house');
+  const found = problems(page);
+  await page.setViewportSize({ width: 1100, height: 600 });
+  await page.goto('/projects/quill/');
+  const here = page.locator('#map [aria-current]');
+  await expect(here).toHaveAttribute('data-slug', 'quill');
+  await page.locator('#map [data-slug="logpulse"]').click();
+  await expect(page).toHaveURL(/projects\/logpulse/);
+  await expect(here).toHaveAttribute('data-slug', 'logpulse');
+  // the first square is the front of the house
+  await page.locator('#map a').first().click();
+  await expect(page.locator('#open h1')).toBeInViewport();
+  await expect(page.locator('#map')).toBeHidden();
+  // on the homepage it walks there without leaving the page
+  await page.locator('.cover [data-go="tour"]').click();
+  await expect(here).toHaveAttribute('data-slug', 'referrai');
+  await page.locator('#map [data-slug="hackforge"]').click();
+  await expect(here).toHaveAttribute('data-slug', 'hackforge');
+  await expect(page).toHaveURL(/\/$/);
+  expect(found).toEqual([]);
+});
+
 test('Original has no lightning', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('theme', ''));
   await page.goto('/');
