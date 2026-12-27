@@ -31,10 +31,12 @@ export function worlds(about, before) {
     return w;
   }
   function size(w) {
+    // the posters of Zoom are flat shapes and large letters: little work, and every edge shows
+    const full = Math.min(devicePixelRatio, 2, Math.sqrt(5e6 / (innerWidth * innerHeight)));
     const v = {
       W: document.documentElement.clientWidth,
       H: w.canvas.clientHeight || innerHeight,
-      dpr: sharpness(least(), isModest() ? (w === made.house ? clamp(devicePixelRatio, 1, 1.25) : 1.1) : clamp(devicePixelRatio, 1.25, 1.75)),
+      dpr: w === made.zoom ? sharpness(full, full) : sharpness(least(), isModest() ? (w === made.house ? clamp(devicePixelRatio, 1, 1.25) : 1.1) : clamp(devicePixelRatio, 1.25, 1.75)),
     };
     v.phone = v.W / v.H < 0.95;
     v.top = about.bar.offsetHeight; // the running head lies over the canvas

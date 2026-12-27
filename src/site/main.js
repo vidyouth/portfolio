@@ -159,6 +159,14 @@ function pressed() {
   // and as you have just seen every project, the internship comes before the list of them
   if (walks) $('#about').after($('#work'));
   else $('#all').after($('#work'));
+  // the posters beside the skills are the ones of the list, once more
+  if (outfit()?.id === 'zoom' && !$('#row .poster'))
+    for (const a of $$('#row a')) {
+      const name = document.createElement('span');
+      name.textContent = a.textContent;
+      a.replaceChildren(name);
+      a.insertAdjacentHTML('beforeend', $(`#grid [data-slug="${a.dataset.slug}"] .poster`).outerHTML.replaceAll('lens-wall', 'lens-row'));
+    }
   const on = root.dataset.theme ?? '';
   $$('[data-theme-is]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === 'original' ? !outfit() : b.dataset.themeIs === on));
   looks.show(outfit()?.id);
@@ -543,6 +551,8 @@ function visitWorld(dt, now) {
     p ??= room;
     evening.near = { x: job.left, y: job.top, w: job.width, h: job.height, k: clamp((screen() - job.top) / (screen() + job.height), 0, 1), room, also, aside: job.width > job.height ? 0.5 : 0 };
   }
+  // in Zoom the last poster goes up with the words on it
+  if (root.dataset.world === 'zoom' && p !== null && !indoors()) evening.lift = Math.max(0, screen() - $('#about').getBoundingClientRect().bottom);
   const rooms = wanted && !home.hidden && root.dataset.world === 'house' ? new Set(wanted.map((i) => P[i].slug)) : null;
   if (rooms && p !== null && !evening.seat) evening.chosen = rooms;
   places.draw({ p, leg, night: !!root.dataset.lamps, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick, step: calm ? 0 : step, ...evening });
@@ -647,7 +657,7 @@ function measure() {
   P.forEach((p, i) => stops[i].push({ kind: 'used', a: skills.top + y - H, b: skills.bottom + y - H * 0.8, in: 0.01, out: 0.6 }));
   const max = document.documentElement.scrollHeight - innerHeight;
   for (const s of stops) for (const t of s) t.a = Math.max(0, Math.min(t.a, max - 2));
-  if (root.dataset.world === 'house') for (const s of stops) Object.assign(s.at(-1), { a: 1e9, b: 1e9 }); // the house itself stands beside the skills
+  if (passing()) for (const s of stops) Object.assign(s.at(-1), { a: 1e9, b: 1e9 }); // the house itself stands beside the skills, or the posters do
   M = { H, W, stops };
 }
 new ResizeObserver(() => {

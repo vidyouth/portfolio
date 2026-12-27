@@ -226,6 +226,68 @@
     letter-spacing: -0.05em;
   }
 }
+/* beside the skills hang the eight posters. The ones that don't use the skill you chose draw back into a dot */
+:root:not([data-theme='zoom']) #row .poster {
+  display: none;
+}
+:root[data-theme='zoom'] {
+  & #used {
+    display: none;
+  }
+  & #row {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    & li {
+      position: static;
+      width: auto;
+      transform: none;
+    }
+    & i {
+      display: none;
+    }
+    & a {
+      position: relative;
+      display: block;
+      padding: 0;
+      text-shadow: none;
+    }
+    & span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & .poster {
+      display: block;
+      width: 100%;
+      height: auto;
+      clip-path: circle(72%);
+      transition: clip-path 0.55s var(--ease);
+    }
+    & a::before {
+      content: '';
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: 14%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--ink);
+      transform: translate(-50%, -50%);
+    }
+    & .poster {
+      position: relative;
+    }
+    & .off .poster {
+      clip-path: circle(0%);
+    }
+    & .off a:is(:hover, :focus-visible) .poster {
+      clip-path: circle(34%);
+    }
+  }
+}
 /* the contact form, beside the i with its dot (src/site/letter.js) */
 :root[data-theme='zoom'] {
   & #end {
@@ -422,6 +484,18 @@
   :root[data-theme='zoom'] {
     & #end h2 {
       font-size: 13.6vw;
+    }
+    /* the posters stay in sight while you choose */
+    & .shelf {
+      position: sticky;
+      top: var(--bar);
+      padding-block: 14px 16px;
+      border-top: 0;
+      background: var(--bg);
+      z-index: 4;
+    }
+    & #row {
+      gap: 8px;
     }
     & #end .room {
       min-height: 74svh;

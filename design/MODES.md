@@ -78,6 +78,13 @@ that is no longer needed is put away with its memory.
   `p` is how far down the projects you are: 0 is the cover, 1 the first project, 1.5 halfway to the second.
 - Without a graphics card the site shows its usual pages in the outfit's colours.
 
+## House and Zoom
+
+Both walk: the scroll goes from the cover through every project and out into About (`PASSAGES` in `src/site/main.js`). Then comes the internship, then the list of projects.
+
+- **House** is a building cut open. The canvas draws the rooms, and the words stand on the floors.
+- **Zoom** has one flat poster for every project in `SCENES` (`src/outfits/zoom.js`). `draw` paints it and `eye` says where the next one is. Keep the lower right free of the picture on wide screens, because the words stand there; on upright screens the picture ends at 44% of the height.
+
 ## The pictures you can play with
 
 Each project page has one, in `src/storm/scenes/`. `bare` is true in Original and in outfits without `live`, and the scene then draws

@@ -412,13 +412,14 @@ export default function zoom({ projects, calm }) {
     refresh() {
       last = null;
     },
-    frame({ p, leg, dt, t, mouse }) {
+    /** `lift`: how far the page has carried the last poster up, in pixels. */
+    frame({ p, leg, dt, t, mouse, lift = 0 }) {
       const [a, b, k] = leg ?? [Math.floor(p), Math.floor(p) + 1, p - Math.floor(p)],
         by = Math.hypot(mouse.x - was.x, mouse.y - was.y) || 0;
       was = { ...mouse };
       hand = clamp(hand + (by > 0.0005 ? dt * 5 : -dt * 0.7), 0, 1);
       Object.assign(v, { t, mx: mouse.x, my: mouse.y, hand });
-      const key = `${a},${b},${k}`;
+      const key = `${a},${b},${k},${lift}`;
       if (calm && key === last) return;
       last = key;
       this.at = p;
@@ -434,6 +435,7 @@ export default function zoom({ projects, calm }) {
           y = (eye.at[1] - (v.H * s) / 2) / (1 - s);
         m = [z, x * (1 - z), y * (1 - z)];
       }
+      m[2] -= lift;
       paint(list, 0, m, near);
       c.setTransform(1, 0, 0, 1, 0, 0);
     },
