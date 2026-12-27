@@ -132,6 +132,15 @@
 html {
   scroll-padding-top: var(--bar);
   overflow-x: clip;
+  /* with "caret browsing" (F7) on, Chrome blinks a typing line in any text that was clicked */
+  caret-color: transparent;
+}
+input,
+textarea {
+  caret-color: auto;
+}
+[data-split] {
+  word-spacing: 0.06em;
 }
 body {
   margin: 0;
@@ -435,10 +444,7 @@ canvas.lines {
 }
 #stage.docked {
   position: absolute;
-  inset: auto;
-}
-.shelf > #stage {
-  z-index: -1;
+  bottom: auto;
 }
 body.project #stage {
   position: absolute;
@@ -471,11 +477,10 @@ body:not(.flat) :is(#tower, #used).drag {
 /* ---------- words and pictures that assemble ---------- */
 .w {
   display: inline-block;
-  overflow: clip;
-  overflow-clip-margin: 0.04em;
+  overflow: visible clip; /* a slanted letter leans over the edge of its word */
   vertical-align: bottom;
-  padding-block: 0.12em 0.24em;
-  margin-block: -0.12em -0.24em;
+  padding-block: 0.16em 0.28em;
+  margin-block: -0.16em -0.28em;
 }
 .w > span {
   display: inline-block;
@@ -591,7 +596,7 @@ body:not(.flat) :is(#tower, #used).drag {
   transform: scale(calc(1 - (1 - var(--s)) * var(--t) * (1 - var(--t)) * 4));
 }
 @media (hover: hover) {
-  .name {
+  a > .name {
     transition: --t 0.9s var(--ease);
   }
   a:hover > .name {
@@ -1207,6 +1212,12 @@ body:not(.flat) :is(#tower, #used).drag {
   padding-top: 18px;
   border-top: 1px solid var(--fg);
 }
+/* the canvas is as wide as the page, and must not cover what there is to read */
+#groups,
+#end {
+  position: relative;
+  z-index: 3;
+}
 #proof {
   margin-bottom: 14px;
   max-width: 24em;
@@ -1652,7 +1663,7 @@ body:not(.flat) :is(#tower, #used).drag {
   position: relative;
   z-index: 3;
   margin: 2vh 0 0;
-  font-size: min(calc(94vw / var(--fit)), 27vh);
+  font-size: min(calc(82vw / var(--fit)), 27vh);
   line-height: 1;
 }
 #next .l .name,
@@ -2505,7 +2516,7 @@ body:not(.flat) :is(#tower, #used).drag {
     font-size: min(calc(90vw / var(--fit)), 21vw);
   }
   #next .big.m .name {
-    font-size: 12.4vw;
+    font-size: 9.8vw;
     white-space: normal;
   }
   #next .slot {

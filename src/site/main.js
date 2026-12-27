@@ -5,6 +5,7 @@ import { mountArchitecture, mountWithdrawals } from './arch.js';
 import { mountContact } from './contact.js';
 import { mountMotion } from './motion.js';
 import { mountField } from './field.js';
+import { glide } from './glide.js';
 import { mountLines } from './lines.js';
 import { mountThread } from './thread.js';
 import { mountTerrain } from './terrain.js';
@@ -17,7 +18,7 @@ import { picker } from './picker.js';
 import { change } from '../change/stage';
 import { plan } from '../change/plan';
 import { COLOURS } from './models.js';
-import { beat, hush, least, sharpness } from './pace.js';
+import { beat, hush, least, meet, sharpness } from './pace.js';
 import { art } from './art';
 import { BRIEF, PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
@@ -256,6 +257,7 @@ async function build() {
   const model = await loadModels();
   arrived(0.6);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  meet(renderer.getContext());
   renderer.setClearColor(0, 0);
   // No tone mapping: a lit paper model should match the paper of the page.
   renderer.toneMapping = THREE.NoToneMapping;
@@ -269,7 +271,7 @@ async function build() {
   const sun = new THREE.DirectionalLight('#fff3e4', 1);
   sun.position.set(-4.6, 6.4, 11);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(touch && innerWidth < 900 ? 1024 : 2048);
+  sun.shadow.mapSize.setScalar(touch && innerWidth < 900 ? 1024 : 1536);
   sun.shadow.radius = 5; // soft edges, like a paper model near a window
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.012;
@@ -512,21 +514,22 @@ function label(list, slot, u, h) {
     for (const [k, v] of Object.entries({ y: `${y.toFixed(1)}px`, w: `${Math.hypot(dx, dy).toFixed(1)}px`, a: `${Math.atan2(-dy, dx).toFixed(4)}rad` })) items[i].style.setProperty('--' + k, v);
   });
 }
-/* The canvas normally stays fixed and the models are moved to follow the page, which leaves them a frame
-   behind a fast scroll. The building stands still on its page, so there the canvas is part of the page
-   and scrolls with it, as smoothly as the words do. */
-const dock = { at: null, x: 0, y: 0 }; // the element that holds the canvas, and where the canvas is on the screen
-const berth = document.createComment('the canvas'); // its own place
+/* The canvas normally stays fixed and the models are moved to follow the page, which can leave them a frame
+   behind a fast scroll. The building stands still on its page, so there the canvas is laid on the page itself
+   and scrolls with it, as smoothly as the words do. It never moves to another place in the document: that made
+   the page stop for a moment on some computers. */
+const dock = { at: null, x: 0, y: 0 }; // 'cover' or 'skills' while the building stands there, and where the canvas is on the screen
+const berth = document.createComment('the canvas'); // behind it stand the worlds
 canvas.before(berth);
 function moor() {
   if (!gl) return;
-  const a = !M || open || home.hidden ? null : ys > M.stops[0].at(-1).a ? $('.shelf') : ys < M.H * 0.9 && !places.on ? $('#open') : null;
+  const a = !M || open || home.hidden ? null : ys > M.stops[0].at(-1).a ? 'skills' : ys < M.H * 0.9 && !places.on ? 'cover' : null;
   if (a !== dock.at) {
     const was = canvas.getBoundingClientRect();
     dock.at = a;
-    a ? a.append(canvas) : berth.after(canvas);
-    canvas.classList.toggle('docked', !!a);
-    if (!a) canvas.style.cssText = '';
+    canvas.classList.toggle('shown', !!a);
+    // beside a list of skills that is longer than the screen the building doesn't move, so there the canvas needn't either
+    canvas.classList.toggle('docked', a === 'cover' || (!!a && getComputedStyle($('.shelf')).position !== 'sticky'));
     fit(a);
     const at = canvas.getBoundingClientRect(),
       u = VIEW / M.H;
@@ -536,14 +539,14 @@ function moor() {
   dock.x = at.left;
   dock.y = at.top;
 }
-/** Lays the docked canvas out: on the cover it is the screen itself, beside the skills its middle is the middle of the building. */
+/** Lays the canvas on the page: on the cover it is the first screen, beside the skills its middle is the middle of the building. */
 function fit(a) {
-  if (a) {
-    const b = a.getBoundingClientRect(),
-      s = $('#used').getBoundingClientRect(),
-      css = { left: -b.left - a.clientLeft, top: a.id ? 0 : Math.round(s.top + s.height / 2 - M.H / 2 - b.top - a.clientTop), width: M.W };
-    for (const [k, v] of Object.entries(css)) if (canvas.style[k] !== `${v}px`) canvas.style[k] = `${v}px`;
+  let top = '';
+  if (a === 'skills' && canvas.classList.contains('docked')) {
+    const s = $('#used').getBoundingClientRect();
+    top = `${Math.round(s.top + scrollY + s.height / 2 - M.H / 2)}px`;
   }
+  if (canvas.style.top !== top) canvas.style.top = top;
 }
 let whirl = 0; // how far the building has turned in a change of outfit
 let look = 0, // the building on the cover turns with the pointer
@@ -664,6 +667,7 @@ let ys = 0,
   last = 0,
   running = false,
   sharp = 0; // canvas pixels per page pixel
+const step = calm || touch ? null : glide(); // the page's own movement
 /** False while nothing of the 3D scene can be seen. */
 const onStage = () => (page.hidden || scrollY <= innerHeight || !!ahead) && (open || !M || bodies.some((o) => o.k >= 0.01) || near(scrollY));
 function frame(now) {
@@ -672,7 +676,8 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05),
     t = now / 1000;
   if (!document.hidden) {
-    beat(now - last);
+    beat(now - last, scrollY);
+    if (!busy()) step?.(dt);
     changing?.before(dt);
     hand.x += (clamp(aim.x * 2, -1, 1) - hand.x) * (1 - Math.exp(-dt * 5));
     hand.y += (clamp(aim.y * 2, -1, 1) - hand.y) * (1 - Math.exp(-dt * 5));
@@ -708,7 +713,8 @@ function draw(dt, now) {
     w = canvas.clientWidth,
     h = canvas.clientHeight;
   age += dt;
-  const dots = sharpness(least(), clamp(devicePixelRatio * 1.25, 1.5, 2));
+  // an outfit is drawn twice, and its light is soft: it needs fewer dots than paper
+  const dots = closet.on ? Math.min(least(), touch ? 1.3 : 1.5) : sharpness(least(), clamp(devicePixelRatio, 1.25, 2));
   if (w !== gl.W || h !== gl.H || dots !== sharp) {
     gl.W = w;
     gl.H = h;
@@ -813,12 +819,13 @@ const current = () =>
     const r = el.getBoundingClientRect();
     return r.top < innerHeight * 0.5 && r.bottom > innerHeight * 0.5;
   });
+let counted = -1; // the project that the count shows
 /** Each project's name finds its form while its page comes in, and has it when the page reaches the top. */
 function compose() {
   const c = $('#count'),
     k = home.hidden ? -1 : current();
   c.classList.toggle('off', k < 0);
-  if (k >= 0) $('span', c).textContent = `${k + 1} of ${N}`;
+  if (k >= 0 && k !== counted) $('span', c).firstChild.data = `${(counted = k) + 1} of ${N}`;
   if (calm || home.hidden) return;
   for (const el of steps) {
     const { top, bottom } = el.getBoundingClientRect();
@@ -1040,11 +1047,10 @@ function enter(root, first) {
   if (gl) {
     const spreads = $$(places.on || outfit()?.world ? '#hero, .number, #next .big' : '.step, #hero, .number, #next .big', root).map((el) => ({
       el,
-      settle: el.matches('.step'),
       id: P.findIndex((p) => p.slug === el.dataset.slug),
       words: $$('.name, .what, #intro, nav, small, .number p', el),
     }));
-    lines = mountLines(spreads, { calm, live: !calm && !touch && !!outfit()?.live, still: calm || touch });
+    lines = mountLines(spreads, { live: !calm && !touch && !!outfit()?.live, touchable: !calm && !touch });
     stop.push(() => {
       lines?.stop();
       lines = null;

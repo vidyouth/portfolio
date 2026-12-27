@@ -305,6 +305,14 @@ test('contact shows the email address, GitHub and LinkedIn', async ({ page }) =>
   await expect(mail).toHaveAttribute('href', /^mailto:[^@]+@gmail\.com$/);
   await expect(mail).toHaveText(/^\S+@gmail\.com$/);
   await expect(page.locator('.reach .btn')).toHaveText(['GitHub', 'LinkedIn']);
+  await expect(page.locator('.reach .btn').last()).toHaveAttribute('href', 'https://www.linkedin.com/in/vidyuth-baraneetharan/');
+});
+
+test('only the fields of the form can show a typing cursor', async ({ page }) => {
+  await page.goto('/');
+  const caret = (at: string) => page.locator(at).first().evaluate((e) => getComputedStyle(e).caretColor);
+  for (const at of ['h1', '.name', '#end h2']) expect(await caret(at), at).toBe('rgba(0, 0, 0, 0)');
+  expect(await caret('#end textarea')).not.toBe('rgba(0, 0, 0, 0)');
 });
 
 test('the loading page shows once a visit and makes way for the site', async ({ page }) => {
@@ -351,7 +359,7 @@ test('the building on the cover turns when you drag it', async ({ browser }) => 
 });
 
 test('the building beside the skills is part of the page, so it scrolls with it', async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 1100, height: 600 } });
+  const context = await browser.newContext({ viewport: { width: 700, height: 900 } });
   const page = await context.newPage();
   await page.addInitScript(() => {
     const original = WebGL2RenderingContext.prototype.getParameter;
@@ -360,9 +368,9 @@ test('the building beside the skills is part of the page, so it scrolls with it'
     };
   });
   await page.goto('/');
-  await expect(page.locator('#open > #stage')).toHaveCount(1);
+  await expect(page.locator('#stage.docked')).toHaveCount(1);
   await page.locator('#used').scrollIntoViewIfNeeded();
-  await expect(page.locator('.shelf > #stage')).toHaveCount(1);
+  await expect(page.locator('#stage.shown')).toHaveCount(1);
   const gap = () => page.evaluate(() => Math.round(document.querySelector('#stage')!.getBoundingClientRect().top - document.querySelector('#used')!.getBoundingClientRect().top));
   const before = await gap();
   await page.evaluate(() => scrollBy(0, 160));

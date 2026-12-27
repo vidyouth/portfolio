@@ -12,8 +12,9 @@ const TAU = Math.PI * 2;
 export const HEAD = `${NOISE}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 varying vec2 vUv;uniform sampler2D a,b,mask,seam;uniform float asp,T,t,seed,dark,clock;uniform vec2 at,shake;uniform vec3 hot;uniform vec4 k,box;
-vec3 pageA(vec2 u){return textureLod(a,u,0.).rgb;}
-vec3 pageB(vec2 u){return textureLod(b,u,0.).rgb;}
+vec3 lin(vec3 c){return mix(c*.0773994,pow((c+.055)*.9478673,vec3(2.4)),step(.04045,c));}
+vec3 pageA(vec2 u){return lin(textureLod(a,u,0.).rgb);}
+vec3 pageB(vec2 u){return lin(textureLod(b,u,0.).rgb);}
 float in01(vec2 u){vec2 s=step(vec2(0.),u)*step(u,vec2(1.));return s.x*s.y;}
 /** The old page with the lights down. */
 vec3 night(vec3 c){float g=dot(c,vec3(.3,.6,.1));return mix(c,mix(vec3(g),c,.55)*vec3(.045,.055,.085)/(1.+2.6*g),dark);}
@@ -100,7 +101,7 @@ export const WAYS = {
  c*=1.-.62*shade;
  for(int i=0;i<3;i++){vec3 w=when(i);if(k.x<w.x||k.x>w.y)continue;float y=line(i,R),d=(u.y-y)/R;
   c+=(hot*.6+.4)*exp(-abs(abs(d)-1.)*R*210.)*.55*step(1.,abs(d));
-  if(abs(d)<1.){float a=asin(d),z=sqrt(1.-d*d);vec2 s=vec2(u.x,y-w.z*(3.14159*.5-a*w.z)*R);vec3 P=texture2D(b,abs(fract(s*.5+.5)*2.-1.)).rgb;float ch=i==0?P.b:i==1?P.g:P.r;
+  if(abs(d)<1.){float a=asin(d),z=sqrt(1.-d*d);vec2 s=vec2(u.x,y-w.z*(3.14159*.5-a*w.z)*R);vec3 P=lin(texture2D(b,abs(fract(s*.5+.5)*2.-1.)).rgb);float ch=i==0?P.b:i==1?P.g:P.r;
    vec3 m=mix(dye(i),dye(i)*.42+vec3(.02),smoothstep(.25,.45,ch));
    float side=min(u.x,1.-u.x)*asp;float steel=1.-step(.030,side);m=mix(m,vec3(.46,.46,.50)*(.75+.25*smoothstep(.0035,.005,abs(side-.024))),steel);
    float lit=.16+.95*max(0.,dot(vec2(d,z),normalize(vec2(.62,.78))));c=m*lit;
@@ -226,7 +227,7 @@ export const WAYS = {
  if(k.x>.06){float grow=k.y*k.y*k.y,R=box.z*smoothstep(.06,.14,k.x)*(1.+grow*46.);vec2 o=mix(k.zw,vec2(asp*.5,.5),smoothstep(0.,1.,k.y)),d=(q-o)/R;float r=length(d),seen=1.-step(1.,k.y),calm=smoothstep(.72,1.,k.y);
   c*=1.-.55*exp(-max(0.,length((q-o-vec2(.012,-.02))/R)-1.)*2.6)*seen*(1.-k.y);c+=(hot*.9+.2)*exp(-max(0.,r-1.)*R*20.)*.5*seen*(1.-k.y);
   if(r<1.){vec3 N=vec3(d,sqrt(1.-r*r)),V=reflect(vec3(0.,0.,-1.),N);vec2 s=.5+.5*V.xy/(1.+max(V.z,-.6))*vec2(.9,.9);s=abs(fract(s*.5)*2.-1.);s=mix(1.-s,u,calm);
-   vec3 env=calm>0.?pageB(s):textureLod(b,s,1.5).rgb*1.05+.02;float up=V.y;env=mix(env,vec3(.02,.018,.02),smoothstep(.10,-.05,up)*smoothstep(-.42,-.08,up)*.75*(1.-smoothstep(.2,.7,k.y)));env+=vec3(1.5)*(1.-smoothstep(.3,.8,k.y))*smoothstep(.62,.72,up)*smoothstep(.93,.84,up)*smoothstep(.75,.55,abs(V.x));env=env*mix(.82+.18*N.z,1.,calm)+.5*pow(1.-N.z,3.)*(1.-calm);
+   vec3 env=calm>0.?pageB(s):lin(textureLod(b,s,1.5).rgb)*1.05+.02;float up=V.y;env=mix(env,vec3(.02,.018,.02),smoothstep(.10,-.05,up)*smoothstep(-.42,-.08,up)*.75*(1.-smoothstep(.2,.7,k.y)));env+=vec3(1.5)*(1.-smoothstep(.3,.8,k.y))*smoothstep(.62,.72,up)*smoothstep(.93,.84,up)*smoothstep(.75,.55,abs(V.x));env=env*mix(.82+.18*N.z,1.,calm)+.5*pow(1.-N.z,3.)*(1.-calm);
    env+=vec3(3.)*exp(-length(d-vec2(-.34,.42))*13.)*(1.-calm);c=mix(c,env,seen*smoothstep(1.,1.-.012/max(R,.02)*.35,r));}}
  return c;}`,
   },

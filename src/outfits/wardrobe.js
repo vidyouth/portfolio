@@ -13,7 +13,7 @@ const lens = (fov, V) => V / 2 / Math.tan((fov * Math.PI) / 360); // how far awa
 export function wardrobe(gl, bodies, V, word) {
   const rail = {},
     shapes = [],
-    target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }),
+    target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2, resolveDepthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }),
     camera = new THREE.PerspectiveCamera(30, 1, 1, 60);
   const post = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
@@ -180,7 +180,7 @@ void main(){
           l.scale.multiplyScalar(0.02 + 0.98 * grown);
         }
       });
-      on.update({ dt, still, W, point: m, letters: cover === null ? [] : on.letters, stands: on.parts.filter(({ g }) => g.visible && g.scale.x > 0.3 && Math.abs(g.position.y) < V * 0.7), mode: building ? 'building' : 'model' });
+      on.update({ dt, still, W, point: m, letters: cover === null ? [] : on.letters, stands: on.parts.filter(({ g }) => g.visible && g.scale.x > 0.3 && Math.abs(g.position.y) < V * 0.5), mode: building ? 'building' : 'model' });
       post.material.uniforms.asp.value = w / h;
       post.material.uniforms.glow.value = on.bloom ?? 0;
       renderer.setRenderTarget(target);

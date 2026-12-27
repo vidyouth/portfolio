@@ -4,7 +4,7 @@ import city from './street';
 import posters from './wall';
 import comic from './comic';
 import pinball from './pinball';
-import { least, sharpness } from '../site/pace.js';
+import { isModest, least, sharpness } from '../site/pace.js';
 import { clamp } from './kit';
 
 const MAKE = { city, posters, comic, pinball };
@@ -32,7 +32,7 @@ export function worlds(about, before) {
     const v = {
       W: document.documentElement.clientWidth,
       H: w.canvas.clientHeight || innerHeight,
-      dpr: sharpness(least(), clamp(devicePixelRatio * 1.25, 1.25, 1.75)),
+      dpr: sharpness(least(), isModest() ? 1.1 : clamp(devicePixelRatio, 1.25, 1.75)),
     };
     v.phone = v.W / v.H < 0.95;
     v.top = about.bar.offsetHeight; // the running head lies over the canvas

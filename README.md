@@ -65,6 +65,8 @@ npm run check && npm test && npm run test:e2e
 | `src/site/field.js` | VIDYUTH on the cover, drawn as fine lines that move with the pointer |
 | `src/site/lines.js` | The same lines behind every project, drawing what it does and parting around the text |
 | `src/site/terrain.js` | The landscape of lines behind the contact form |
+| `src/site/glide.js` | Scrolling with a mouse wheel or touchpad, in the same frame as the 3D |
+| `src/site/pace.js` | Lowers the sharpness of the 3D when a device cannot keep up |
 | `src/data/about.ts` | The about text on the homepage |
 | `scripts/artwork/` | Makes the pictures in `public/art/` and the objects in `public/models/` with Blender's Python package (`bpy`) |
 | `src/site/arch.js` | The architecture on the page: components, lines, routes |

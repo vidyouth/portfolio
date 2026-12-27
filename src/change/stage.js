@@ -1,14 +1,24 @@
 // Plays a change of outfit: a canvas over the page that shows the old page turning into the new one (ways.js).
 // Under it the real page changes at once and goes home, so that what you see at the end is already there.
 import * as THREE from 'three';
-import { hush, sharpness } from '../site/pace.js';
+import { hush, isModest, sharpness } from '../site/pace.js';
 import { picture } from './picture';
 import { shout, streets } from './sets';
 import { HEAD, PLAN, WAYS, clamp, smooth } from './ways';
 
 const FADE = 0.2; // seconds in which the picture gives way to the page
 /** The light each look brings. */
-const HOT = { '': '#ffe2b0', dark: '#ffe2b0', red: '#ffb59a', tesla: '#4a66ff', city: '#ff4a8c', posters: '#fff0d8', comic: '#ffe100', orbit: '#8cc0ff', pinball: '#ffb04a' };
+const HOT = {
+  '': '#ffe2b0',
+  dark: '#ffe2b0',
+  red: '#ffb59a',
+  tesla: '#4a66ff',
+  city: '#ff4a8c',
+  posters: '#fff0d8',
+  comic: '#ffe100',
+  orbit: '#8cc0ff',
+  pinball: '#ffb04a',
+};
 /** How each look arrives. Original comes back as a floor plan. */
 const WAY = { tesla: 'toe', city: 'skyline', posters: 'press', comic: 'krakoom', orbit: 'planet', pinball: 'ricochet' };
 const lerp = THREE.MathUtils.lerp;
@@ -23,8 +33,14 @@ function make() {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const bad = { shader: false }; // a shader that this graphics card refuses
   gl.debug.onShaderError = () => (bad.shader = true);
-  const target = () => new THREE.WebGLRenderTarget(4, 4, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-  const page = () => Object.assign(new THREE.CanvasTexture(document.createElement('canvas')), { colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const target = () =>
+    new THREE.WebGLRenderTarget(4, 4, { samples: 4, resolveDepthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const page = () =>
+    Object.assign(new THREE.CanvasTexture(document.createElement('canvas')), {
+      colorSpace: THREE.NoColorSpace, // the shaders turn it into light themselves (lin): for the browser that takes six times as long
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+    });
   const M = target(),
     A = page(),
     B = page(),
@@ -166,7 +182,7 @@ export function change(theme, site, from) {
   const size = () => {
     W = document.documentElement.clientWidth;
     H = innerHeight;
-    const d = sharpness(1, Math.min(1.6, Math.max(1.25, devicePixelRatio)));
+    const d = sharpness(1, isModest() ? 1.1 : Math.min(1.6, Math.max(1.25, devicePixelRatio)));
     it.gl.setPixelRatio(d);
     it.gl.setSize(W, H, false);
     it.M.setSize(Math.round(W * d), Math.round(H * d));
@@ -314,7 +330,8 @@ export function change(theme, site, from) {
       if (T >= 0) {
         now.live();
         show(it.B, now.canvas);
-        if (how.mask) show(it.outline, site.outline());
+        // it is drawn in the 3D canvas itself, in plain red and green, so not once the page begins to show
+        if (how.mask && left === null) show(it.outline, site.outline());
       }
       try {
         draw();

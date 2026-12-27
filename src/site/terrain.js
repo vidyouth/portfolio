@@ -6,48 +6,61 @@ import { hex6, rgb } from '../storm/stage';
 const VERT = `#version 300 es
 in vec2 at;           // x across, and which side of the line
 in float row;
+in vec2 still;        // the height of the land when nothing moves it, and how near the peak it is
+in vec2 behind;       // of the lowest line behind this one: where it would be on flat land, and how high its land is
 uniform vec2 size;
 uniform vec3 hand;    // pointer, and how strongly it lifts
 uniform float rows, time, up, dpr;
 out float part, lit;
-float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
-float noise(vec2 p){
-  vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+1.), f.x), f.y);
-}
-float land(float x, float r){
-  vec2 q = vec2(x * 3.1 + 7.3, r * 3.2 + 2.);
-  float ridge = 1. - abs(noise(q) * 2. - 1.);
-  float fine = 1. - abs(noise(q * 3.1) * 2. - 1.);
-  float peak = exp(-pow((x - .5) / .3, 2.) - pow((r - .46) / .3, 2.));
-  float edge = smoothstep(0., .16, x) * smoothstep(1., .84, x);
-  float h = (pow(ridge, 2.2) * .52 + fine * ridge * .2) * edge * smoothstep(1.05, .5, r) + peak * .52;
-  vec2 d = vec2((x - hand.x) * size.x / size.y, r - hand.y);
-  h += hand.z * exp(-dot(d, d) / .022) * .34;
-  h += .012 * sin(x * 60. - time * 1.6 + r * 9.) * peak;
-  return h * up * clamp(size.x / size.y, .5, 1.);
-}
+out float fill;
 void main(){
   float r = row / rows, x = at.x;
   float base = mix(.42, 1.02, r);              // farther rows sit closer together
-  float y = base - land(x, r) * .62;
-  lit = land(x, r);
+  vec2 d = vec2((x - hand.x) * size.x / size.y, r - hand.y);
+  float land = still.x + hand.z * exp(-dot(d, d) / .022) * .34 + .012 * sin(x * 60. - time * 1.6 + r * 9.) * still.y;
+  float tall = up * clamp(size.x / size.y, .5, 1.);
+  land *= tall;
+  float y = base - land * .62;
+  lit = land;
   part = at.y;
+  fill = at.y == .5 || at.y > 1.5 ? 1. : 0.;
   float yy = y;
-  if (at.y > 1.5) yy = 1.2;                    // the ground that hides what is behind it
+  if (at.y > 1.5) yy = max(y, min(base, behind.x - behind.y * tall * .62) + .02 * up); // the ground hides the lines behind it, and goes no deeper than they do
   else yy += (at.y - .5) * (1.15 + r * .75) / size.y * (dpr > 1.4 ? 1. : 1.2);
   gl_Position = vec4(x * 2. - 1., 1. - yy * 2., 0., 1.);
 }`;
 const FRAG = `#version 300 es
 precision mediump float;
 in float part, lit;
+in float fill;
 uniform vec3 line, ground;
-uniform float fill;
 out vec4 o;
 void main(){ o = vec4(mix(mix(ground, line, .34 + .66 * smoothstep(.02, .5, lit)), ground, fill), 1.); }`;
 
 const ROWS = 84,
-  COLS = 260;
+  COLS = 220;
+// The land itself is worked out once, here: to do it for every point of every frame kept a laptop from scrolling evenly.
+const fract = (x) => x - Math.floor(x),
+  hash = (x, y) => fract(Math.sin(x * 41.3 + y * 289.1) * 43758.5),
+  soft = (t) => t * t * (3 - 2 * t),
+  mix = (a, b, k) => a + (b - a) * k,
+  step = (a, b, x) => soft(Math.min(1, Math.max(0, (x - a) / (b - a))));
+function noise(x, y) {
+  const i = Math.floor(x),
+    j = Math.floor(y),
+    f = soft(x - i),
+    g = soft(y - j);
+  return mix(mix(hash(i, j), hash(i + 1, j), f), mix(hash(i, j + 1), hash(i + 1, j + 1), f), g);
+}
+function land(x, r) {
+  const u = x * 3.1 + 7.3,
+    v = r * 3.2 + 2,
+    ridge = 1 - Math.abs(noise(u, v) * 2 - 1),
+    fine = 1 - Math.abs(noise(u * 3.1, v * 3.1) * 2 - 1),
+    peak = Math.exp(-(((x - 0.5) / 0.3) ** 2) - ((r - 0.46) / 0.3) ** 2),
+    edge = step(0, 0.16, x) * step(1, 0.84, x);
+  return [(ridge ** 2.2 * 0.52 + fine * ridge * 0.2) * edge * step(1.05, 0.5, r) + peak * 0.52, peak];
+}
 /** Draws the landscape into `host`. Returns a function that removes it, or null without WebGL. */
 export function mountTerrain(host, { calm = false } = {}) {
   const canvas = document.createElement('canvas');
@@ -68,25 +81,42 @@ export function mountTerrain(host, { calm = false } = {}) {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
   gl.useProgram(program);
-  const uni = Object.fromEntries(['size', 'hand', 'rows', 'time', 'up', 'dpr', 'line', 'ground', 'fill'].map((n) => [n, gl.getUniformLocation(program, n)]));
-  // Two strips a row: the ground below the line, then the line itself. Far rows first.
-  const v = new Float32Array(ROWS * 2 * (COLS + 1) * 2 * 3);
-  let i = 0;
-  for (let r = 0; r < ROWS; r++)
+  const uni = Object.fromEntries(['size', 'hand', 'rows', 'time', 'up', 'dpr', 'line', 'ground'].map((n) => [n, gl.getUniformLocation(program, n)]));
+  // One strip for everything, with empty triangles joining the pieces. Each row is the ground below the line, then the line itself. Far rows first.
+  const list = [],
+    tall = Math.min(1, Math.max(0.5, host.clientWidth / host.clientHeight || 1)),
+    lowest = Array.from({ length: COLS + 1 }, () => [0, 0]);
+  for (let r = 0; r < ROWS; r++) {
+    const row = r + 0.5,
+      heights = Array.from({ length: COLS + 1 }, (_, c) => land(c / COLS, row / ROWS)),
+      put = (c, side) => list.push(c / COLS, side, row, ...heights[c], ...lowest[c]);
     for (const [a, b] of [
       [0.5, 2],
       [0, 1],
-    ])
-      for (let c = 0; c <= COLS; c++) for (const side of [a, b]) v.set([c / COLS, side, r + 0.5], 3 * i++);
+    ]) {
+      put(0, a);
+      for (let c = 0; c <= COLS; c++) {
+        put(c, a);
+        put(c, b);
+      }
+      put(COLS, b);
+    }
+    const base = mix(0.42, 1.02, row / ROWS),
+      down = ([y, h]) => y - h * tall * 0.62;
+    heights.forEach(([h], c) => down([base, h]) > down(lowest[c]) && (lowest[c] = [base, h]));
+  }
+  const v = new Float32Array(list);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
   for (const [n, k, o] of [
     ['at', 2, 0],
     ['row', 1, 8],
+    ['still', 2, 12],
+    ['behind', 2, 20],
   ]) {
     const l = gl.getAttribLocation(program, n);
     gl.enableVertexAttribArray(l);
-    gl.vertexAttribPointer(l, k, gl.FLOAT, false, 12, o);
+    gl.vertexAttribPointer(l, k, gl.FLOAT, false, 28, o);
   }
   gl.uniform1f(uni.rows, ROWS);
   const css = getComputedStyle(host);
@@ -107,18 +137,13 @@ export function mountTerrain(host, { calm = false } = {}) {
     last = 0;
   const hand = { x: 0.5, y: 0.5 },
     goal = { x: 0.5, y: 0.5 };
-  const strip = (COLS + 1) * 2;
   function draw(now) {
     if (!W) return;
     gl.uniform3f(uni.hand, hand.x, hand.y, lift);
     gl.uniform1f(uni.time, calm ? 0 : now / 1000);
     gl.uniform1f(uni.up, up);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    for (let r = 0; r < ROWS; r++)
-      for (const f of [1, 0]) {
-        gl.uniform1f(uni.fill, f);
-        gl.drawArrays(gl.TRIANGLE_STRIP, (r * 2 + (f ? 0 : 1)) * strip, strip);
-      }
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, v.length / 7);
   }
   function frame(now) {
     if (!alive || !seen) {

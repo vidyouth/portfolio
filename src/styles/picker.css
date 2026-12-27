@@ -34,7 +34,7 @@
   height: 4.6px;
   top: calc(var(--n, 0) * 4px - 1px);
   background: currentColor;
-  box-shadow: 0 0 0 1.4px var(--gap, var(--look));
+  box-shadow: 0 0 0 1.4px var(--notch, var(--look));
   transition: top 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 @media (hover: hover) {
@@ -60,12 +60,12 @@
 /* the colour of each look, for the loading page and the button. --tag is the button's own, where it is cut from the letters of the name */
 :root { --look: #b94b32; --on-look: #fff; }
 :root[data-theme='red'] { --look: #20201e; }
-:root[data-theme='tesla'] { --look: #4a5ff0; --tag: linear-gradient(100deg, #2f3ccb, #5263f4); --gap: #3340d0; }
+:root[data-theme='tesla'] { --look: #4a5ff0; --tag: linear-gradient(100deg, #2f3ccb, #5263f4); --notch: #3340d0; }
 :root[data-theme='city'] { --look: #e3104a; }
 :root[data-theme='posters'] { --look: #ff3a1c; --on-look: #0a0a0c; }
 :root[data-theme='comic'] { --look: #ffe100; --on-look: #0a0a0c; }
-:root[data-theme='orbit'] { --look: #d08a5c; --on-look: #0c1d42; --tag: linear-gradient(100deg, #fff 30%, #b9cfee); --gap: #fbfcff; }
-:root[data-theme='pinball'] { --look: #ffc21a; --on-look: #c1121c; --tag: #fff3da; --gap: #fff3da; --edge: 5; --edge-in: #e9b800; }
+:root[data-theme='orbit'] { --look: #d08a5c; --on-look: #0c1d42; --tag: linear-gradient(100deg, #fff 30%, #b9cfee); --notch: #fbfcff; }
+:root[data-theme='pinball'] { --look: #ffc21a; --on-look: #c1121c; --tag: #fff3da; --notch: #fff3da; --edge: 5; --edge-in: #e9b800; }
 /* the ring of the keyboard is for the keyboard: a click that moves the focus doesn't show it */
 :root:not([data-keys]) #picker :focus-visible { outline: none; }
 [data-look='original'] {

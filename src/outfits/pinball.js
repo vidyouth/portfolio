@@ -33,9 +33,24 @@ const smooth = (x) => {
   digit = (c) => /\d/.test(c),
   type = (px) => `900 ${px}px "Anybody Variable"`;
 
+// The simplest shadow of three.js, blended between the four nearest dots so that its edge is soft
+const SOFT = `vec2 st = shadowCoord.xy * shadowMapSize - 0.5, part = fract( st ), dot0 = ( floor( st ) + 0.5 ) / shadowMapSize, on = 1.0 / shadowMapSize;
+shadow = mix( mix( texture2DCompare( shadowMap, dot0, shadowCoord.z ), texture2DCompare( shadowMap, dot0 + vec2( on.x, 0.0 ), shadowCoord.z ), part.x ),
+ mix( texture2DCompare( shadowMap, dot0 + vec2( 0.0, on.y ), shadowCoord.z ), texture2DCompare( shadowMap, dot0 + on, shadowCoord.z ), part.x ), part.y );`;
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(
+  'shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );',
+  SOFT,
+);
+
 /** Draws a scene with light spilling off its bright things. */
 function lens(gl, spill, cut, expose) {
-  const full = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }),
+  const full = new THREE.WebGLRenderTarget(4, 4, {
+      type: THREE.HalfFloatType,
+      samples: 4,
+      resolveDepthBuffer: false,
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+    }),
     u = { map: { value: full.texture }, asp: { value: 1 }, time: { value: 0 } };
   const quad = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
@@ -191,7 +206,7 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
     look = (i) => LOOKS[i ? ((i - 1) % (LOOKS.length - 1)) + 1 : 0];
   const gl = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   gl.shadowMap.enabled = true;
-  gl.shadowMap.type = THREE.PCFSoftShadowMap;
+  gl.shadowMap.type = THREE.BasicShadowMap; // softened by four looks in place of twenty-five, see SOFT
   gl.shadowMap.autoUpdate = false; // the reflection has the same shadows
   const scene = new THREE.Scene(),
     cam = new THREE.PerspectiveCamera(30, 1, 1, 120),
@@ -221,7 +236,7 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
   scene.environmentIntensity = 0.62;
   const sun = new THREE.DirectionalLight('#fff4e2', 2.7);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(matchMedia('(pointer: coarse) and (max-width: 900px)').matches ? 1024 : 2048);
+  sun.shadow.mapSize.setScalar(matchMedia('(pointer: coarse) and (max-width: 900px)').matches ? 768 : 1024);
   sun.shadow.radius = 5;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.03;
@@ -257,10 +272,12 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
         .replace('void main() {', 'uniform sampler2D wet;uniform vec2 res;void main(){')
         .replace(
           '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=min(textureLod(wet,gl_FragCoord.xy/res,1.2).rgb,vec3(1.5))*.2;',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=min(textureLod(wet,gl_FragCoord.xy/res,.2).rgb,vec3(1.5))*.2;',
         );
     };
-    return mesh(field, m, false);
+    const o = mesh(field, m, false);
+    o.renderOrder = 1; // after everything that stands on it, so that nothing is drawn twice
+    return o;
   }
   const blank = new THREE.DataTexture(new Uint8Array([90, 20, 20, 255]), 1, 1);
   blank.needsUpdate = true;
@@ -857,7 +874,7 @@ export default function pinball({ projects, meshes, word, calm: still, area }) {
       gl.setPixelRatio(v.dpr);
       gl.setSize(W, H, false);
       film.size(w, h);
-      wet.setSize(w >> 1, h >> 1);
+      wet.setSize(w >> 2, h >> 2);
       U.res.value.set(w, h);
       cam.aspect = W / H;
       cam.updateProjectionMatrix();

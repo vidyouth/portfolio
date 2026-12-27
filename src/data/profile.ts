@@ -33,7 +33,7 @@ export const person = {
   mail: ['vidyuthb', 'gmail.com'],
   links: {
     github: 'https://github.com/vidyouth',
-    linkedin: 'https://linkedin.com/in/vidyuth-b',
+    linkedin: 'https://www.linkedin.com/in/vidyuth-baraneetharan/',
   },
   summary: {
     'ml-research':

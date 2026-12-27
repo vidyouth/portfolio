@@ -171,7 +171,7 @@ export default function comic({ projects, meshes, word, calm: still }) {
   const gl = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   gl.outputColorSpace = THREE.LinearSRGBColorSpace;
   gl.autoClear = false;
-  const full = new THREE.WebGLRenderTarget(4, 4, { samples: 4 });
+  const full = new THREE.WebGLRenderTarget(4, 4, { samples: 4, resolveDepthBuffer: false });
 
   /* ---- what the inks share: four straight edges cut each panel, `rim` is how thick its black line is ---- */
   const U = {
