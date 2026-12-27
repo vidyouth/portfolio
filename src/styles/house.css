@@ -8,6 +8,9 @@
 :root:not([data-lamps]) .alight {
   display: none;
 }
+:root:not([data-world='house']) :is(.role, .label) {
+  display: none;
+}
 /* The light switch in the running head. With the lamps on the page around the house is dark too (site.css). */
 :root[data-lamps] {
   --bg: #20201e; /* as house.js paints it */
@@ -365,6 +368,123 @@
     opacity: 0;
   }
 }
+/* All projects: the posters hang on a wall, framed, with a label beside each like in a museum. */
+:root[data-world='house'] body {
+  --frame: inset 0 0 0 clamp(5px, 0.55vw, 9px) #20201e;
+  & #all {
+    --light: url('../assets/light/window.webp');
+    padding: 13vh var(--pad) 12vh;
+    & h2 {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0 0 7vh;
+      overflow: visible;
+      clip: auto;
+      clip-path: none;
+      white-space: normal;
+      font-size: min(5.4vw, 11vh);
+    }
+  }
+  & #grid {
+    gap: 9vh 4.6vw;
+    border: 0;
+    & li {
+      position: relative;
+    }
+    & a {
+      display: flex;
+      flex-direction: column-reverse;
+      height: 100%;
+      justify-content: flex-end;
+      overflow: visible;
+      perspective: none;
+      background: none;
+    }
+    & img {
+      display: none;
+    }
+    & .poster {
+      box-sizing: border-box;
+      /* the frame, the paper around the print, and the shadow of the morning sun */
+      padding: clamp(14px, 1.5vw, 26px);
+      background: #fbf9f4;
+      box-shadow:
+        var(--frame),
+        2px 3px 3px #20201e2e,
+        10px 14px 18px #20201e33,
+        26px 34px 46px #20201e24;
+      transition:
+        transform 0.5s var(--ease),
+        box-shadow 0.5s var(--ease);
+    }
+    & .title {
+      position: static;
+      padding: 22px 0 0;
+      background: none;
+      color: var(--fg);
+      font-size: 17px;
+    }
+    & small {
+      font-size: 14px;
+      line-height: 1.4;
+      margin-top: 3px;
+    }
+    & .label {
+      display: block;
+      margin-top: 8px;
+      color: var(--quiet);
+    }
+    & a:focus-visible {
+      outline-offset: 6px;
+    }
+    & a:focus-visible .poster {
+      transform: none;
+      filter: none;
+    }
+  }
+  /* the poster of the internship hangs there too */
+  & #work .entry .sheet {
+    overflow: visible;
+    & .poster {
+      box-sizing: border-box;
+      padding: clamp(14px, 1.4vw, 24px);
+      background: #fbf9f4;
+      box-shadow:
+        var(--frame),
+        2px 3px 3px #20201e2e,
+        10px 14px 18px #20201e33,
+        26px 34px 46px #20201e24;
+    }
+  }
+}
+@media (hover: hover) {
+  :root[data-world='house'] body #grid a:hover .poster {
+    transform: translate(-3px, -7px);
+    filter: none;
+    box-shadow:
+      var(--frame),
+      4px 6px 5px #20201e24,
+      18px 26px 26px #20201e2e,
+      42px 54px 66px #20201e26;
+  }
+}
+/* by lamplight every poster has a lamp of its own */
+:root[data-lamps] body {
+  --frame: inset 0 0 0 clamp(5px, 0.55vw, 9px) #0d0d0c;
+  & #grid li::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -13vh -7vw auto;
+    height: calc(100% + 8vh);
+    background: radial-gradient(50% 50% at 50% 50%, #f3c98a66, #f3c98a2e 45%, transparent);
+    pointer-events: none;
+  }
+  & #grid .poster {
+    filter: sepia(0.12) brightness(0.93);
+  }
+}
 /* The skills: the evening falls over the house, and it stands beside the list. A skill puts the lamps on in the rooms where
    it was used. The rooms on the page are where house.js draws them: --aside is how much of the page the house takes. */
 :root[data-world='house'] body.home #skills {
@@ -516,7 +636,7 @@
   }
 }
 /* No wall you read from is bare: the sun falls on it through a window, a tree or a stair (scripts/artwork/daylight.py). */
-:root[data-world='house'] body :is(#about, #work, .story, .live-arch, .learned, .facts-band) {
+:root[data-world='house'] body :is(#about, #all, #work, .story, .live-arch, .learned, .facts-band) {
   --light: url('../assets/light/window.webp');
   position: relative;
   isolation: isolate;
@@ -543,7 +663,7 @@
 /* the light moves a little as you read past it */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    :root[data-world='house'] body :is(#about, #work, .story, .live-arch, .learned)::before {
+    :root[data-world='house'] body :is(#about, #all, #work, .story, .live-arch, .learned)::before {
       animation: daylight linear both;
       animation-timeline: view();
     }
@@ -626,6 +746,38 @@
 :root[data-world='house'] body.project #page > :is(.facts-band, .live-arch) {
   opacity: 0.999;
 }
+/* who this is, under the first words */
+:root[data-world='house'] body .cover .role {
+  display: block;
+  margin: calc(var(--storey) * 0.035) 0 0;
+  font-size: clamp(13px, 1.02vw, 18px);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+@media (max-width: 760px) {
+  :root[data-world='house'] body {
+    & #all {
+      padding: 9vh var(--pad);
+      & h2 {
+        font-size: 15vw;
+        margin-bottom: 4vh;
+      }
+    }
+    & #grid {
+      gap: 5vh 7vw;
+      & .title {
+        padding-top: 14px;
+        font-size: 15px;
+      }
+      & small {
+        font-size: 13px;
+      }
+      & .label {
+        display: none;
+      }
+    }
+  }
+}
 /* On a phone the floors are thicker, and hold the words. The name stands on all three storeys. */
 @media (max-aspect-ratio: 19/20) {
   :root[data-world='house'] {
@@ -638,11 +790,20 @@
       top: calc(100svh - var(--slab) / 3);
       width: 100%;
       height: calc(var(--slab) / 3);
-      padding: 18px 12px 0;
-      display: flex;
+      padding: 20px 12px 0;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-content: center;
       align-items: center;
-      justify-content: space-between;
-      gap: 14px;
+      gap: 1px 14px;
+      & .role {
+        margin: 0;
+        font-size: 12px;
+        color: var(--quiet);
+      }
+      & .role span {
+        display: none;
+      }
       & h1 {
         max-width: 15em;
         margin: 0;
@@ -651,7 +812,7 @@
         letter-spacing: -0.03em;
       }
       & .row {
-        flex: none;
+        grid-area: 1 / 2 / 3 / 3;
         margin: 0;
       }
       & .btn {
