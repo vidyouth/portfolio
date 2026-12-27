@@ -549,7 +549,7 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     const { mid, reach } = (rooms.head[ORDER[i]].stands ??= stands(i)),
       side = Math.sign(mid[0]) || 1,
       half = Math.tan((walker.fov * Math.PI) / 360),
-      want = spot === null ? [phone ? mix(-0.36, 0.36, k) : side * mix(-0.62, 0.34, k), mix(0.1, 0.42, Math.sin(k * Math.PI)), 1] : SPOTS[spot % SPOTS.length].map((v, a) => (a ? v : v * -side * (phone ? 0.55 : 1)));
+      want = spot === null ? [phone ? mix(-0.36, 0.36, k) * Math.min(1, (h / w) ** 2) : side * mix(-0.62, 0.34, k), mix(0.1, 0.42, Math.sin(k * Math.PI)), 1] : SPOTS[spot % SPOTS.length].map((v, a) => (a ? v : v * -side * (phone ? 0.55 : 1)));
     // along the page you walk with your finger, and from choice to choice by yourself
     if (spot === null || calm || view.i !== i || now - view.t > 0.4) view.at = want;
     else view.at = view.at.map((v, a) => v + (want[a] - v) * (1 - Math.exp(-dt * 3.2)));
@@ -674,6 +674,10 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     /** How far you are inside, 0 to 1. After a jump that takes a moment. */
     get inside() {
       return inside;
+    },
+    /** 1 when you stand still, and less while you fly to another room. */
+    get landed() {
+      return flight ? ease(flight.t * 3 - 2) : 1;
     },
     /** The object in room `i` does what it does. False when it is still at it. */
     run(i) {

@@ -472,6 +472,21 @@ test('choosing what you hire for lights those rooms, and the walk goes through t
   expect(found).toEqual([]);
 });
 
+test('the tour plays by itself, and stops when you do something', async ({ page }) => {
+  test.setTimeout(60_000);
+  await wearing(page, 'house');
+  await page.setViewportSize({ width: 1400, height: 700 });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-world', 'house');
+  await page.locator('[data-play]').click();
+  const here = page.locator('#map [aria-current]');
+  await expect(here).toHaveAttribute('data-slug', 'referrai');
+  await expect(here).toHaveAttribute('data-slug', 'rectifyclip', { timeout: 15_000 });
+  await page.getByRole('button', { name: 'Stop the tour' }).click();
+  await expect(page.locator('html')).not.toHaveClass(/showing/);
+  await expect(page.getByRole('button', { name: 'Skip to all projects' })).toBeVisible();
+});
+
 test('the plan of the house says where you are, and takes you to every room', async ({ page }) => {
   test.setTimeout(90_000);
   await wearing(page, 'house');

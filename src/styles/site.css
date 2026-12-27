@@ -1585,6 +1585,7 @@ body:not(.flat) :is(#tower, #used).drag {
   letter-spacing: -0.025em;
 }
 .ask,
+.cover [data-play],
 .cover .fits {
   display: none; /* only House has rooms to light */
 }

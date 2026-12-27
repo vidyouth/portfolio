@@ -692,6 +692,9 @@
       align-self: center;
       line-height: 1.25;
     }
+    & .try {
+      margin-right: -8px;
+    }
     & .btn {
       padding-inline: 14px;
     }
@@ -1481,7 +1484,7 @@
       & .sheet {
         height: 60vh;
         bottom: auto;
-        background: linear-gradient(transparent 82%, var(--field));
+        background: linear-gradient(color-mix(in srgb, var(--field) 70%, transparent), transparent 24%, transparent 82%, var(--field));
       }
       /* below the room the wall goes on */
       &::before {
@@ -1497,6 +1500,196 @@
       & .bullets li {
         font-size: 16px;
       }
+    }
+  }
+}
+
+/* A tablet that stands upright: the page of a phone, with letters for a larger page. */
+@media (max-aspect-ratio: 19/20) and (min-width: 761px) {
+  :root[data-world='house'] body {
+    & #open .cover {
+      padding: 14px 20px 0;
+      & h1 {
+        font-size: min(3.1vw, 2.1vh);
+      }
+      & .role {
+        font-size: 16px;
+      }
+      & .btn {
+        padding: 15px 22px;
+        font-size: 17px;
+      }
+    }
+    & #plan li a[data-nick]::after {
+      font-size: 16px;
+    }
+    & #tour .step .what {
+      padding: 24px 28px 26px;
+      gap: 12px 18px;
+    }
+    & #tour .step .meta {
+      font-size: 17px;
+    }
+    & #tour .step :is(.tag, .told) {
+      max-width: 34em;
+      font-size: 22px;
+    }
+    & #tour .step .figure {
+      font-size: 17px;
+    }
+    & #tour .step .figure b {
+      font-size: 54px;
+    }
+    & #tour .step .btn {
+      min-height: 54px;
+      font-size: 18px;
+    }
+    & #about .words {
+      padding: 24px 28px 0;
+      gap: 16px;
+      & p {
+        font-size: 21px;
+      }
+    }
+    & #work .job {
+      padding-inline: 28px;
+      & .bullets li:first-child {
+        font-size: 38px;
+      }
+      & .bullets li {
+        font-size: 19px;
+      }
+    }
+    & #work > h2 {
+      padding-inline: 28px;
+      font-size: 76px;
+    }
+    & #end .talk {
+      padding: 40px 28px 56px;
+    }
+    & #end h2 {
+      font-size: 92px;
+    }
+    & #foot {
+      padding-inline: 28px;
+    }
+  }
+  :root[data-world='house'] #count {
+    inset-inline-end: 28px;
+  }
+  :root[data-world='house'] #map {
+    grid-template: repeat(3, 10px) / repeat(3, 17px);
+    gap: 2px;
+  }
+  :root[data-world='house'] body.home #skills {
+    padding-inline: 28px;
+    & .shelf {
+      position: relative;
+      top: 0;
+    }
+    & #proof {
+      font-size: 17px;
+      padding: 12px;
+    }
+    & #groups div {
+      font-size: 30px;
+    }
+  }
+  :root[data-world='house'] body.project {
+    & #hero > .front {
+      padding: 24px 28px 26px;
+    }
+    & #intro {
+      gap: 12px;
+      & .sub {
+        font-size: 24px;
+      }
+      & :is(.tag, .told) {
+        max-width: 36em;
+        font-size: 21px;
+      }
+      & .btn {
+        min-height: 54px;
+        font-size: 18px;
+      }
+    }
+    & #page .story {
+      grid-template-columns: minmax(0, 1fr);
+      & .sheet {
+        position: static;
+        order: -1;
+        margin: 0 calc(var(--pad) * -1);
+      }
+      & .opening {
+        font-size: 50px;
+      }
+      & p {
+        font-size: 22px;
+      }
+    }
+    & #page .why h3 {
+      font-size: 58px;
+    }
+    & #page .why p {
+      max-width: 28em;
+      font-size: 23px;
+    }
+    & #page .number p {
+      font-size: 30px;
+    }
+  }
+}
+
+/* The tour that plays by itself fills the plan while you stand in a room. */
+:root[data-world='house'] body .cover [data-play] {
+  display: inline-block;
+  margin-left: 8px;
+}
+:root[data-world='house'].showing #map a[aria-current] {
+  background: linear-gradient(90deg, var(--accent) 50%, color-mix(in srgb, var(--accent) 35%, var(--bg)) 50%) 100% 0 / 200% 100%;
+  animation: staying 6.4s linear both;
+}
+@keyframes staying {
+  to {
+    background-position: 0 0;
+  }
+}
+@media (max-width: 760px), (max-height: 480px), (prefers-reduced-motion: reduce) {
+  :root[data-world='house'] body .cover [data-play] {
+    display: none;
+  }
+}
+/* a phone on its side */
+@media (min-aspect-ratio: 19/20) and (max-height: 480px) {
+  :root[data-world='house'] body {
+    & .cover .role {
+      display: none;
+    }
+    & .cover .btn {
+      min-height: 0;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    & :is(#tour .step .tag, #tour .step .told, #intro .tag, #intro .told) {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      font-size: 12px;
+    }
+    & :is(#tour .step .tag, #intro .tag) + .told,
+    & :is(#tour .step .telling .tag, #intro.telling .tag) {
+      display: none;
+    }
+    & :is(#tour .step .telling .told, #intro.telling .told) {
+      display: -webkit-box;
+    }
+    & #tour .step .figure {
+      font-size: 0;
+    }
+    & #about .words p {
+      font-size: 12px;
+      line-height: 1.25;
     }
   }
 }

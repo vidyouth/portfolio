@@ -539,12 +539,13 @@ function visitWorld(dt, now) {
   if (root.dataset.world === 'house') {
     const { top, bottom } = $('#about').getBoundingClientRect(),
       h = screen();
-    $('.say').style.setProperty('--show', Math.min(clamp(1 - top / (h * 0.18), 0, 1), clamp((bottom - h * 0.9) / (h * 0.1), 0, 1)).toFixed(2));
+    $('.say').style.setProperty('--show', Math.min(places.on.landed, clamp(1 - top / (h * 0.18), 0, 1), clamp((bottom - h * 0.9) / (h * 0.1), 0, 1)).toFixed(2));
   }
   steps.forEach((el, i) => {
     let show = calm ? 1 : clamp(1.28 - Math.abs(at - i - 1) * 6, 0, 1);
     // in House the words stand under the room, and are gone before they would pass over it
     if (show && root.dataset.world === 'house') show = Math.min(clamp(1.3 - Math.abs(at - i - 1) * 13, 0, 1), clamp(1 - (screen() - $('.what', el).getBoundingClientRect().bottom) / (screen() * 0.07), 0, 1));
+    show *= places.on.landed ?? 1;
     show = `${+show.toFixed(2)}`;
     if (el.dataset.show !== show) el.style.setProperty('--show', (el.dataset.show = show));
   });
@@ -1031,7 +1032,7 @@ const map = $('#map'),
 function mark(k) {
   const hall = !home.hidden && k < 0 && Math.abs($('#about').getBoundingClientRect().top) < innerHeight * 0.5, // the room of the cover
     at = home.hidden ? P.findIndex((p) => p.slug === page.dataset.slug) : k;
-  map.classList.toggle('off', (at < 0 && !hall) || (home.hidden && touch && scrollY > innerHeight * 0.25));
+  map.classList.toggle('off', (at < 0 && !hall) || (home.hidden && innerWidth < innerHeight * 0.95 && scrollY > innerHeight * 0.25));
   cells.forEach((a, i) => (i === at + 1 && (i || hall) ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
 }
 map.addEventListener('click', (ev) => {
@@ -1045,7 +1046,33 @@ map.addEventListener('click', (ev) => {
   ev.preventDefault();
   scrollTo({ top: i ? M.stops[i - 1][1].top : 0, behavior: 'instant' });
 });
+/* Sit back: the house shows you round, a few seconds in every room. Anything you do yourself ends it. */
+const STAY = 6400; // in a room, with the way to it
+let showing = null; // the timers of the tour that is playing
+function play() {
+  halt();
+  const rooms = walk();
+  showing = [];
+  root.classList.add('showing');
+  $('#count button').textContent = 'Stop the tour';
+  rooms.forEach((room, i) => {
+    showing.push(setTimeout(() => scrollTo({ top: M.stops[room][1].top + M.H * 0.1, behavior: 'instant' }), i * STAY));
+    showing.push(setTimeout(() => places.on?.run?.(room + 1), i * STAY + 2300));
+  });
+  showing.push(setTimeout(() => $('#about').scrollIntoView({ behavior: 'instant' }), rooms.length * STAY));
+  showing.push(setTimeout(halt, rooms.length * STAY + 1800));
+}
+function halt() {
+  if (!showing) return;
+  showing.forEach(clearTimeout);
+  showing = null;
+  root.classList.remove('showing');
+  $('#count button').textContent = 'Skip to all projects';
+}
+document.addEventListener('click', (ev) => ev.target.closest('[data-play]') && play());
+for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'popstate', 'blur']) addEventListener(type, (ev) => ev.target.closest?.('#count button') || halt(), { passive: true });
 $('#count button').onclick = () => {
+  if (showing) return halt();
   $('#all').scrollIntoView();
   $('#grid a').focus({ preventScroll: true });
 };

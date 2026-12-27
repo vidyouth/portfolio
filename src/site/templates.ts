@@ -100,7 +100,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
     <p class="role">${person.title.split(' · ').map((t, i) => (i ? `<span> · ${esc(t)}</span>` : esc(t))).join('')}</p>
     <p class="tip posters">Drag anywhere. Pick a poster to read it.</p>
     <p class="tip pinball">Click or tap left and right to flip. <b class="score" aria-hidden="true"></b></p>
-    <div class="row"><button class="btn" data-go="tour">See the projects</button>${ASK}</div>
+    <div class="row"><button class="btn" data-go="tour">See the projects</button><button type="button" class="btn line" data-play>Play the tour</button>${ASK}</div>
   </div>
   <span class="slot" id="tower"></span>
   <p id="hooks" class="tip posters">${projects.map((p, i) => `<button type="button" data-hang="${i + 1}">${esc(short(p))}</button>`).join('')}<button type="button" data-hang="me">About, experience and contact</button></p>
