@@ -521,6 +521,23 @@ test('a look picked on a project page plays its transition and ends at the top o
   expect(found).toEqual([]);
 });
 
+test('the tag hangs on the cover until the look is changed for the first time, and never again', async ({ page }) => {
+  await page.goto('/projects/quill/');
+  await expect(page.locator('.pull button')).toBeHidden();
+  await page.goto('/');
+  const tag = page.locator('.pull button');
+  await expect(tag).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await tag.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', /./, { timeout: 30_000 });
+  await expect(tag).toHaveCount(0);
+  // not in Original either, once you have been somewhere else
+  await page.evaluate(() => localStorage.setItem('theme', ''));
+  await page.goto('/');
+  await expect(page.locator('#picker [data-look="original"][aria-pressed="true"]')).toBeAttached();
+  await expect(tag).toHaveCount(0);
+});
+
 test('a project opened before the pictures are ready is not an empty page', async ({ page }) => {
   await wearing(page, '');
   await page.route('**/models/*.bin', async (route) => {

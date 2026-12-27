@@ -25,7 +25,7 @@ Status: overnight rounds until 06:29 UTC on 25 December 2026 (11:59 AM the owner
 
 Seven looks have been live since 25 December 2026 (pull request 9). Round of 26 and 27 December: smoother scrolling and transitions in every look (measured on the owner's laptop), no green and red flash after a transition, whole letters in Comic, City centred on laptops, no typing cursor in plain text and a new LinkedIn address. The owner approved putting it live once it was smooth.
 
-Open: how to make people notice the Change the look button. Of the first four ideas (tag `ideas-1-to-4`) the owner liked the turned-up corner a little and dropped the rest. Next: three new ones and a small box on the right edge that is always there.
+Second round of 27 December (pull request 11): the Tesla and Orbit transitions are whole the second time too, clean letter edges in both, and much lighter drawing on phones. The owner chose the tag you pull (from the ideas in tag `ideas-5-to-8`): it hangs under the Change the look button on the cover, only until a visitor changes the look for the first time (`src/site/tag.js`). Visits are counted by Cloudflare, outside this repository.
 
 ## How a round works
 

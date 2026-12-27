@@ -1,0 +1,102 @@
+/* The tag that hangs under the button for people who have never changed the look: src/site/tag.js */
+.pull {
+  --w: 88px;
+  --cord: 24px;
+  --x: calc(100% - clamp(58px, 5.4vw, 84px)); /* the middle of the tag */
+  position: absolute;
+  z-index: 4; /* above the models, below the running head */
+  top: calc(var(--bar) - 1px);
+  right: 0;
+  left: 0;
+  height: calc(100svh - var(--bar));
+  overflow: clip; /* so that a swing can't make the page wider */
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  & svg {
+    position: absolute;
+    left: calc(var(--x) - 100px);
+    width: 200px;
+    height: 300px;
+    overflow: visible;
+  }
+  & path {
+    fill: none;
+    stroke: var(--look);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  & button {
+    position: absolute;
+    top: -9px;
+    left: calc(var(--x) - var(--w) / 2);
+    width: var(--w);
+    height: calc(var(--w) * 1.52);
+    transform-origin: 50% 9px;
+    perspective: 700px;
+    filter: drop-shadow(5px 9px 7px #20201e42);
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
+    &:active {
+      cursor: grabbing;
+    }
+    &:focus-visible {
+      outline: 2px solid #20201e;
+      outline-offset: 4px;
+    }
+  }
+  & .turn,
+  & .turn > span {
+    position: absolute;
+    inset: 0;
+  }
+  & .turn {
+    transform-style: preserve-3d;
+    transition: transform 0.9s cubic-bezier(0.45, 0, 0.2, 1);
+  }
+  & .turn > span {
+    padding: 21px 5px 0;
+    /* the paper, with a hole in it, and a ring of metal round the hole */
+    background: radial-gradient(circle at 50% 10px, #0000 3.2px, #8f887a 3.6px 4.4px, #e4dccb 4.8px 5.8px, #a59d8d 6.2px 6.6px, #fbf8f1 7px);
+    clip-path: polygon(20% 0, 80% 0, 100% 15px, 100% 100%, 0 100%, 0 15px);
+    color: #20201e;
+    backface-visibility: hidden;
+  }
+  & .turn > span + span {
+    transform: rotateY(180deg);
+  }
+  & i {
+    display: block;
+    height: calc(100% - 27px);
+    background: var(--pic) 50% 45% / cover;
+  }
+  & b {
+    display: block;
+    font: 700 15px/27px var(--helvetica);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    text-align: center;
+  }
+}
+body:not(.home) .pull {
+  display: none;
+}
+:is(.changing, .loading) .pull {
+  visibility: hidden;
+}
+@media (max-width: 700px) {
+  .pull {
+    --w: clamp(56px, 17.4vw, 72px);
+    --cord: 20px;
+    --x: calc(100% - var(--w) / 2 - 11px);
+    & b {
+      font-size: clamp(11.5px, 3.3vw, 13px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pull .turn {
+    transition: none;
+  }
+}
