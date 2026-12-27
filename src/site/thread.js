@@ -20,7 +20,8 @@ export function mountThread(root, { calm }) {
   const shape = () => {
     const y = scrollY,
       box = from.getBoundingClientRect(),
-      end = to.getBoundingClientRect().bottom + y,
+      house = document.documentElement.dataset.world === 'house', // there it ends where the evening begins
+      end = to.getBoundingClientRect()[house ? 'top' : 'bottom'] + y,
       gutter = parseFloat(getComputedStyle(from).paddingLeft) / 2,
       left = gutter,
       right = box.right - gutter,
@@ -35,7 +36,9 @@ export function mountThread(root, { calm }) {
     svg.setAttribute('height', h);
     path.setAttribute(
       'd',
-      `M${right} 0V${a - r}q0 ${r} ${-r} ${r}H${left + r}q${-r} 0 ${-r} ${r}V${b - r}q0 ${r} ${r} ${r}H${right - r}q${r} 0 ${r} ${r}V${h}`,
+      house
+        ? `M${right} 0V${a - r}q0 ${r} ${-r} ${r}H${left + r}q${-r} 0 ${-r} ${r}V${h}`
+        : `M${right} 0V${a - r}q0 ${r} ${-r} ${r}H${left + r}q${-r} 0 ${-r} ${r}V${b - r}q0 ${r} ${r} ${r}H${right - r}q${r} 0 ${r} ${r}V${h}`,
     );
     const all = path.getTotalLength(),
       turn = innerHeight * 0.3; // scrolling that it takes to cross the page
@@ -43,8 +46,7 @@ export function mountThread(root, { calm }) {
       [0, 0],
       [a, a],
       [a + turn, a + across],
-      [b, b + across],
-      [b + turn, b + across * 2],
+      ...(house ? [] : [[b, b + across], [b + turn, b + across * 2]]),
       [h, all],
     ];
     path.style.strokeDasharray = `${all} ${all}`;

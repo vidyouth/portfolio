@@ -280,7 +280,7 @@ void main(){
   c=c/(1.+max(vec3(0.),c-.72)*.55);
   // letters stay readable in the shade
   c=mix(c,base*.92,k*.5*(1.-.5*nights));
-  if(vTint==6)c=mix(base,mix(tint[1]*.62,paint[1],k),nights);
+  if(vTint==6)c=mix(base,mix(tint[1]*.742,paint[1],k),nights);
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
 }`,
@@ -427,10 +427,10 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
   /**
    * Looks straight at the house from a distance of `z`, with the cut face of the house filling the page around `x`, `y`.
    * `ox` and `oy` move the eye and not the picture, like the shift lens of an architect: walls stay upright, and what is
-   * painted or written on the cut face stays where it is.
+   * painted or written on the cut face stays where it is. `half` is half of how much of the house is as high as the page.
    */
-  function aimed(c, x, y, z, ox, oy, head = true) {
-    const half = z * Math.tan((LENS * Math.PI) / 360),
+  function aimed(c, x, y, z, ox, oy, head = true, half = z * Math.tan((LENS * Math.PI) / 360)) {
+    const
       wide = (half * W) / (H - bar),
       top = half * (head ? 1 + (2 * bar) / (H - bar) : 1), // the running head covers the top of the canvas
       near = z * 0.5,
@@ -453,12 +453,18 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     // paint is thrown from where you stand
     aimed(cam, 0, 0, far * ROWS, 0, RAISED[0], false);
     U.nameAt.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    title(false);
+    stale = true;
+  }
+  /** Throws the titles into the rooms: from inside each room, or all of them from in front of the house. */
+  function title(outside) {
+    fromOutside = outside;
     ORDER.forEach((_, i) => {
       centre(i, A);
-      aimed(cam, A.x, A.y, far, 0, RAISED[1], false);
+      if (outside) aimed(cam, A.x, A.y, far * ROWS, -A.x, RAISED[0] - A.y, false, TALL / 2);
+      else aimed(cam, A.x, A.y, far, 0, RAISED[1], false);
       U.titleAt.value[i].multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     });
-    stale = true;
   }
   /** p: 0 the whole house, 1 the first room, 1.5 between the first and the second. */
   function stand(p, eye) {
@@ -480,11 +486,15 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
   }
 
   const eye = new THREE.Vector3(),
+    air = new THREE.Color(), // around the house
     sunWas = new THREE.Vector3(),
     boxWas = new THREE.Vector4(),
     X = new THREE.Vector3(),
     Y = new THREE.Vector3();
   const was = { x: 0, y: 0 };
+  let fromOutside = false,
+    lamps = null, // the rooms that are chosen
+    since = 0; // for how long
   let loose = 0; // how much the pointer has moved lately
   function sunlight(mouse, p) {
     // the light falls to the right and into the rooms; the pointer moves the sun
@@ -556,14 +566,18 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
       sign = now;
       name.paint();
     },
-    frame({ p, dt, t, age, mouse, pick = -1, step = 0, dusk = 0 }) {
+    /**
+     * At the end of the page the whole house comes back. `dusk` is how far the evening is, `seat` where the house stands on
+     * the page ({ x, y, w } in pixels, and `k`: 0 it fills the page, 1 it stands there), `chosen` the projects whose lamps
+     * are on, and `greeting` whether the visitor is greeted.
+     */
+    frame({ p, dt, t, age, mouse, pick = -1, step = 0, dusk = 0, seat = null, chosen = null, greeting = false }) {
       if (!ready) return;
-      if (dusk > 0 !== (sign !== null)) {
-        sign = dusk > 0 ? (area.dataset.greet || 'HELLO') : null;
+      if (greeting !== (sign !== null)) {
+        sign = greeting ? (area.dataset.greet || 'HELLO') : null;
         name.paint();
       }
-      U.nights.value = ease(dusk * 1.25 - 0.1);
-      gl.setClearColor(DAY.clone().lerp(NIGHT, U.nights.value));
+      U.nights.value = ease(dusk);
       stand(p, eye);
       eye.z *= 1 - 0.13 * ease(step); // a step into the room
       eye.y -= 0.35 * ease(step);
@@ -580,17 +594,35 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
         on = calm ? { x: 0, y: 0 } : { x: mouse.x * much, y: mouse.y * much },
         inside = ease(p),
         sway = mix(6, 2.6, inside);
-      sunlight(on, p);
+      if (U.nights.value < 1) sunlight(on, p);
       const come = calm ? 0 : (1 - clamp(age / 2.8)) ** 4 * (1 - inside); // you arrive from the side, and the name falls into place
-      aimed(cam, eye.x, eye.y, eye.z, on.x * sway - come * 34, mix(...RAISED, inside) - on.y * sway * 0.5 + come * 12);
+      const ox = on.x * sway - come * 34,
+        oy = mix(...RAISED, inside) - on.y * sway * 0.5 + come * 12,
+        aside = seat ? ease(seat.k) : 0;
+      if (aside > 0 !== fromOutside) title(aside > 0);
+      if (aside) {
+        // the eye stays where it is, and the picture gets wider around the house
+        const s = (seat.w / W) ** aside,
+          u = (TALL * ROWS) / ((H - bar) * s),
+          x = (W / 2 - mix(0, seat.x, aside) - (W * s) / 2) * u,
+          y = (mix(bar, seat.y, aside) + ((H - bar) * s) / 2 - (H + bar) / 2) * u;
+        aimed(cam, x, y, eye.z, ox - x, oy - y, true, ((H - bar) / 2) * u);
+      } else aimed(cam, eye.x, eye.y, eye.z, ox, oy);
+      for (const i of [2, 4]) U.paint.value[i].copy(DAY).lerp(NIGHT, 1 - aside); // walls that are dim by lamplight
+      if (chosen !== lamps) [lamps, since] = [chosen, 0];
+      since += dt;
       ORDER.forEach((_, i) => {
         // the room you point at is lit, and the others stand back
-        const want = p > 0.2 || pick < 0 ? 1 : pick === i - 1 ? 1.25 : 0.8;
+        let want = p > 0.2 || pick < 0 ? 1 : pick === i - 1 ? 1.25 : 0.8;
+        // and the lamps go on and off one after the other
+        if (chosen && i && aside) want = since < i * 0.055 && !calm ? U.lit.value[i] : chosen.has(ORDER[i]) ? 1.5 : 0.1;
+        else if (aside) want = 1.15;
         U.lit.value[i] += (want - U.lit.value[i]) * (1 - Math.exp(-dt * 9));
         const near = i ? clamp(1.35 - Math.abs(p - i) * 1.6) : 0;
-        U.titled.value[i] = ease(near);
-        U.named.value[i] = 1 - ease(clamp(p * 1.5));
+        U.titled.value[i] = i && aside ? aside : ease(near);
+        U.named.value[i] = (1 - ease(clamp(p * 1.5))) * (1 - clamp(aside * 2.5));
       });
+      gl.setClearColor(air.copy(DAY).lerp(NIGHT, U.nights.value)); // after the shadows, which leave a colour of their own
       gl.clear();
       gl.render(scene, cam);
     },

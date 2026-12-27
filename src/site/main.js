@@ -90,6 +90,14 @@ if (PREVIEW) {
   });
 } else mountContact($('#end form'));
 
+/** Pointing at a room of the house marks the skills that went into it. */
+$$('#row li').forEach((li) => {
+  const { slug } = $('a', li).dataset,
+    mark = (on) => $$('#groups button').forEach((b) => b.classList.toggle('his', on && b.dataset.used.split(' ').includes(slug)));
+  for (const type of ['pointerenter', 'focusin']) li.addEventListener(type, () => mark(true));
+  for (const type of ['pointerleave', 'focusout']) li.addEventListener(type, () => mark(false));
+});
+
 /** In House your name is painted across the rooms while you type it. */
 $('#end [name=name]').addEventListener('input', (ev) => places?.on?.greet?.(ev.target.value));
 
@@ -423,12 +431,28 @@ function visitWorld(dt, now) {
     else if (slot.top < screen() && slot.bottom > 0) [p, step] = [((i + 1) % N) + 1, clamp(slot.top / screen(), 0, 1)];
   }
   // and the homepage ends in front of the whole house, while the evening comes
-  let dusk = 0;
-  if (root.dataset.world === 'house' && !home.hidden && p === null) {
-    const { top } = $('#end').getBoundingClientRect();
-    if (top < screen()) [p, dusk] = [0, clamp((screen() - top) / (screen() * 0.8), 0.001, 1)];
+  let evening = {};
+  if (root.dataset.world === 'house' && !home.hidden && !open && p === null) {
+    const H = screen(),
+      { top } = $('#skills').getBoundingClientRect();
+    if (top < H) {
+      p = 0;
+      const last = clamp((0.35 * H - $('#end').getBoundingClientRect().top) / (0.8 * H), 0, 1),
+        box = $('#used').getBoundingClientRect(),
+        // where the list is beside it, the house has made room before the list comes
+        beside = getComputedStyle($('.shelf')).position === 'sticky',
+        come = clamp((0.2 * H - top) / ((beside ? 0.6 : 0.7) * H), 0, 1);
+      $('.shelf').style.opacity = clamp(come * 5 - 4, 0, 1) * clamp(1 - last * 8, 0, 1);
+      evening = {
+        dusk: clamp((0.4 * H - top) / (0.5 * H), 0, 1),
+        greeting: last > 0,
+        chosen: using.size && !last ? using : null,
+        // it comes in from above when you have read past it
+        seat: { x: box.left, y: Math.max(top < -0.5 * H ? -box.height - 20 : 0, box.top), w: box.width, k: last || come < 1 ? Math.min(come, 1 - last) : 1 },
+      };
+    }
   }
-  places.draw({ p, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick, step: calm ? 0 : step, dusk });
+  places.draw({ p, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick, step: calm ? 0 : step, ...evening });
   if (p === null || indoors()) return;
   if (root.dataset.world === 'house') root.style.setProperty('--cover', clamp(1 - p * 5, 0, 1).toFixed(2));
   // the words of a project show while you stand in front of it
@@ -518,6 +542,7 @@ function measure() {
   P.forEach((p, i) => stops[i].push({ kind: 'used', a: skills.top + y - H, b: skills.bottom + y - H * 0.8, in: 0.01, out: 0.6 }));
   const max = document.documentElement.scrollHeight - innerHeight;
   for (const s of stops) for (const t of s) t.a = Math.max(0, Math.min(t.a, max - 2));
+  if (root.dataset.world === 'house') for (const s of stops) Object.assign(s.at(-1), { a: 1e9, b: 1e9 }); // the house itself stands beside the skills
   M = { H, W, stops };
 }
 new ResizeObserver(() => {
