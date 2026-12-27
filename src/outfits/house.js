@@ -379,7 +379,8 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
 
   /* ---- what moves ---- */
   const runs = new Map(), // rooms that are busy, and since when
-    played = new Set();
+    played = new Set(),
+    rounds = new Set(); // rooms whose object you have walked round
   const Q = new THREE.Quaternion(),
     TURN = new THREE.Euler();
   /** Puts one part of the building somewhere else. */
@@ -485,6 +486,34 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     return eye;
   }
 
+  /** Walks round what stands in room `i`. */
+  function around(i, { w, h, k }, mouse) {
+    const { mid, reach } = (rooms.head[ORDER[i]].stands ??= stands(i)),
+      side = Math.sign(mid[0]) || 1,
+      turn = (phone ? mix(-0.36, 0.36, k) : side * mix(-0.62, 0.34, k)) + mouse.x * 0.16,
+      up = mix(0.1, 0.42, Math.sin(k * Math.PI)) - mouse.y * 0.07,
+      half = Math.tan((walker.fov * Math.PI) / 360),
+      far = Math.max((reach[0] * (phone ? 1.02 : 1.12)) / (half * Math.min(1, w / h)), (reach[1] * 1.5) / half);
+    walker.aspect = w / h;
+    centre(i, A);
+    A.x += mid[0] + side * Math.abs(mid[0] > 1 || mid[0] < -1 ? U.stretch.value * 0.42 : 0);
+    A.y += SHAPES[shape].slab - TALL / 2 + mid[1];
+    A.z += mid[2];
+    walker.position.set(A.x + Math.sin(turn) * Math.cos(up) * far, A.y + Math.sin(up) * far, A.z + Math.cos(turn) * Math.cos(up) * far);
+    walker.lookAt(A);
+    walker.updateProjectionMatrix();
+    walker.updateMatrixWorld(true);
+  }
+  /** The middle of the object in room `i`, and how far it reaches to the side and up. */
+  function stands(i) {
+    const { form, box } = rooms.head[ORDER[i]],
+      all = box.slice(form[0], form[0] + form[1]),
+      low = [0, 1, 2].map((a) => Math.min(...all.map((b) => b[a]))),
+      high = [3, 4, 5].map((a) => Math.max(...all.map((b) => b[a])));
+    return { mid: low.map((v, a) => (v + high[a]) / 2), reach: [(high[0] - low[0]) / 2, (high[1] - low[1]) / 2] };
+  }
+  const walker = new THREE.PerspectiveCamera(38, 1, 1, 90);
+
   const eye = new THREE.Vector3(),
     air = new THREE.Color(), // around the house
     sunWas = new THREE.Vector3(),
@@ -573,8 +602,10 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
      * At the end of the page the whole house comes back. `dusk` is how far the evening is, `seat` where the house stands on
      * the page ({ x, y, w } in pixels, and `k`: 0 it fills the page, 1 it stands there), `chosen` the projects whose lamps
      * are on, and `greeting` whether the visitor is greeted. `night` is when the visitor has put the lamps on.
+     * On a project page you also walk round what stands in the room: `near` is where on the page you see that
+     * ({ x, y, w, h } in pixels, and `k`, how far round you are).
      */
-    frame({ p, dt, t, age, mouse, pick = -1, step = 0, dusk = 0, seat = null, chosen = null, greeting = false, night = false }) {
+    frame({ p, dt, t, age, mouse, pick = -1, step = 0, dusk = 0, seat = null, chosen = null, greeting = false, night = false, near = null }) {
       if (!ready) return;
       if (greeting !== (sign !== null)) {
         sign = greeting ? (area.dataset.greet || 'HELLO') : null;
@@ -595,6 +626,10 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
       // the first time you stand in a room, it shows you what it does
       const here = Math.round(p);
       if (!calm && here && Math.abs(p - here) < 0.03 && !played.has(here)) this.run(here);
+      if (near && near.k > 0.12 && !calm && !rounds.has(here)) {
+        rounds.add(here);
+        this.run(here);
+      }
       stir(p, t, dt);
       // the picture comes apart while the pointer moves, and settles again when it rests
       const by = Math.hypot(mouse.x - was.x, mouse.y - was.y) / Math.max(dt, 0.004);
@@ -630,13 +665,23 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
         else if (aside) want = 1.15;
         if (night && struck < 0.45 + i * 0.09 && U.lit.value[i] < want) want = U.lit.value[i];
         U.lit.value[i] += (want - U.lit.value[i]) * (1 - Math.exp(-dt * 9));
-        const near = i ? clamp(1.35 - Math.abs(p - i) * 1.6) : 0;
-        U.titled.value[i] = i && aside ? aside : ease(near);
+        const beside = i ? clamp(1.35 - Math.abs(p - i) * 1.6) : 0;
+        U.titled.value[i] = i && aside ? aside : near ? 0 : ease(beside);
         U.named.value[i] = (1 - ease(clamp(p * 1.5))) * (1 - clamp(aside * 2.5));
       });
       gl.setClearColor(air.copy(DAY).lerp(NIGHT, U.nights.value)); // after the shadows, which leave a colour of their own
+      if (near) {
+        gl.setScissorTest(true);
+        gl.setScissor(near.x, H - near.y - near.h, near.w, near.h);
+        gl.setViewport(near.x, H - near.y - near.h, near.w, near.h);
+        around(here, near, on);
+      }
       gl.clear();
-      gl.render(scene, cam);
+      gl.render(scene, near ? walker : cam);
+      if (near) {
+        gl.setScissorTest(false);
+        gl.setViewport(0, 0, W, H);
+      }
     },
     destroy() {
       gone = true;

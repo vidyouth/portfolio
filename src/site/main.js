@@ -249,6 +249,7 @@ document.addEventListener('click', (ev) => {
   if (ev.target.closest('[data-open-looks]')) return looks.offer(true);
   const does = ev.target.closest('[data-try]');
   if (does) return tryIt(does);
+  if (ev.target.closest('.story .sheet')) places?.on?.run?.(steps.findIndex((el) => el.dataset.slug === page.dataset.slug) + 1);
   const b = ev.target.closest('.colours [data-theme-is]');
   if (b) changeTo(b.dataset.themeIs);
 });
@@ -438,15 +439,20 @@ function visitWorld(dt, now) {
     }
   }
   // in House a project page starts in its room, and ends with a look into the next one
-  let step = 0;
+  let step = 0,
+    evening = {}; // what else House draws
   if (indoors()) {
     const slot = $('#next .big').getBoundingClientRect(),
+      tale = $('.story .sheet', page)?.getBoundingClientRect(),
       i = steps.findIndex((el) => el.dataset.slug === page.dataset.slug);
     if (scrollY < screen()) [p, step] = [i + 1, scrollY / screen()];
-    else if (slot.top < screen() && slot.bottom > 0) [p, step] = [((i + 1) % N) + 1, clamp(slot.top / screen(), 0, 1)];
+    else if (tale && tale.top < screen() && tale.bottom > $('#bar').offsetHeight) {
+      p = i + 1;
+      const whole = $('.story', page).getBoundingClientRect();
+      evening = { near: { x: tale.left, y: tale.top, w: tale.width, h: tale.height, k: clamp((screen() - whole.top) / (whole.height + screen() * 0.6), 0, 1) } };
+    } else if (slot.top < screen() && slot.bottom > 0) [p, step] = [((i + 1) % N) + 1, clamp(slot.top / screen(), 0, 1)];
   }
   // and the homepage ends in front of the whole house, while the evening comes
-  let evening = {};
   if (root.dataset.world === 'house' && !home.hidden && !open && p === null) {
     const H = screen(),
       { top } = $('#skills').getBoundingClientRect();

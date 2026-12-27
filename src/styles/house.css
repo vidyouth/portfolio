@@ -557,6 +557,75 @@
     transform: translateY(6%);
   }
 }
+/* a small window has no room for the second title beside the buttons */
+@media (min-aspect-ratio: 19/20) and (max-width: 1280px) {
+  :root[data-world='house'] body #tour .step {
+    & .what {
+      grid-template-columns: 22vw minmax(0, 1fr) auto auto;
+      column-gap: 18px;
+    }
+    & .meta {
+      display: none;
+    }
+    & :is(.tag, .told) {
+      grid-area: 1 / 2 / 5 / 3;
+      align-self: center;
+      line-height: 1.25;
+    }
+    & .btn {
+      padding-inline: 14px;
+    }
+    & .figure {
+      font-size: 13px;
+      line-height: 1.2;
+    }
+  }
+  :root[data-world='house'] body.project #intro {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 24px;
+    & .sub {
+      display: none;
+    }
+    & :is(.tag, .told) {
+      grid-column: 1;
+      font-size: 14px;
+      line-height: 1.25;
+    }
+    & .row {
+      grid-column: 2;
+      gap: 6px;
+    }
+    & .btn {
+      padding-inline: 12px;
+      font-size: 14px;
+    }
+  }
+}
+/* Beside the story of a project you walk round what stands in its room: house.js draws it where the poster is. */
+:root[data-world='house'] body.project #page .story {
+  --round: min(46vw, 860px);
+  background: none;
+  &::before {
+    right: var(--round);
+  }
+  & .sheet {
+    width: var(--round);
+    height: calc(100vh - var(--bar));
+    background: none;
+    box-shadow: none;
+    cursor: pointer;
+    & > * {
+      visibility: hidden;
+    }
+  }
+  & .opening {
+    font-size: min(3.3vw, 8vh);
+  }
+}
+/* Not quite opaque: where one of these covers the bottom of the canvas, Chrome leaves out its top as well. */
+:root[data-world='house'] body.project #page > :is(.facts-band, .live-arch) {
+  opacity: 0.999;
+}
 /* On a phone the floors are thicker, and hold the words. The name stands on all three storeys. */
 @media (max-aspect-ratio: 19/20) {
   :root[data-world='house'] {
@@ -680,6 +749,18 @@
       left: 0;
       height: calc(var(--slab) / 2);
       padding-inline: 16px;
+    }
+  }
+  :root[data-world='house'] body.project #page .story {
+    &::before {
+      inset: 64svh 0 -7%;
+    }
+    & .sheet {
+      width: 100vw;
+      height: 64svh;
+    }
+    & .opening {
+      font-size: 8.6vw;
     }
   }
   :root[data-world='house'] body.home {
