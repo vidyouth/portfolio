@@ -11,10 +11,15 @@ export interface Outfit {
   sky?: 'planet';
   /** A scene of its own takes the place of the cover and the project pages: src/outfits/worlds.js. */
   world?: boolean;
+  /** It wears the paper and type of Original, so every page but the homepage is the same. */
+  paper?: boolean;
 }
 /** What the site is called without one. */
 export const ORIGINAL = 'Original';
+/** What a first visitor sees. */
+export const FIRST = 'house';
 export const OUTFITS: Outfit[] = [
+  { id: 'house', name: 'House', live: false, world: true, paper: true },
   { id: 'tesla', name: 'Tesla', live: true },
   { id: 'city', name: 'City', live: false, world: true },
   { id: 'posters', name: 'Posters', live: false, world: true },

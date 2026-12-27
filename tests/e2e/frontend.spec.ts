@@ -45,7 +45,7 @@ test('project pages keep their size while you scroll, and each one stands still 
     for (const more of [0.05, 0.35]) {
       await page.locator('.step').nth(part).evaluate((el, d) => scrollTo(0, scrollY + el.getBoundingClientRect().top + innerHeight * d), more);
       await expect.poll(() => page.locator('.step .inside').nth(part).evaluate((el) => Math.abs(Math.round(el.getBoundingClientRect().top)))).toBeLessThan(2);
-      await expect(page.locator('.step .btn').nth(part)).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.step a.btn').nth(part)).toBeInViewport({ ratio: 1 });
     }
     // the title stands straight for the whole stretch
     for (const more of [0.02, 0.45, 0.88]) {
@@ -81,8 +81,8 @@ test('the end of a project leads into the next one', async ({ page }) => {
 
 test('the keyboard brings up the project it reaches', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.step .btn').nth(4).focus();
-  await expect(page.locator('.step .btn').nth(4)).toBeInViewport();
+  await page.locator('.step a.btn').nth(4).focus();
+  await expect(page.locator('.step a.btn').nth(4)).toBeInViewport();
 });
 
 test('you can skip the projects', async ({ page, isMobile }) => {
@@ -224,6 +224,7 @@ test('3D scene draws on the homepage and a project page', async ({ page }) => {
     };
   });
   const found = problems(page);
+  await page.addInitScript(() => localStorage.setItem('theme', ''));
   await page.goto('/projects/logpulse/');
   await ready(page);
   await expect(page.locator('#stage')).toBeVisible();
@@ -261,7 +262,7 @@ test('project buttons are readable in every colour', async ({ page }) => {
     await page.goto('/');
     await page.evaluate((t) => localStorage.setItem('theme', t), theme);
     await page.reload();
-    const ratios = await page.locator('#tour .btn').evaluateAll((all) => {
+    const ratios = await page.locator('#tour a.btn').evaluateAll((all) => {
       const light = (c: string) => {
         const [r = 0, g = 0, b = 0] = (c.match(/[\d.]+/g) ?? []).map((v) => {
           const n = Number(v) / 255;
@@ -284,7 +285,7 @@ test('Projects in the running head lands on the first project, not above it', as
   await page.goto('/');
   await page.locator('#bar [data-go="tour"]').click();
   await expect.poll(() => page.locator('#tour').evaluate((e) => Math.abs(Math.round(e.getBoundingClientRect().top)))).toBeLessThan(2);
-  await expect(page.locator('#tour .btn').first()).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#tour a.btn').first()).toBeInViewport({ ratio: 1 });
 });
 
 test('the thread is drawn as you read, and complete with reduced motion', async ({ page }) => {
@@ -336,6 +337,7 @@ test('the building on the cover turns when you drag it', async ({ browser }) => 
       return name === 0x9246 ? 'Test GPU' : original.call(this, name);
     };
   });
+  await page.addInitScript(() => localStorage.setItem('theme', ''));
   await page.goto('/');
   // the names point at the floors as soon as the building is drawn
   await expect(page.locator('#plan li').first()).toHaveAttribute('style', /--a:/);
@@ -367,6 +369,7 @@ test('the building beside the skills is part of the page, so it scrolls with it'
       return name === 0x9246 ? 'Test GPU' : original.call(this, name);
     };
   });
+  await page.addInitScript(() => localStorage.setItem('theme', ''));
   await page.goto('/');
   await expect(page.locator('#stage.docked')).toHaveCount(1);
   await page.locator('#used').scrollIntoViewIfNeeded();
@@ -380,7 +383,27 @@ test('the building beside the skills is part of the page, so it scrolls with it'
   await expect(page.locator('body.project > #stage')).toHaveCount(1);
 });
 
+test('House is what you see first: every room is a link, and does something', async ({ page }) => {
+  test.setTimeout(90_000); // drawn by the processor here
+  await wearing(page, 'house');
+  const found = problems(page);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-world', 'house');
+  await expect(page.locator('canvas.house')).toBeVisible();
+  await expect(page.locator('#plan a')).toHaveCount(SLUGS.length);
+  const button = page.locator('.step[data-slug="rectifyclip"] [data-try]');
+  await button.scrollIntoViewIfNeeded();
+  await button.click();
+  await expect(page.locator('.step[data-slug="rectifyclip"] .told')).toContainText('73.5%');
+  // other looks have no such button
+  await page.evaluate(() => document.documentElement.setAttribute('data-world', ''));
+  await expect(button).toBeHidden();
+  expect(found).toEqual([]);
+});
+
 test('Original has no lightning', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('theme', ''));
   await page.goto('/');
   await expect(page.locator('html')).not.toHaveAttribute('data-struck', /./);
   await expect(page.locator('#sky')).toHaveCount(0);
@@ -417,7 +440,7 @@ test('the building of looks works from the keyboard', async ({ page }) => {
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'city');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'tesla');
 });
 
 /** Pretends that there is a graphics card, so that the 3D runs, and starts in an outfit. */
@@ -456,7 +479,7 @@ test('City and Posters take the place of the cover, and their projects are still
   await expect(html).toHaveAttribute('data-world', 'posters', { timeout: 30_000 });
   await expect(page.locator('#change')).toHaveCount(0, { timeout: 60_000 });
   await page.locator('#hooks [data-hang="7"]').press('Enter');
-  await page.locator('.step.on .btn').click();
+  await page.locator('.step.on a.btn').click();
   await expect(page).toHaveURL(/projects\/quill/);
   await expect(page.locator('canvas.world:visible')).toHaveCount(0, { timeout: 20_000 });
   expect(found).toEqual([]);

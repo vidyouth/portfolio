@@ -83,13 +83,13 @@ def referrai():
     return m
 
 
-def rectifyclip():
-    """A facade that leans away like a photo from the street, held in the upright frame it belongs in."""
+def rectifyclip(lean=1):
+    """A facade that leans away like a photo from the street, held in the upright frame it belongs in. Straightened, `lean` is 0."""
     m = Form()
     m.box("terracotta", -0.95, -0.62, 0, 0.95, 0.62, 0.05)
     h, n, k = 1.02, 5, 5
-    wide = lambda t: 0.74 - 0.3 * t  # half width at height t
-    back = lambda t: 0.02 + 0.3 * t
+    wide = lambda t: 0.74 - 0.3 * t * lean  # half width at height t
+    back = lambda t: 0.02 + 0.3 * t * lean
     for j in range(k + 1):  # floors
         for t0, t1 in ((j / k * 0.94, j / k * 0.94 + 0.06),):
             v = []
@@ -472,12 +472,13 @@ def photo(slug):
     bpy.ops.render.render(write_still=True)
 
 
-if MODE == "export":
-    export()
-elif MODE == "cutout":
-    for name in FORMS:
-        cutout([name])
-    cutout(list(FORMS))
-else:
-    for name in WANTED or FORMS:
-        photo(name)
+if __name__ == "__main__":
+    if MODE == "export":
+        export()
+    elif MODE == "cutout":
+        for name in FORMS:
+            cutout([name])
+        cutout(list(FORMS))
+    else:
+        for name in WANTED or FORMS:
+            photo(name)

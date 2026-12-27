@@ -56,6 +56,17 @@ const picture = (name: string, alt: string, w: number, h: number, sizes: string)
 /** What the two long titles are called on their posters, where space is short. */
 const NICK: Record<string, string> = { 'vuln-triage': 'Vulnerability Triage', 'floorplan-rlvr': 'Floor Plans' };
 /** And on a screen in the street, where it is shorter still. */
+/** In House every room does something: what its button says, and what you read when it is pressed. Every number is the project's own. */
+export const TRY: Record<string, [string, string]> = {
+  referrai: ['Pay a commission', 'Commissions run through three layers of checks. When 5 withdrawals of 30 hit a balance of 100 at the same moment, exactly 3 go through, every time.'],
+  rectifyclip: ['Straighten the photo', 'At 5° of tilt, straightening wins back 73.5% of the lost accuracy. At 35° it gives no benefit.'],
+  logpulse: ['Break something', 'On planted failures the alarm came 21.1 minutes before the first labelled failure, and 18 harmless spikes were ignored.'],
+  'vuln-triage': ['Scan the code', 'It says which function is weak, which weakness it is and which lines. Choosing examples by analyzer warning made no measurable difference, and the project reports that.'],
+  intentbridge: ['Send a prompt', 'Loose requests come out as structured ones. It spots the intent of 76% of 25 unseen prompts, though the raw prompts still scored higher in the end.'],
+  'floorplan-rlvr': ['Draw a plan', 'A checker measures every plan. None of 300 generated plans pass it yet, and finding that before the reinforcement-learning stage is the main result so far.'],
+  quill: ['Turn the pages', 'It cuts a document into passages of 500 characters, takes 12 of them forward from the search, and keeps the best 4 for the answer.'],
+  hackforge: ['Run the gates', 'The agent can’t finish while tests are failing, and a guard blocks destructive commands. The hooks have 48 behaviour tests of their own.'],
+};
 export const BRIEF: Record<string, string> = { ...NICK, 'vuln-triage': 'Vuln Triage' };
 /** What the skills section says until you choose one. */
 export const PROOF = 'Choose a skill to see the projects that use it.';
@@ -98,7 +109,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
     .map((p) => {
       return `<li class="step ${size(short(p))}${STAND[p.slug] ?? ''}" data-slug="${p.slug}" style="${pageColours(p)};--fit:${fit(short(p))}"><i class="field"></i>
   <h2><a href="${projectPath(p)}" aria-label="${esc(short(p))}">${name(p.slug, short(p))}</a></h2>
-  <div class="inside">${slot(p.slug, 'tour')}<div class="what"><p class="figure"><b>${esc(art(p.slug).figure[0])}</b>${esc(art(p.slug).figure[1])}</p><p class="meta">${esc(p.category)}, ${esc(p.when)}</p><p class="tag">${dash(p.tagline)}</p><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div></div></li>`;
+  <div class="inside">${slot(p.slug, 'tour')}<div class="what"><p class="figure"><b>${esc(art(p.slug).figure[0])}</b>${esc(art(p.slug).figure[1])}</p><p class="meta">${esc(p.category)}, ${esc(p.when)}</p><p class="tag">${dash(p.tagline)}</p><p class="told" role="status"></p><button type="button" class="btn line try" data-try="${esc(p.slug)}">${esc(TRY[p.slug]?.[0] ?? '')}</button><a class="btn" href="${projectPath(p)}" aria-label="Open project: ${esc(short(p))}">Open project</a></div></div></li>`;
     })
     .join('')}</ol></section>
 <nav id="ways" aria-label="Posters"><button type="button" data-hang="back">Back to the wall</button><button type="button" data-hang="prev">Previous</button><button type="button" data-hang="next">Next</button></nav>

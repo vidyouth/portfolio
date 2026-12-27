@@ -10,7 +10,7 @@ import { mountLines } from './lines.js';
 import { mountThread } from './thread.js';
 import { mountTerrain } from './terrain.js';
 import { mountPlay } from '../storm/play';
-import { ORIGINAL, OUTFITS } from '../outfits/list';
+import { FIRST, ORIGINAL, OUTFITS } from '../outfits/list';
 import { globe, mountPlanet } from '../outfits/planet';
 import { wardrobe } from '../outfits/wardrobe';
 import { worlds } from '../outfits/worlds';
@@ -21,7 +21,7 @@ import { plan } from '../change/plan';
 import { COLOURS } from './models.js';
 import { beat, hush, least, meet, sharpness, thin } from './pace.js';
 import { art } from './art';
-import { BRIEF, PROOF, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
+import { BRIEF, PROOF, TRY, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
 /** Tells the loading page how much of the site has arrived, from 0 to 1. */
 const arrived = (part) => dispatchEvent(new CustomEvent('ready-to', { detail: part }));
@@ -117,6 +117,8 @@ const keep = (key, value) => {
   }
 };
 function pressed() {
+  // in House you walk from the cover straight into the first room, and read about me after the last
+  $(outfit()?.id === 'house' ? '#tour' : '#open').after($('#about'));
   const on = root.dataset.theme ?? '';
   $$('[data-theme-is]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === 'original' ? !outfit() : b.dataset.themeIs === on));
   looks.show(outfit()?.id);
@@ -127,7 +129,7 @@ function wear(theme, struck) {
   const on = outfit(theme);
   if (theme) root.dataset.theme = theme;
   else delete root.dataset.theme;
-  if (on) root.dataset.struck = on.live ? 'live' : 'calm';
+  if (on && !on.paper) root.dataset.struck = on.live ? 'live' : 'calm';
   else delete root.dataset.struck;
   pressed();
   if (gl) tone(struck);
@@ -206,11 +208,21 @@ function changeTo(theme, from) {
     root.classList.remove('changing');
   });
 }
+/** In House: the object in the room moves, and the words under it say what the project measured. */
+function tryIt(b) {
+  const box = b.closest('.what'),
+    told = $('.told', box);
+  places?.on?.run?.(steps.indexOf(b.closest('.step')) + 1);
+  told.textContent = TRY[b.dataset.try][1];
+  box.classList.add('telling');
+}
 const looks = picker($('#picker'), changeTo);
 // a look is kept from the first change on, the original too, so the tag never comes back
 let hint = keep('theme') === null ? tag(changeTo, calm) : null;
 document.addEventListener('click', (ev) => {
   if (ev.target.closest('[data-open-looks]')) return looks.offer(true);
+  const does = ev.target.closest('[data-try]');
+  if (does) return tryIt(does);
   const b = ev.target.closest('.colours [data-theme-is]');
   if (b) changeTo(b.dataset.themeIs);
 });
@@ -374,6 +386,7 @@ function along() {
   const H = M.H,
     y = scrollY,
     at = M.stops.map((s) => s[1].top);
+  if (root.dataset.world === 'house' && y < at[0]) return y / at[0];
   if (y >= at[N - 1]) return N;
   if (y >= at[0]) {
     const i = at.findLastIndex((a) => y >= a),
@@ -398,8 +411,9 @@ function visitWorld(dt, now) {
       if (s && !calm) held = clamp((scrollY - s.top) / (HOLD * M.H), 0, 1);
     }
   }
-  places.draw({ p, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand });
+  places.draw({ p, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick });
   if (p === null) return;
+  if (root.dataset.world === 'house') root.style.setProperty('--cover', clamp(1 - p * 5, 0, 1).toFixed(2));
   // the words of a project show while you stand in front of it
   const at = places.on.at ?? p;
   steps.forEach((el, i) => {
@@ -1148,6 +1162,11 @@ try {
   console.warn('3D unavailable, showing still pictures', err);
   document.body.classList.add('flat');
   canvas.hidden = true;
+  if (outfit()?.id === FIRST) {
+    // the rooms need the graphics card; Original has pictures of everything
+    delete root.dataset.theme;
+    pressed();
+  }
   $$('.slot[data-slug]').forEach((el) => (el.innerHTML = still(el.dataset.slug)));
   for (const el of [$('#tower'), $('#used'), $('.room')]) el.innerHTML = still('tower');
 }

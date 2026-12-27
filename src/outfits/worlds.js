@@ -1,5 +1,6 @@
 // Outfits that are a place of their own. Each owns a canvas behind the homepage, which takes the place of the
 // cover and of the project pages; the words and links of the page stay where they are, in front of it.
+import house from './house';
 import city from './street';
 import posters from './wall';
 import comic from './comic';
@@ -7,7 +8,7 @@ import pinball from './pinball';
 import { isModest, least, sharpness } from '../site/pace.js';
 import { clamp } from './kit';
 
-const MAKE = { city, posters, comic, pinball };
+const MAKE = { house, city, posters, comic, pinball };
 
 /** `about` is what a world needs to know: { projects, meshes, word, calm, area, bar, choose, enter }. `before` is where its canvas goes in the page. */
 export function worlds(about, before) {
@@ -86,13 +87,13 @@ export function worlds(about, before) {
       return on?.ready;
     },
     /** `p` is how far down the projects you are, or null when nothing of it can be seen. */
-    draw({ p, held, dt, now, mouse }) {
+    draw({ p, held, dt, now, mouse, pick }) {
       if (!on) return;
       on.canvas.hidden = p === null;
       if (p === null) return;
       size(on);
       age += dt;
-      on.frame({ p, held, dt, t: about.calm ? 3 : now, age, mouse });
+      on.frame({ p, held, dt, t: about.calm ? 3 : now, age, mouse, pick });
     },
   };
 }

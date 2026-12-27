@@ -18,21 +18,21 @@
   white-space: nowrap;
   transition: padding 0.3s var(--ease);
 }
-/* seven floors. One of them is pulled out: the look that is on, or each in turn until you have opened it once */
+/* eight floors. One of them is pulled out: the look that is on, or each in turn until you have opened it once */
 #wearing i {
   position: relative;
   flex: none;
   width: 24px;
-  height: 27px;
-  background: repeating-linear-gradient(currentColor 0 2.6px, transparent 2.6px 4px);
+  height: 28px;
+  background: repeating-linear-gradient(currentColor 0 2.2px, transparent 2.2px 3.6px);
 }
 #wearing i::after {
   content: '';
   position: absolute;
   left: -5px;
   width: 34px;
-  height: 4.6px;
-  top: calc(var(--n, 0) * 4px - 1px);
+  height: 4.2px;
+  top: calc(var(--n, 0) * 3.6px - 1px);
   background: currentColor;
   box-shadow: 0 0 0 1.4px var(--notch, var(--look));
   transition: top 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);
@@ -48,13 +48,14 @@
   }
 }
 @keyframes floors {
-  0%, 8% { top: -1px; }
-  14%, 22% { top: 3px; }
-  28%, 36% { top: 7px; }
-  42%, 50% { top: 11px; }
-  56%, 64% { top: 15px; }
-  70%, 78% { top: 19px; }
-  84%, 92% { top: 23px; }
+  0%, 7% { top: -1px; }
+  12.5%, 19.5% { top: 2.6px; }
+  25%, 32% { top: 6.2px; }
+  37.5%, 44.5% { top: 9.8px; }
+  50%, 57% { top: 13.4px; }
+  62.5%, 69.5% { top: 17px; }
+  75%, 82% { top: 20.6px; }
+  87.5%, 94.5% { top: 24.2px; }
   100% { top: -1px; }
 }
 /* the colour of each look, for the loading page and the button. --tag is the button's own, where it is cut from the letters of the name */
@@ -71,6 +72,10 @@
 [data-look='original'] {
   --c: #b94b32;
   --pic: url('../looks/original.webp');
+}
+[data-look='house'] {
+  --c: #b94b32;
+  --pic: url('../looks/house.webp');
 }
 [data-look='tesla'] {
   --c: #5a78ff;
@@ -101,13 +106,13 @@
   --dark: #141312;
   --pale: #f1eee7;
   --w: 340px;
-  --h: min(58px, calc((100vh - 200px) / 7.6));
+  --h: min(58px, calc((100vh - 200px) / 8.6));
   --deep: 120px;
   position: fixed;
   top: calc(var(--bar) + 14px);
   right: 2.6vw;
   width: calc(var(--w) + 96px);
-  height: calc(var(--h) * 7 + 122px);
+  height: calc(var(--h) * 8 + 122px);
   font: 400 16px/1.2 var(--helvetica);
   letter-spacing: 0;
   text-shadow: none;
@@ -321,7 +326,7 @@
   #looks {
     --w: min(236px, 60vw);
     --deep: 84px;
-    --h: min(56px, calc((100vh - 220px) / 7.6));
+    --h: min(56px, calc((100vh - 220px) / 8.6));
     right: 4px;
     width: calc(var(--w) + 84px);
   }
@@ -329,9 +334,9 @@
 /* a phone on its side */
 @media (max-height: 460px) {
   #looks {
-    --h: calc((100vh - 128px) / 7.4);
+    --h: calc((100vh - 128px) / 8.4);
     top: calc(var(--bar) - 6px);
-    height: calc(var(--h) * 7 + 30px);
+    height: calc(var(--h) * 8 + 30px);
     & .floor b,
     & .floor.on b {
       bottom: 3px;

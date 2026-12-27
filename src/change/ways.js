@@ -21,6 +21,23 @@ vec3 night(vec3 c){float g=dot(c,vec3(.3,.6,.1));return mix(c,mix(vec3(g),c,.55)
 `;
 /** `H` is how long the lights take to go down, `clear` when the new page covers the screen (the picture then goes), `end` when it's over (from the start), `wake` when the new look starts to live. */
 export const WAYS = {
+  /* ---- House: the page is cut into the nine rooms, and each one goes up like a lift ---- */
+  storeys: {
+    H: 0.05,
+    clear: 1.75,
+    end: 1.95,
+    wake: 0.55,
+    dark: () => 0,
+    k: (T) => [T, 0, 0, 0],
+    motion: () => ({ spin: 0, tower: 1, letters: () => 1 }),
+    frag: `vec3 scene(vec2 u){vec2 i=floor(clamp(u,0.,.9999)*3.),f=u*3.-i;
+ float far=length(((i+.5)/3.-at)*vec2(1.,.8)),s=clamp((k.x-.04-far*.75)/.82,0.,1.);s=s<.5?8.*s*s*s*s:1.-pow(2.-2.*s,4.)*.5;
+ float slab=.16,y=f.y-s*(1.+slab);
+ vec3 c=y>=0.?pageA((i+vec2(f.x,y))/3.):y>-slab?vec3(.875,.855,.8):pageB((i+vec2(f.x,y+1.+slab))/3.);
+ // the wall between two shafts shows while they move
+ float run=smoothstep(0.,.08,s)*smoothstep(1.,.92,s),e=min(f.x,1.-f.x)*asp;
+ return mix(c,vec3(.875,.855,.8),run*step(e,.018));}`,
+  },
   /* ---- the building is dressed floor by floor, then the name, then the room ---- */
   toe: {
     H: 0.4,

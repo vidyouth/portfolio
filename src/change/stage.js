@@ -12,6 +12,7 @@ const HOT = {
   '': '#ffe2b0',
   dark: '#ffe2b0',
   red: '#ffb59a',
+  house: '#fff3e0',
   tesla: '#4a66ff',
   city: '#ff4a8c',
   posters: '#fff0d8',
@@ -20,7 +21,7 @@ const HOT = {
   pinball: '#ffb04a',
 };
 /** How each look arrives. Original comes back as a floor plan. */
-const WAY = { tesla: 'toe', city: 'skyline', posters: 'press', comic: 'krakoom', orbit: 'planet', pinball: 'ricochet' };
+const WAY = { house: 'storeys', tesla: 'toe', city: 'skyline', posters: 'press', comic: 'krakoom', orbit: 'planet', pinball: 'ricochet' };
 const lerp = THREE.MathUtils.lerp;
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

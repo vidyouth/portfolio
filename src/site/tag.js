@@ -1,6 +1,8 @@
 // A swing tag under the button that changes the look, for people who have never changed it. It hangs on the cover only.
 // It turns over now and then, with another look on every side; pull it, or press it, and that look comes on.
-import { OUTFITS } from '../outfits/list';
+import { FIRST, OUTFITS } from '../outfits/list';
+
+const MORE = OUTFITS.filter((o) => o.id !== FIRST);
 
 const TOP = 4; // where the cord is tied, above the lower edge of the running head
 
@@ -31,9 +33,9 @@ export function tag(wear, calm) {
     last = 0,
     gone = 0;
   const show = () => {
-    sides[n % 2].firstChild.dataset.look = OUTFITS[n % OUTFITS.length].id;
+    sides[n % 2].firstChild.dataset.look = MORE[n % MORE.length].id;
     turn.style.transform = `rotateY(${n * 180}deg)`;
-    button.setAttribute('aria-label', `Pull me: change the look to ${OUTFITS[n % OUTFITS.length].name}`);
+    button.setAttribute('aria-label', `Pull me: change the look to ${MORE[n % MORE.length].name}`);
   };
   const measure = () => {
     long = parseFloat(getComputedStyle(el).getPropertyValue('--cord'));
@@ -72,7 +74,7 @@ export function tag(wear, calm) {
   }
   const go = () => {
     const r = button.getBoundingClientRect();
-    if (!gone) wear(OUTFITS[n % OUTFITS.length].id, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    if (!gone) wear(MORE[n % MORE.length].id, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
   };
 
   on(button, 'pointerdown', (ev) => {
