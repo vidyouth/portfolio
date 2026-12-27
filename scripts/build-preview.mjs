@@ -28,22 +28,6 @@ html = local(html)
   .replace(src ? src[0] : inline[0], '')
   .replace('</head>', '<link rel="stylesheet" href="site.css"></head>')
   .replace('</body>', '<script type="module" src="site.js"></script></body>');
-// On the edge at the bottom, only here: a switch between the ideas for the button.
-html = html.replace('</head>', () => `<script>{
-  addEventListener('DOMContentLoaded', () => {
-    const ideas = document.createElement('div');
-    ideas.style.cssText = 'position:fixed;z-index:9;right:0;bottom:0;display:flex;align-items:center;gap:2px;padding:3px 3px 3px 10px;background:#111;color:#fff;font:700 13px/1.1 sans-serif;letter-spacing:0';
-    ideas.innerHTML = '<span style="margin-right:6px">Idea</span>' + [1, 2, 3, 4].map((n) => '<button type="button" style="width:36px;height:32px;font:inherit;cursor:pointer">' + n + '</button>').join('');
-    const buttons = [...ideas.querySelectorAll('button')];
-    const pick = (n) => {
-      buttons.forEach((b, i) => (b.style.cssText += i + 1 === n ? ';background:#fff;color:#111' : ';background:#333;color:#fff'));
-      dispatchEvent(new CustomEvent('idea', { detail: n }));
-    };
-    buttons.forEach((b, i) => (b.onclick = () => pick(i + 1)));
-    document.body.append(ideas);
-    addEventListener('load', () => pick(1));
-  });
-}</script></head>`);
 if (/<style/.test(html)) console.warn('The page has inline styles');
 writeFileSync(`${to}/index.html`, html);
 writeFileSync(`${to}/site.js`, js);

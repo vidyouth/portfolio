@@ -301,7 +301,8 @@ export function change(theme, site, from) {
       it.canvas.remove();
       // nothing big is kept between two changes
       for (const x of [it.A, it.B, it.outline, it.word, it.M]) x.dispose();
-      for (const x of [it.A, it.B]) x.image = document.createElement('canvas');
+      // `outline` too: with the 3D canvas left in it, the next change would make it the size that canvas happens to have, which is not the size it gets
+      for (const x of [it.A, it.B, it.outline]) x.image = document.createElement('canvas');
       finish();
     }, 260);
   }

@@ -105,7 +105,7 @@ void main(){
     set age(s) {
       age = s;
     },
-    /** How a change moves the building and the letters: { born, stagger(i) } let them grow out of the middle. */
+    /** How a change moves the building and the letters: { born, stagger(i) } let them grow out of the middle, shown(x) says whether a letter at x (0 to 1 across) is there yet. */
     motion: null,
     /** Draws what is worn flat, the building red and the letters green, and returns the canvas. */
     outline() {
@@ -168,7 +168,7 @@ void main(){
         }
       }
       on.letters.forEach((l, i) => {
-        l.visible = cover !== null;
+        l.visible = cover !== null && (this.motion?.shown?.(on.poses[i].p[0] / W + 0.5) ?? true);
         if (cover === null) return;
         const { p, r, s } = on.poses[i];
         l.position.set(p[0], p[1] + cover, p[2]);
