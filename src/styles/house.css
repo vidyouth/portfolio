@@ -223,6 +223,7 @@
     position: absolute;
     inset: auto 0 0;
     height: var(--slab);
+    min-height: 0;
     padding: 0 max(20px, 1.7vw);
     background: var(--bg);
   }
@@ -427,6 +428,48 @@
     }
     & #tour .step a.btn {
       grid-area: 4 / 2;
+    }
+  }
+  :root[data-world='house'] body.project {
+    & #hero > .front {
+      padding: 14px 16px max(14px, env(safe-area-inset-bottom));
+    }
+    & #intro {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      & .sub {
+        font-size: 17px;
+        font-weight: 700;
+      }
+      & :is(.tag, .told) {
+        font-size: clamp(14px, 3.9vw, 17px);
+        line-height: 1.3;
+      }
+      & .row {
+        gap: 8px;
+        margin-top: auto;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      & .btn {
+        flex: 1 0 auto;
+        justify-content: center;
+        padding: 0 10px;
+        font-size: 14px;
+      }
+    }
+    & #next small {
+      left: 16px;
+      bottom: calc(var(--slab) / 2);
+      height: calc(var(--slab) / 2);
+      font-size: 26px;
+    }
+    & #next > p {
+      left: 0;
+      height: calc(var(--slab) / 2);
+      padding-inline: 16px;
     }
   }
 }
