@@ -27,7 +27,7 @@ Seven looks have been live since 25 December 2026 (pull request 9). Round of 26 
 
 Second round of 27 December (pull request 11): the Tesla and Orbit transitions are whole the second time too, clean letter edges in both, and much lighter drawing on phones. The owner chose the tag you pull (from the ideas in tag `ideas-5-to-8`): it hangs under the Change the look button on the cover, only until a visitor changes the look for the first time (`src/site/tag.js`). Visits are counted by Cloudflare, outside this repository.
 
-## Night of 27 to 28 December 2026: House and Zoom (20.0 to 39.0)
+## Night of 27 to 28 December 2026: House and Zoom (20.0 to 40.0)
 
 NOT DEPLOYED. Branch `claude/project-thread-jinrvf`. A new look, House, opens the site; the older looks are still under Change the look. The house is `src/outfits/house.js`, its page parts are `src/styles/house.css`. Every version has its own preview, shared in the thread.
 
@@ -52,6 +52,7 @@ NOT DEPLOYED. Branch `claude/project-thread-jinrvf`. A new look, House, opens th
 | 37.0 | The edited house: half the wait in each room, the internship before the list of projects, no filter on the cover. Every room is a link again |
 | 38.0 | Zoom, a second direction: flat posters that each hold the next one |
 | 39.0 | Zoom with bold pages, posters beside the skills and the i of the name beside the contact form |
+| 40.0 | The shape of each poster, larger than the page, behind the words of its project page (`src/site/motifs.js`) |
 
 Zoom is `src/outfits/zoom.js`, `src/styles/zoom.css` and `src/site/letter.js`. House opens the site; build with `PUBLIC_FIRST=zoom` to open it in Zoom, or change `FIRST` in `src/outfits/list.ts`.
 

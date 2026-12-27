@@ -10,6 +10,7 @@ import { mountLines } from './lines.js';
 import { mountThread } from './thread.js';
 import { mountTerrain } from './terrain.js';
 import { mountLetter } from './letter.js';
+import { mountMotifs } from './motifs.js';
 import { mountPlay } from '../storm/play';
 import { FIRST, ORIGINAL, OUTFITS } from '../outfits/list';
 import { globe, mountPlanet } from '../outfits/planet';
@@ -1348,6 +1349,7 @@ function show() {
 /** Starts the scroll effects and line drawings of the page that is now showing. */
 function enter(root, first) {
   const stop = [mountMotion(root, { calm })];
+  if (root === page && outfit()?.id === 'zoom') mountMotifs(page);
   const mast = $('.mast', root),
     room = $('.room', root);
   if (mast) {
