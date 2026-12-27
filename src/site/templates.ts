@@ -128,7 +128,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
 <section id="work" class="sec pad"><h2 data-split>Experience</h2>
 ${me.experience
   .map(
-    (x) => `<div class="entry"><div><p>${esc([[x.start, x.end].filter(Boolean).join(' to '), x.location?.toLowerCase()].filter(Boolean).join(', '))}</p>${x.project ? `<a class="sheet" href="/projects/${x.project}/" tabindex="-1" aria-hidden="true">${poster(x.project, 'work')}</a>` : ''}</div>
+    (x) => `<div class="entry${x.project ? ' job' : ''}"${x.project ? ` style="${pageColours({ slug: x.project })}" data-slug="${x.project}"` : ''}><div><p>${esc([[x.start, x.end].filter(Boolean).join(' to '), x.location?.toLowerCase()].filter(Boolean).join(', '))}</p>${x.project ? `<a class="sheet" href="/projects/${x.project}/" tabindex="-1" aria-hidden="true">${poster(x.project, 'work')}</a>` : ''}</div>
   <div><h3>${esc(x.role)}, ${esc(x.org)}</h3><ul class="bullets">${x.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>${x.project ? `<a class="btn line" href="/projects/${x.project}/">Open the ${esc(x.org)} project</a>` : ''}</div></div>`,
   )
   .join('')}

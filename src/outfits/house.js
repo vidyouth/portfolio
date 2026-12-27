@@ -696,7 +696,8 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
      * On a project page you also walk round what stands in the room: `near` is where on the page you see that
      * ({ x, y, w, h } in pixels, and `k`, how far round you are, or `spot`, the how manyeth place you look from, and
      * `aside` and `above`, how far it stands to the right and up, and
-     * `front`, how far you have walked to where the figure of the project can be read).
+     * `front`, how far you have walked to where the figure of the project can be read). `room` is the room, where that is
+     * not the one you are in, and `also` is true when the house stands on the page below it.
      */
     frame({ p, leg = null, dt, t, age, mouse, pick = -1, step = 0, dusk = 0, seat = null, chosen = null, greeting = false, night = false, near = null }) {
       if (!ready) return;
@@ -720,7 +721,7 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
       fly(p, dt, t, !!seat);
       inside = 1 - clamp(Math.log(eye.z / far) / Math.log(ROWS));
       // the first time you stand in a room, it shows you what it does
-      const here = Math.round(p);
+      const here = near?.room ?? Math.round(p);
       if (!calm && here && Math.abs(p - here) < 0.03 && (!leg || leg[0] === here || leg[1] === here) && !flight && !played.has(here)) this.run(here);
       if (near && near.k > 0.12 && !calm && !rounds.has(here)) {
         rounds.add(here);
@@ -764,20 +765,28 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
         U.lit.value[i] += (want - U.lit.value[i]) * (1 - Math.exp(-dt * 9));
         const n = i || ORDER.length, // the first room comes again at the end
           beside = !leg || leg[0] === n || leg[1] === n ? clamp(1.35 - Math.abs(p - n) * (leg ? 1.6 / Math.max(1, Math.abs(leg[1] - leg[0])) : 1.6)) : 0;
-        U.titled.value[i] = aside && !i ? 0 : aside ? aside : near ? 0 : ease(beside) * (flight ? ease(flight.t * 2 - 1) : 1);
+        U.titled.value[i] = aside && !i ? 0 : aside ? aside : near && !near.also ? 0 : ease(beside) * (flight ? ease(flight.t * 2 - 1) : 1);
         U.named.value[i] = (1 - ease(clamp((flight ? inside : p / (leg && !leg[0] ? leg[1] : 1)) * 1.5))) * (1 - clamp(aside * 2.5));
       });
       U.told.value.set(here, near?.front ? clamp(near.front * 4 - 0.6) : 0);
       gl.setClearColor(air.copy(DAY).lerp(NIGHT, U.nights.value)); // after the shadows, which leave a colour of their own
       if (near) {
         gl.setScissorTest(true);
+        if (near.also) {
+          gl.setScissor(0, 0, W, Math.max(0, H - near.y - near.h));
+          gl.clear();
+          gl.render(scene, cam);
+        }
         gl.setScissor(near.x, H - near.y - near.h, near.w, near.h);
         gl.setViewport(near.x, H - near.y - near.h, near.w, near.h);
         around(here, near, on, dt);
         if (near.front) front(here, ease(near.front), on);
       }
+      const written = U.named.value[here];
+      if (near) U.named.value[here] = 0;
       gl.clear();
       gl.render(scene, near ? walker : cam);
+      U.named.value[here] = written;
       if (near) {
         gl.setScissorTest(false);
         gl.setViewport(0, 0, W, H);

@@ -636,7 +636,7 @@
   }
 }
 /* No wall you read from is bare: the sun falls on it through a window, a tree or a stair (scripts/artwork/daylight.py). */
-:root[data-world='house'] body :is(#all, #work, .story, .live-arch, .learned, .facts-band) {
+:root[data-world='house'] body :is(#all, .story, .live-arch, .learned, .facts-band) {
   --light: url('../assets/light/window.webp');
   position: relative;
   isolation: isolate;
@@ -654,7 +654,7 @@
 :root[data-world='house'] body .live-arch {
   --light: url('../assets/light/tree.webp');
 }
-:root[data-world='house'] body :is(.learned, #work) {
+:root[data-world='house'] body .learned {
   --light: url('../assets/light/stair.webp');
 }
 :root[data-lamps] body {
@@ -663,7 +663,7 @@
 /* the light moves a little as you read past it */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    :root[data-world='house'] body :is(#all, #work, .story, .live-arch, .learned)::before {
+    :root[data-world='house'] body :is(#all, .story, .live-arch, .learned)::before {
       animation: daylight linear both;
       animation-timeline: view();
     }
@@ -1385,6 +1385,118 @@
     & p {
       font-size: clamp(14px, 3.9vw, 16px);
       line-height: 1.32;
+    }
+  }
+}
+
+/* The internship is told in its room too, beside the model. */
+:root[data-world='house'] body #work {
+  display: grid;
+  padding: 0;
+  & > h2 {
+    grid-area: 1 / 1;
+    z-index: 2;
+    align-self: start;
+    margin: 0;
+    padding: 7vh var(--pad) 0;
+    color: #f1eee7;
+    pointer-events: none;
+  }
+  & .entry {
+    margin: 0;
+    padding: 26px var(--pad) 38px;
+    background: var(--bg);
+    opacity: 0.999; /* see above: Chrome */
+  }
+  & .job {
+    grid-area: 1 / 1;
+    position: relative;
+    display: block;
+    min-height: max(100vh, 720px);
+    border: 0;
+    padding: calc(7vh + min(5.4vw, 11vh) + 5vh) 0 9vh var(--pad);
+    background: none;
+    color: #f1eee7;
+    opacity: 1;
+    pointer-events: none;
+    & > div {
+      position: relative;
+      width: min(45vw, 760px);
+    }
+    & > div:first-child {
+      position: static;
+    }
+    & .sheet {
+      pointer-events: auto;
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      width: auto;
+      margin: 0;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--field) 95%, transparent) 44%, transparent 70%);
+      & > * {
+        visibility: hidden;
+      }
+    }
+    & h3 {
+      margin-top: 6px;
+    }
+    & .bullets {
+      display: block;
+      margin: 18px 0 26px;
+    }
+    & .bullets li {
+      font-size: clamp(15px, 1.1vw, 18px);
+      line-height: 1.42;
+      margin-top: 12px;
+    }
+    & .bullets li:first-child {
+      font-size: min(2.3vw, 5vh);
+      line-height: 1.1;
+      margin: 0 0 18px;
+      padding: 0;
+    }
+    & .btn {
+      pointer-events: auto;
+      background: #f1eee7;
+      color: #20201e;
+      box-shadow: none;
+    }
+  }
+}
+:root[data-world='house'] body .thread {
+  display: none;
+}
+@media (max-aspect-ratio: 19/20) {
+  :root[data-world='house'] body #work {
+    & > h2 {
+      padding-top: 22px;
+      font-size: 13vw;
+    }
+    & .job {
+      padding: 62vh 16px 7vh;
+      & > div {
+        width: auto;
+      }
+      & .sheet {
+        height: 60vh;
+        bottom: auto;
+        background: linear-gradient(transparent 82%, var(--field));
+      }
+      /* below the room the wall goes on */
+      &::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: 60vh 0 0;
+        background: var(--field);
+      }
+      & .bullets li:first-child {
+        font-size: 6.6vw;
+      }
+      & .bullets li {
+        font-size: 16px;
+      }
     }
   }
 }

@@ -521,6 +521,14 @@ function visitWorld(dt, now) {
       };
     }
   }
+  // the internship is told in the room of its project
+  const job = root.dataset.world === 'house' && !home.hidden && !open ? $('.job .sheet').getBoundingClientRect() : null;
+  if (job && job.top < screen() && job.bottom > $('#bar').offsetHeight) {
+    const room = steps.findIndex((el) => el.dataset.slug === $('.job').dataset.slug) + 1,
+      below = p !== null;
+    p ??= room;
+    evening.near = { x: job.left, y: job.top, w: job.width, h: job.height, k: clamp((screen() - job.top) / (screen() + job.height), 0, 1), room, also: below, aside: job.width > job.height ? 0.5 : 0 };
+  }
   const rooms = wanted && !home.hidden && root.dataset.world === 'house' ? new Set(wanted.map((i) => P[i].slug)) : null;
   if (rooms && p !== null && !evening.seat) evening.chosen = rooms;
   places.draw({ p, leg, night: !!root.dataset.lamps, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick, step: calm ? 0 : step, ...evening });
