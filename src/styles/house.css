@@ -742,33 +742,73 @@
     font-size: min(3.3vw, 8vh);
   }
 }
-/* And the reasons are told in the room itself: every choice shows it from another side. */
-:root[data-world='house'] body.project #page .why {
+/* And the reasons are told in the room itself: every choice shows it from another side. At the end you stand where
+   the figure of the project comes together on the walls. */
+:root[data-world='house'] body.project #page .reasons {
   display: grid;
-  & > * {
-    grid-area: 1 / 1;
-  }
-  padding-block: 0;
-  background: none;
+  grid-template-columns: minmax(0, 1fr);
   color: var(--on);
-  &::before {
-    display: none;
-  }
   & .window {
     display: block;
+    grid-area: 1 / 1 / 3 / 2;
     position: sticky;
     top: var(--bar);
     align-self: start;
     height: calc(100vh - var(--bar));
-    margin: 0 calc(var(--pad) * -1);
-    /* the wall goes on behind the words */
-    background: linear-gradient(90deg, color-mix(in srgb, var(--field) 96%, transparent) 34%, transparent 62%);
     cursor: pointer;
+    /* the wall goes on behind the words */
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--field) 96%, transparent) 34%, transparent 62%);
+      opacity: calc(1 - var(--front, 0));
+    }
+  }
+  & .number {
+    grid-area: 2 / 1;
+    pointer-events: none;
+    background: none;
+    color: var(--fg);
+    min-height: 165vh;
+    padding: 0;
+    align-content: end;
+    overflow: visible;
+    & canvas {
+      display: none;
+    }
+    & b {
+      position: absolute;
+      opacity: 0;
+    }
+    & p {
+      position: sticky;
+      bottom: 0;
+      justify-self: stretch;
+      width: auto;
+      height: var(--slab);
+      padding-inline: var(--pad);
+      display: grid;
+      align-content: center;
+      font-size: clamp(20px, 2.1vw, 34px);
+      opacity: calc(var(--front, 0) * 3 - 2);
+    }
+  }
+}
+:root[data-world='house'] body.project #page .why {
+  grid-area: 1 / 1;
+  pointer-events: none;
+  padding-block: 0;
+  background: none;
+  color: inherit;
+  &::before {
+    display: none;
   }
   & > div {
     display: block;
     position: relative;
     width: min(39vw, 620px);
+    opacity: calc(1.2 - var(--front, 0) * 5);
     pointer-events: none;
   }
   & h2 {
@@ -815,9 +855,6 @@
     margin-top: 0.9em;
   }
   @media (max-aspect-ratio: 19/20) {
-    & .window {
-      background: linear-gradient(color-mix(in srgb, var(--field) 75%, transparent), transparent 15%, transparent 40%, var(--field) 55%);
-    }
     & > div {
       width: auto;
     }
@@ -841,8 +878,13 @@
     }
   }
 }
+@media (max-aspect-ratio: 19/20) {
+  :root[data-world='house'] body.project #page .reasons .window::before {
+    background: linear-gradient(color-mix(in srgb, var(--field) 75%, transparent), transparent 15%, transparent 40%, var(--field) 55%);
+  }
+}
 /* Not quite opaque: where one of these covers the bottom of the canvas, Chrome leaves out its top as well. */
-:root[data-world='house'] body.project #page > :is(.facts-band, .live-arch, .number) {
+:root[data-world='house'] body.project #page > :is(.facts-band, .live-arch, .outcome) {
   opacity: 0.999;
 }
 /* The plan of the house: you are here. The rooms are in the order you walk through them. */

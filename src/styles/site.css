@@ -1587,7 +1587,7 @@ body:not(.flat) :is(#tower, #used).drag {
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: 5vh var(--gap);
 }
-.why .window {
+.reasons .window {
   display: none;
 }
 .band.why h2 {

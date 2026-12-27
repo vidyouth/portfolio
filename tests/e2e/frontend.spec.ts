@@ -448,6 +448,9 @@ test('in the house the choices are told one at a time', async ({ page }) => {
     await expect(page.locator('.why li').nth(n)).toHaveClass(/on/);
     await expect(page.locator('.why li.on')).toHaveCount(1);
   }
+  // and then you walk to where the figure of the project can be read on the walls
+  await page.locator('.number').evaluate((el) => scrollBy({ top: el.getBoundingClientRect().top + 60, behavior: 'instant' }));
+  await expect(page.locator('.number p')).toHaveCSS('opacity', '1');
 });
 
 test('the plan of the house says where you are, and takes you to every room', async ({ page }) => {

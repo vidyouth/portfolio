@@ -176,10 +176,10 @@ export function projectHtml(projects: SiteProject[], p: SiteProject): string {
   <section class="band pad story"><div><h2>The problem</h2>${p.problem.map((x, n) => (n ? `<p>${dash(x)}</p>` : opening(x))).join('')}
   <h2>What it does</h2>${p.overview.map((x) => `<p>${dash(x)}</p>`).join('')}</div><span class="sheet" data-reveal>${poster(p.slug, 'page')}</span></section>
   <section class="band pad live-arch" id="how"><div class="lead"><h2 data-split>How it works</h2><p>${dash(p.summary)}</p><p class="hint">Choose any part to open it.</p></div><div id="live"><noscript><img src="/data/projects/${p.slug}/architecture.svg" alt="Architecture diagram of ${esc(short(p))}"></noscript></div></section>
-  ${p.decisions.length ? `<section class="band pad why" style="${pageColours(p)}"><span class="window" aria-hidden="true"></span><div><h2 data-split>What I chose, and why</h2><ol>${p.decisions
+  <div class="reasons" style="${pageColours(p)}"><span class="window" aria-hidden="true"></span>${p.decisions.length ? `<section class="band pad why"><div><h2 data-split>What I chose, and why</h2><ol>${p.decisions
     .map((d) => `<li><div><h3>${esc(d.decision).replace(/[\w]+-[\w]+/g, '<span class="whole">$&</span>')}</h3><p>${dash(d.reasoning)}</p></div></li>`)
     .join('')}</ol></div></section>` : ''}
-  <section class="number pad" data-slug="${p.slug}" style="--n:${wide(a.figure[0])}"><b>${esc(a.figure[0])}</b><p>${esc(a.figure[1])}</p></section>
+  <section class="number pad" data-slug="${p.slug}" style="--n:${wide(a.figure[0])}"><b>${esc(a.figure[0])}</b><p>${esc(a.figure[1])}</p></section></div>
   <section class="band pad outcome"><div id="results">${p.slug === 'referrai' ? REFERRAI_RESULTS : ''}</div></section>
   ${p.challenges.length ? `<section class="band pad learned"><h2 data-split>What went wrong, and what I learned</h2>${p.challenges
     .map(

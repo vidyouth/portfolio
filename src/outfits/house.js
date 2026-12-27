@@ -32,9 +32,10 @@ const raw = (hex) => new THREE.Color(hex);
 const heros = (px, bold = true) => `${bold ? 700 : 400} ${px}px Heros`;
 
 const LIGHT = /* glsl */ `
-uniform sampler2D day,night,parts,name,titles,grain;
+uniform sampler2D day,night,parts,name,titles,figure,grain;
 uniform highp sampler2DShadow sunMap;
-uniform mat4 sunAt,nameAt,titleAt[9];
+uniform mat4 sunAt,nameAt,titleAt[9],figureAt;
+uniform vec2 told;
 uniform vec3 sun,sunTone,origin[9],field[9],paint[9],tint[7];
 uniform float stretch,inner,nights,named[9],titled[9],lit[9],soft;
 `;
@@ -128,6 +129,24 @@ export default function house({ projects, word, calm, area }) {
       c.restore();
     });
   });
+  /** The figure of the project you read about, as wide as its room. */
+  let told = 0;
+  const figure = sheet((el, c) => {
+    const w = (el.width = phone ? 800 : 1600),
+      h = (el.height = Math.round((w * (H - bar)) / W)),
+      room = h * (1 - SHAPES[shape].slab / TALL),
+      edge = phone ? (WALL / 2 / cell + 0.045) * w : w * 0.035,
+      text = projects[told - 1]?.figure ?? '';
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#fff';
+    c.font = heros(100);
+    c.letterSpacing = '-6px';
+    const px = Math.min(((w - edge * 2) / (c.measureText(text).width + 6)) * 100, (room * 0.8) / CAP);
+    c.font = heros(px);
+    c.letterSpacing = `${-0.06 * px}px`;
+    c.fillText(text, edge - px * 0.03, room * (phone ? 0.34 : 0.5) + (px * CAP) / 2);
+  });
   /** The titles, one tile for each room. */
   const titles = sheet((el, c) => {
     const w = phone ? 640 : 1360,
@@ -196,6 +215,9 @@ export default function house({ projects, word, calm, area }) {
       parts: { value: null },
       name: { value: name },
       titles: { value: titles },
+      figure: { value: figure },
+      figureAt: { value: new THREE.Matrix4() },
+      told: { value: new THREE.Vector2() }, // the room it is in, and how much of it is there
       grain: { value: grain },
       sunMap: { value: depth },
       sunAt: { value: new THREE.Matrix4() },
@@ -267,6 +289,11 @@ void main(){
       vec2 tile=vec2(float(vRoom%3),float(2-vRoom/3));
       k=max(k,ink(titles,(tile+at)/3.)*titled[vRoom]);
     }
+  }
+  if(told.y>0.&&vRoom==int(told.x+.5)&&vTint!=6){
+    q=figureAt*vec4(vAt,1.);
+    at=q.xy/q.w*.5+.5;
+    if(at.x>0.&&at.x<1.&&at.y>0.&&at.y<1.)k=max(k,ink(figure,at)*told.y);
   }
   base=mix(base,vTint==6?tint[1]:paint[vRoom],k);
   // plaster
@@ -535,6 +562,24 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     walker.projectionMatrixInverse.copy(walker.projectionMatrix).invert();
     walker.updateMatrixWorld(true);
   }
+  /** From there to the one place where the figure on the walls can be read. */
+  function front(i, k, mouse) {
+    centre(i, A);
+    if (told !== i) {
+      told = i;
+      figure.paint();
+      aimed(cam, A.x, A.y, far, 0, RAISED[1], false);
+      U.figureAt.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    }
+    aimed(cam, A.x, A.y, far, mouse.x * 2.6, RAISED[1] - mouse.y * 1.3, false);
+    walker.position.lerp(cam.position, k);
+    walker.quaternion.slerp(cam.quaternion, k);
+    const from = walker.projectionMatrix.elements,
+      to = cam.projectionMatrix.elements;
+    for (let n = 0; n < 16; n++) from[n] = mix(from[n], to[n], k);
+    walker.projectionMatrixInverse.copy(walker.projectionMatrix).invert();
+    walker.updateMatrixWorld(true);
+  }
   let now = 0;
   const view = { i: 0, t: -1, at: null };
   /** The middle of the object in room `i`, and how far it reaches to the side and up. */
@@ -607,6 +652,7 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
       lay();
       name.paint();
       titles.paint();
+      told = 0;
     },
     refresh() {
       if (!shape) return;
@@ -641,7 +687,8 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
      * are on, and `greeting` whether the visitor is greeted. `night` is when the visitor has put the lamps on.
      * On a project page you also walk round what stands in the room: `near` is where on the page you see that
      * ({ x, y, w, h } in pixels, and `k`, how far round you are, or `spot`, the how manyeth place you look from, and
-     * `aside` and `above`, how far it stands to the right and up).
+     * `aside` and `above`, how far it stands to the right and up, and
+     * `front`, how far you have walked to where the figure of the project can be read).
      */
     frame({ p, dt, t, age, mouse, pick = -1, step = 0, dusk = 0, seat = null, chosen = null, greeting = false, night = false, near = null }) {
       if (!ready) return;
@@ -709,12 +756,14 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
         U.titled.value[i] = i && aside ? aside : near ? 0 : ease(beside) * (flight ? ease(flight.t * 2 - 1) : 1);
         U.named.value[i] = (1 - ease(clamp((flight ? inside : p) * 1.5))) * (1 - clamp(aside * 2.5));
       });
+      U.told.value.set(here, near?.front ? clamp(near.front * 4 - 0.6) : 0);
       gl.setClearColor(air.copy(DAY).lerp(NIGHT, U.nights.value)); // after the shadows, which leave a colour of their own
       if (near) {
         gl.setScissorTest(true);
         gl.setScissor(near.x, H - near.y - near.h, near.w, near.h);
         gl.setViewport(near.x, H - near.y - near.h, near.w, near.h);
         around(here, near, on, dt);
+        if (near.front) front(here, ease(near.front), on);
       }
       gl.clear();
       gl.render(scene, near ? walker : cam);
@@ -725,7 +774,7 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     },
     destroy() {
       gone = true;
-      for (const t of [name, titles, grain, U.day.value, U.night.value, U.parts.value]) t?.dispose();
+      for (const t of [name, titles, figure, grain, U.day.value, U.night.value, U.parts.value]) t?.dispose();
       mesh?.geometry.dispose();
       wallMat.dispose();
       shadeMat.dispose();
