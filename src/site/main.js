@@ -442,7 +442,13 @@ function along() {
     leg = [0, rooms[0] + 1, y / at[0]];
     return leg[1] * leg[2];
   }
-  if (y >= at[last]) return rooms[last] + 1;
+  if (y >= at[last]) {
+    // and out of the last room into the one in the hall, where you read who this is
+    const from = at[last] + (calm ? 0 : HOLD * H),
+      t = root.dataset.world === 'house' ? ease((y - from) / (y + $('#about').getBoundingClientRect().top - from)) : 0;
+    if (t) leg = [rooms[last] + 1, N + 1, t];
+    return t ? THREE.MathUtils.lerp(...leg) : rooms[last] + 1;
+  }
   if (y >= at[0]) {
     const i = at.findLastIndex((a) => y >= a),
       from = at[i] + (calm ? 0 : HOLD * H);
@@ -462,7 +468,7 @@ function visitWorld(dt, now) {
     const seen = ({ top, bottom }) => top < M.H && bottom > 0,
       { wall } = root.dataset;
     if (wall) p = wall === 'me' ? null : turning ? -1 : +wall || 0;
-    else if (seen($('#open').getBoundingClientRect()) || seen($('#tour').getBoundingClientRect())) {
+    else if (seen($('#open').getBoundingClientRect()) || seen($('#tour').getBoundingClientRect()) || (root.dataset.world === 'house' && seen($('#about').getBoundingClientRect()))) {
       p = along();
       const s = M.stops[Math.min(N, leg?.[2] ? leg[0] : Math.round(p)) - 1]?.[1];
       if (s && !calm) held = clamp((scrollY - s.top) / (HOLD * M.H), 0, 1);
@@ -522,6 +528,11 @@ function visitWorld(dt, now) {
   if (root.dataset.world === 'house') root.style.setProperty('--cover', clamp(1 - Math.max(p, places.on.inside) * 5, 0, 1).toFixed(2));
   // the words of a project show while you stand in front of it
   const at = places.on.at ?? p;
+  if (root.dataset.world === 'house') {
+    const { top, bottom } = $('#about').getBoundingClientRect(),
+      h = screen();
+    $('.say').style.setProperty('--show', Math.min(clamp(1 - top / (h * 0.18), 0, 1), clamp((bottom - h * 0.9) / (h * 0.1), 0, 1)).toFixed(2));
+  }
   steps.forEach((el, i) => {
     let show = calm ? 1 : clamp(1.28 - Math.abs(at - i - 1) * 6, 0, 1);
     // in House the words stand under the room, and are gone before they would pass over it
@@ -1010,9 +1021,10 @@ function compose() {
 const map = $('#map'),
   cells = $$('a', map);
 function mark(k) {
-  const at = home.hidden ? P.findIndex((p) => p.slug === page.dataset.slug) : k;
-  map.classList.toggle('off', at < 0 || (home.hidden && touch && scrollY > innerHeight * 0.25));
-  cells.forEach((a, i) => (i === at + 1 ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+  const hall = !home.hidden && k < 0 && Math.abs($('#about').getBoundingClientRect().top) < innerHeight * 0.5, // the room of the cover
+    at = home.hidden ? P.findIndex((p) => p.slug === page.dataset.slug) : k;
+  map.classList.toggle('off', (at < 0 && !hall) || (home.hidden && touch && scrollY > innerHeight * 0.25));
+  cells.forEach((a, i) => (i === at + 1 && (i || hall) ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
 }
 map.addEventListener('click', (ev) => {
   const i = cells.indexOf(ev.target);
@@ -1037,7 +1049,8 @@ const heads = $$('#bar [data-go]');
 function here() {
   const line = innerHeight * 0.4;
   const { wall } = root.dataset;
-  let on = !page.hidden || +wall ? 'tour' : null;
+  let on = !page.hidden || +wall ? 'tour' : null,
+    lowest = -Infinity; // in some looks the sections stand in another order
   if (page.hidden && (!wall || wall === 'me'))
     for (const [id, name] of [
       ['about', 'about'],
@@ -1046,8 +1059,10 @@ function here() {
       ['work', 'work'],
       ['skills', null],
       ['end', 'end'],
-    ])
-      if (!(wall && name === 'tour') && document.getElementById(id).getBoundingClientRect().top < line) on = name;
+    ]) {
+      const { top } = document.getElementById(id).getBoundingClientRect();
+      if (!(wall && name === 'tour') && top < line && top > lowest) [on, lowest] = [name, top];
+    }
   for (const a of heads) a.dataset.go === on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
 }
 addEventListener('scroll', here, { passive: true });

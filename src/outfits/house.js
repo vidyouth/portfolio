@@ -12,7 +12,7 @@ const PAINT = { intro: '#20201e', referrai: '#f1eee7', rectifyclip: '#20201e', l
 /** paper, ink, terracotta, stone, sand, the wall itself, the cut through the building */
 const TINT = ['#f1eee7', '#262623', '#b94b32', '#a7a69b', '#d8d0c1', null, '#f1eee7'];
 /** Where each room is in the house: column and row. You walk through it like a snake, so the next room is always next door. */
-const PLACE = [[0, 0], [1, 0], [2, 0], [2, 1], [1, 1], [0, 1], [0, 2], [1, 2], [2, 2]];
+const PLACE = [[0, 0], [1, 0], [2, 0], [2, 1], [1, 1], [0, 1], [0, 2], [1, 2], [2, 2], [0, 0]]; // and at the end back into the first one
 const COLS = 3,
   ROWS = 3;
 const TALL = 10, // a storey with its floor
@@ -156,9 +156,17 @@ export default function house({ projects, word, calm, area }) {
     c.fillStyle = '#000';
     c.fillRect(0, 0, el.width, el.height);
     c.fillStyle = '#fff';
-    projects.forEach((p, n) => {
-      const i = n + 1,
-        lines = (!phone && p.slug === 'intentbridge' ? null : LINES[p.slug]) ?? [p.name], // above the arch
+    // in the first room you read who this is
+    const words = (document.querySelector('.say h2')?.textContent ?? '').split(' '),
+      // in lines that are as short as they can be
+      split = (from, rows) => {
+        if (rows === 1) return [words.slice(from).join(' ')];
+        const long = (l) => Math.max(...l.map((s) => s.length));
+        return words.slice(from + 1).map((_, i) => [words.slice(from, from + 1 + i).join(' '), ...split(from + 1 + i, rows - 1)]).reduce((a, b) => (long(b) < long(a) ? b : a), [words.slice(from).join(' ')]);
+      },
+      hall = split(0, phone ? 3 : 2);
+    [{ slug: 'intro', name: '' }, ...projects].forEach((p, i) => {
+      const lines = !i ? hall : (!phone && p.slug === 'intentbridge' ? null : LINES[p.slug]) ?? [p.name], // above the arch
         { slab } = SHAPES[shape ?? 'wide'],
         room = h * (1 - slab / TALL);
       c.save();
@@ -505,8 +513,8 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
       centre(leg?.[1] ?? 1, B);
       return eye.set(B.x * k, B.y * k, z);
     }
-    const i = leg?.[0] ?? Math.min(projects.length, Math.floor(p)),
-      j = leg?.[1] ?? Math.min(projects.length, i + 1),
+    const i = leg?.[0] ?? Math.min(PLACE.length - 1, Math.floor(p)),
+      j = leg?.[1] ?? Math.min(PLACE.length - 1, i + 1),
       t = leg?.[2] ?? p - i;
     centre(i, A);
     centre(j, B);
@@ -754,8 +762,9 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
         else if (aside) want = 1.15;
         if (night && struck < 0.45 + i * 0.09 && U.lit.value[i] < want) want = U.lit.value[i];
         U.lit.value[i] += (want - U.lit.value[i]) * (1 - Math.exp(-dt * 9));
-        const beside = i && (!leg || leg[0] === i || leg[1] === i) ? clamp(1.35 - Math.abs(p - i) * 1.6) : 0;
-        U.titled.value[i] = i && aside ? aside : near ? 0 : ease(beside) * (flight ? ease(flight.t * 2 - 1) : 1);
+        const n = i || ORDER.length, // the first room comes again at the end
+          beside = !leg || leg[0] === n || leg[1] === n ? clamp(1.35 - Math.abs(p - n) * (leg ? 1.6 / Math.max(1, Math.abs(leg[1] - leg[0])) : 1.6)) : 0;
+        U.titled.value[i] = aside && !i ? 0 : aside ? aside : near ? 0 : ease(beside) * (flight ? ease(flight.t * 2 - 1) : 1);
         U.named.value[i] = (1 - ease(clamp((flight ? inside : p / (leg && !leg[0] ? leg[1] : 1)) * 1.5))) * (1 - clamp(aside * 2.5));
       });
       U.told.value.set(here, near?.front ? clamp(near.front * 4 - 0.6) : 0);

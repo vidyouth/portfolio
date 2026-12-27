@@ -636,7 +636,7 @@
   }
 }
 /* No wall you read from is bare: the sun falls on it through a window, a tree or a stair (scripts/artwork/daylight.py). */
-:root[data-world='house'] body :is(#about, #all, #work, .story, .live-arch, .learned, .facts-band) {
+:root[data-world='house'] body :is(#all, #work, .story, .live-arch, .learned, .facts-band) {
   --light: url('../assets/light/window.webp');
   position: relative;
   isolation: isolate;
@@ -663,7 +663,7 @@
 /* the light moves a little as you read past it */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    :root[data-world='house'] body :is(#about, #all, #work, .story, .live-arch, .learned)::before {
+    :root[data-world='house'] body :is(#all, #work, .story, .live-arch, .learned)::before {
       animation: daylight linear both;
       animation-timeline: view();
     }
@@ -1329,5 +1329,62 @@
   }
   :root[data-world='house'][data-lens] body #plan .away a {
     color: var(--fg);
+  }
+}
+
+/* Who this is: the last room of the walk is the first one of the house. The words are painted on its wall. */
+:root[data-world='house'] body #about {
+  display: block;
+  min-height: 185vh;
+  padding: 0;
+  background: none;
+  pointer-events: none;
+  & figure {
+    display: none;
+  }
+  & .say {
+    height: 100%;
+    min-height: inherit;
+    display: grid;
+    grid-template: 1fr / 1fr;
+    align-items: end;
+    padding: 0;
+    background: none;
+  }
+  & h2 {
+    position: absolute;
+    opacity: 0;
+  }
+  & .say::before {
+    content: none;
+  }
+  & .words {
+    position: sticky;
+    bottom: 0;
+    height: var(--slab);
+    padding: 0 max(20px, 1.7vw);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    gap: 10px 4vw;
+    opacity: var(--show, 1);
+    pointer-events: auto;
+  }
+  & .words p {
+    margin: 0;
+    max-width: 46em;
+    font-size: clamp(15px, 1.15vw, 20px);
+    line-height: 1.36;
+  }
+}
+@media (max-aspect-ratio: 19/20) {
+  :root[data-world='house'] body #about .words {
+    grid-template-columns: 1fr;
+    align-content: start;
+    padding: 14px 16px 0;
+    & p {
+      font-size: clamp(14px, 3.9vw, 16px);
+      line-height: 1.32;
+    }
   }
 }

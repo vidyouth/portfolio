@@ -109,7 +109,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
 </section>
 <section id="about">
   <figure data-reveal>${picture('stair', 'Looking down into a concrete spiral stair, half in hard sunlight', 1200, 1500, '(max-width: 760px) 100vw, 42vw')}</figure>
-  <div class="say"><h2 data-split>${esc(about.heading)}</h2>${about.text.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
+  <div class="say"><h2 data-split>${esc(about.heading)}</h2><div class="words">${about.text.map((t) => `<p>${esc(t)}</p>`).join('')}</div></div>
 </section>
 <section id="tour" aria-label="The projects, one page each"><ol>${projects
     .map((p) => {

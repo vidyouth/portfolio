@@ -767,6 +767,9 @@ body:not(.flat) :is(#tower, #used).drag {
   grid-column: 1 / -1;
   font-size: min(8.2vw, 17vh);
 }
+.say .words {
+  display: contents;
+}
 .say p {
   font-size: clamp(17px, 1.3vw, 21px);
   line-height: 1.42;
