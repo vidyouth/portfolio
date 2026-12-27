@@ -132,6 +132,7 @@ export const loadingScript = `(() => {
     shown += Math.min(Math.max(0, goal - shown), dt * 0.55);
     number.textContent = Math.round(shown * 100);
     line.style.transform = 'scaleX(' + shown + ')';
+    el.style.setProperty('--far', shown.toFixed(3));
     for (const floors of stacks) floors.forEach((f, i) => {
       if (shown < (i + 0.35) / floors.length || f.classList.contains('up')) return;
       f.classList.add('up');

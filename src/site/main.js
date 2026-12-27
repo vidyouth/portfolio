@@ -63,6 +63,9 @@ const go = (id) => {
     $('#' + id).scrollIntoView({ behavior: 'instant' });
   }
 };
+/** House and Zoom go straight from the cover into the projects, through all of them and out into the page about me. */
+const PASSAGES = ['house', 'zoom'];
+const passing = () => PASSAGES.includes(root.dataset.world);
 /* What somebody is hiring for. In House its rooms are lit, and the walk goes only through them. An address that ends in
    ?lens=ml-research opens the page that way. */
 let wanted = null; // the projects that show it
@@ -150,7 +153,7 @@ const keep = (key, value) => {
 };
 function pressed() {
   // in House you walk from the cover straight into the first room, and read about me after the last
-  $(outfit()?.id === 'house' ? '#tour' : '#open').after($('#about'));
+  $(PASSAGES.includes(outfit()?.id) ? '#tour' : '#open').after($('#about'));
   const on = root.dataset.theme ?? '';
   $$('[data-theme-is]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === 'original' ? !outfit() : b.dataset.themeIs === on));
   looks.show(outfit()?.id);
@@ -438,14 +441,14 @@ function along() {
     at = rooms.map((i) => M.stops[i][1].top),
     last = rooms.length - 1;
   leg = null;
-  if (root.dataset.world === 'house' && y < at[0]) {
+  if (passing() && y < at[0]) {
     leg = [0, rooms[0] + 1, y / at[0]];
     return leg[1] * leg[2];
   }
   if (y >= at[last]) {
     // and out of the last room into the one in the hall, where you read who this is
     const from = at[last] + (calm ? 0 : HOLD * H),
-      t = root.dataset.world === 'house' ? ease((y - from) / (y + $('#about').getBoundingClientRect().top - from)) : 0;
+      t = passing() ? ease((y - from) / (y + $('#about').getBoundingClientRect().top - from)) : 0;
     if (t) leg = [rooms[last] + 1, N + 1, t];
     return t ? THREE.MathUtils.lerp(...leg) : rooms[last] + 1;
   }
@@ -468,7 +471,7 @@ function visitWorld(dt, now) {
     const seen = ({ top, bottom }) => top < M.H && bottom > 0,
       { wall } = root.dataset;
     if (wall) p = wall === 'me' ? null : turning ? -1 : +wall || 0;
-    else if (seen($('#open').getBoundingClientRect()) || seen($('#tour').getBoundingClientRect()) || (root.dataset.world === 'house' && seen($('#about').getBoundingClientRect()))) {
+    else if (seen($('#open').getBoundingClientRect()) || seen($('#tour').getBoundingClientRect()) || (passing() && seen($('#about').getBoundingClientRect()))) {
       p = along();
       const s = M.stops[Math.min(N, leg?.[2] ? leg[0] : Math.round(p)) - 1]?.[1];
       if (s && !calm) held = clamp((scrollY - s.top) / (HOLD * M.H), 0, 1);
@@ -482,7 +485,13 @@ function visitWorld(dt, now) {
       tale = $('.story .sheet', page)?.getBoundingClientRect(),
       reasons = $('.reasons .window', page)?.getBoundingClientRect(),
       i = steps.findIndex((el) => el.dataset.slug === page.dataset.slug);
+    $('#hero').classList.toggle('past', scrollY >= screen());
     if (scrollY < screen()) [p, step] = [i + 1, scrollY / screen()];
+    else if (root.dataset.world === 'zoom') {
+      // out of this poster and into the next, while the next title page comes
+      if (slot.top < screen() && slot.bottom > 0) leg = [i + 1, ((i + 1) % N) + 1, ease(1 - clamp(slot.top / (screen() * 0.75), 0, 1))];
+      if (leg) p = THREE.MathUtils.lerp(...leg);
+    }
     else if (tale && tale.top < screen() && tale.bottom > $('#bar').offsetHeight) {
       p = i + 1;
       const whole = $('.story', page).getBoundingClientRect();
@@ -533,18 +542,20 @@ function visitWorld(dt, now) {
   if (rooms && p !== null && !evening.seat) evening.chosen = rooms;
   places.draw({ p, leg, night: !!root.dataset.lamps, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick, step: calm ? 0 : step, ...evening });
   if (p === null || indoors()) return;
-  if (root.dataset.world === 'house') root.style.setProperty('--cover', clamp(1 - Math.max(p, places.on.inside) * 5, 0, 1).toFixed(2));
+  if (passing()) root.style.setProperty('--cover', clamp(1 - Math.max(p, places.on.inside) * 5, 0, 1).toFixed(2));
   // the words of a project show while you stand in front of it
   const at = places.on.at ?? p;
-  if (root.dataset.world === 'house') {
+  if (passing()) {
     const { top, bottom } = $('#about').getBoundingClientRect(),
       h = screen();
-    $('.say').style.setProperty('--show', Math.min(places.on.landed, clamp(1 - top / (h * 0.18), 0, 1), clamp((bottom - h * 0.9) / (h * 0.1), 0, 1)).toFixed(2));
+    $('.say').style.setProperty('--show', Math.min(places.on.landed, clamp(1 - top / (h * 0.18), 0, 1), root.dataset.world === 'zoom' ? 1 : clamp((bottom - h * 0.9) / (h * 0.1), 0, 1)).toFixed(2));
   }
   steps.forEach((el, i) => {
     let show = calm ? 1 : clamp(1.28 - Math.abs(at - i - 1) * 6, 0, 1);
     // in House the words stand under the room, and are gone before they would pass over it
     if (show && root.dataset.world === 'house') show = Math.min(clamp(1.3 - Math.abs(at - i - 1) * 13, 0, 1), clamp(1 - (screen() - $('.what', el).getBoundingClientRect().bottom) / (screen() * 0.07), 0, 1));
+    // in Zoom they stand still on the poster, and are gone before the page takes them along
+    if (show && root.dataset.world === 'zoom') show = Math.min(clamp(1.3 - Math.abs(at - i - 1) * 13, 0, 1), clamp(1.3 - Math.abs($('.inside', el).getBoundingClientRect().top) / (screen() * 0.05), 0, 1));
     show *= places.on.landed ?? 1;
     show = `${+show.toFixed(2)}`;
     if (el.dataset.show !== show) el.style.setProperty('--show', (el.dataset.show = show));
@@ -552,7 +563,7 @@ function visitWorld(dt, now) {
 }
 const screen = () => canvas.clientHeight || innerHeight;
 /** A project page in House, where the room is the first thing you see. */
-const indoors = () => root.dataset.world === 'house' && !page.hidden;
+const indoors = () => passing() && !page.hidden;
 const hand = { x: 0, y: 0 }; // follows the pointer
 let planet = null;
 /** Puts the planet behind the page, or takes it away. */
@@ -1194,6 +1205,22 @@ $('#tour').addEventListener(
   },
   true,
 );
+/** In Zoom, the next poster in the eye of this one: a click on it goes in. */
+const into = (ev) => root.dataset.world === 'zoom' && !home.hidden && !open && ev.target.closest('#open, #tour, #about') && !ev.target.closest('.what, .row, #bar') && !places?.on?.canvas.hidden && places?.on?.eye?.(ev.clientX, ev.clientY);
+addEventListener('pointermove', (ev) => root.toggleAttribute('data-into', !!into(ev)), { passive: true });
+addEventListener('scroll', () => root.removeAttribute('data-into'), { passive: true });
+addEventListener(
+  'click',
+  (ev) => {
+    if (!ev.detail || !M || !into(ev)) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const tops = [0, ...walk().map((i) => M.stops[i][1].top + M.H * 0.1), scrollY + $('#about').getBoundingClientRect().top],
+      next = tops.findIndex((top) => top > scrollY + M.H * 0.2);
+    scrollTo({ top: next < 0 ? 0 : tops[next], behavior: calm || next < 0 ? 'instant' : 'smooth' }); // the last poster has the first one in it
+  },
+  true,
+);
 addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && !page.hidden) visit('/');
 });
@@ -1232,7 +1259,7 @@ function visit(path) {
   if (PREVIEW) history.pushState({ path }, '');
   else history.pushState(null, '', path);
   // in House you are standing in the room already
-  if (root.dataset.world === 'house' && (el?.matches('.field') || el?.matches('#next .big') || inSight(path))) return show();
+  if (passing() && (el?.matches('.field') || el?.matches('#next .big') || inSight(path))) return show();
   travel(el, () => $('#hero'));
 }
 /** Changes the page while `from` grows into the element that `to` finds on the new page. */
@@ -1315,7 +1342,7 @@ function enter(root, first) {
     stop.push(typeof field === 'function' ? field : field?.stop, gl && mountTerrain(room, { calm }), mountThread(root, { calm }));
   }
   if (gl) {
-    const spreads = $$(outfit()?.id === 'house' && places.on ? '.none' : outfit()?.id === 'house' ? '.number' : places.on || outfit()?.world ? '#hero, .number, #next .big' : '.step, #hero, .number, #next .big', root).map((el) => ({
+    const spreads = $$(PASSAGES.includes(outfit()?.id) && places.on ? '.none' : PASSAGES.includes(outfit()?.id) ? '.number' : places.on || outfit()?.world ? '#hero, .number, #next .big' : '.step, #hero, .number, #next .big', root).map((el) => ({
       el,
       id: P.findIndex((p) => p.slug === el.dataset.slug),
       words: $$('.name, .what, #intro, nav, small, .number p', el),

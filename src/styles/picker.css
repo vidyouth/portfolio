@@ -77,6 +77,10 @@
   --c: #b94b32;
   --pic: url('../looks/house.webp');
 }
+[data-look='zoom'] {
+  --c: #b94b32;
+  --pic: url('../looks/zoom.webp');
+}
 [data-look='tesla'] {
   --c: #5a78ff;
   --pic: url('../looks/tesla.webp');
@@ -106,7 +110,7 @@
   --dark: #141312;
   --pale: #f1eee7;
   --w: 340px;
-  --h: min(58px, calc((100vh - 200px) / 8.6));
+  --h: min(58px, calc((100vh - 200px) / 9.6));
   --deep: 120px;
   position: fixed;
   top: calc(var(--bar) + 14px);
@@ -326,7 +330,7 @@
   #looks {
     --w: min(236px, 60vw);
     --deep: 84px;
-    --h: min(56px, calc((100vh - 220px) / 8.6));
+    --h: min(56px, calc((100vh - 220px) / 9.6));
     right: 4px;
     width: calc(var(--w) + 84px);
   }

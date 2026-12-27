@@ -809,6 +809,7 @@
   & .step h2 {
     z-index: 4;
     display: block;
+    justify-items: normal;
     padding: var(--bar) 0 0;
     pointer-events: none;
   }

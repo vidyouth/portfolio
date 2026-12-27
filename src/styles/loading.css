@@ -255,3 +255,49 @@
     }
   }
 }
+/* Zoom: the dot of the i fills the page, and then falls back into its place */
+[data-theme='zoom']:is(.loading, .arriving) #loading {
+  --dot: 20% 27%;
+  color: var(--ink);
+  & .site > svg,
+  & .far span,
+  & hr {
+    display: none;
+  }
+  & .site::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--terracotta);
+    clip-path: circle(calc(var(--far, 0) * 125vmax) at var(--dot));
+  }
+  & .whose {
+    z-index: 1;
+  }
+}
+[data-theme='zoom'].arriving #loading {
+  & > i,
+  & .whose,
+  & .far {
+    display: none;
+  }
+  & .site {
+    opacity: 1;
+  }
+  & .site::before {
+    animation: into-the-dot 0.95s cubic-bezier(0.7, 0, 0.16, 1) forwards;
+  }
+}
+@keyframes into-the-dot {
+  from {
+    clip-path: circle(125vmax at var(--dot));
+  }
+  to {
+    clip-path: circle(0 at var(--dot));
+  }
+}
+@media (max-aspect-ratio: 19/20) {
+  [data-theme='zoom']:is(.loading, .arriving) #loading {
+    --dot: 26% 17%;
+  }
+}

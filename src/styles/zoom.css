@@ -1,0 +1,335 @@
+/* Zoom: one flat poster for every project, and each has the next one inside (src/outfits/zoom.js). The canvas draws the
+   posters with their titles; the page lays its words at the foot of them, beside the title, or under it on a screen that
+   stands up. */
+:root[data-world='zoom'] {
+  --world: transparent;
+}
+/* the ink of the words on each poster */
+:root[data-world='zoom'] body :where(.step, #hero, #next .big) {
+  --ink-on: #20201e;
+  --paper-on: #f1eee7;
+}
+:root[data-world='zoom'] body :where(.step, #hero, #next .big):is([data-slug='referrai'], [data-slug='intentbridge'], [data-slug='logpulse'], [data-slug='hackforge']) {
+  --ink-on: #fffdf9;
+  --paper-on: #20201e;
+}
+:root[data-world='zoom'] body {
+  & :is(.mast, #tower, #plan) {
+    display: none;
+  }
+  & #open {
+    overflow: visible;
+    margin-bottom: 70vh; /* the way in through the dot */
+  }
+  /* one line above the name, and where to go under it */
+  & .cover {
+    inset: calc(var(--bar) + 3.4vh) var(--pad) 5.4vh auto;
+    width: 36vw;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    opacity: var(--cover, 1);
+    pointer-events: none;
+    & h1 {
+      margin: 0;
+      font-size: min(2.7vw, 5.6vh);
+      line-height: 1.02;
+      letter-spacing: -0.045em;
+    }
+    & .role {
+      display: block;
+      margin: auto 0 0;
+      font-size: clamp(14px, 1.1vw, 18px);
+    }
+    & .row {
+      margin-top: 1.4vh;
+      pointer-events: auto;
+    }
+    & .btn:not([data-play]) {
+      display: inline-block;
+    }
+    & :is(.ask, .tip, [data-play]) {
+      display: none;
+    }
+  }
+  /* the projects: the title is the canvas's, and its place on the page is the link */
+  & #tour {
+    & .step {
+      color: var(--ink-on);
+    }
+    & .step h2 {
+      z-index: 4;
+      display: block;
+      justify-items: normal; /* or the link is as narrow as its name */
+      padding: var(--bar) 0 0;
+      pointer-events: none;
+    }
+    & .step h2 a {
+      display: block;
+      height: calc(100vh - var(--bar));
+      padding: 0;
+      pointer-events: auto;
+      touch-action: pan-y;
+      font-size: 16px;
+      outline-offset: -6px;
+    }
+    & .step h2 .name {
+      opacity: 0;
+    }
+    & .step .inside {
+      height: 100vh;
+    }
+    & .step .figure {
+      display: none;
+    }
+    & .step a.btn {
+      background: var(--ink-on);
+      color: var(--paper-on);
+      box-shadow: none;
+    }
+    & .step a.btn:hover {
+      background: var(--paper-on);
+      color: var(--ink-on);
+    }
+  }
+  & #tour .step .what,
+  & #hero #intro {
+    position: absolute;
+    inset: auto var(--pad) 6.2vh auto;
+    z-index: 5;
+    display: block;
+    width: 33vw;
+    max-width: none;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    & :is(.meta, .sub) {
+      margin: 0 0 4px;
+      font-size: clamp(14px, 1vw, 17px);
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+    & .tag {
+      display: block;
+      margin: 0 0 14px;
+      max-width: none;
+      font-size: clamp(15px, 1.22vw, 20px);
+      line-height: 1.32;
+    }
+  }
+  /* who this is, on the paper you come out on */
+  & #about {
+    display: block;
+    min-height: 135vh;
+    padding: 0;
+    background: none;
+    & figure {
+      display: none;
+    }
+    & .say {
+      display: block;
+      height: auto;
+      min-height: inherit;
+      padding: 0;
+      background: none;
+    }
+    & .say::before {
+      content: none;
+    }
+    & h2 {
+      position: absolute;
+      opacity: 0;
+    }
+    & .words {
+      position: sticky;
+      top: 0;
+      min-height: 100vh;
+      max-width: none;
+      box-sizing: border-box;
+      padding: calc(var(--bar) + 5vh) var(--pad) 6vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: var(--show, 1);
+    }
+    & .words p {
+      margin: 0;
+      max-width: 44em;
+      font-size: clamp(16px, 1.3vw, 22px);
+      line-height: 1.4;
+    }
+    & .words p:first-child {
+      max-width: 19em;
+      font-size: min(5.1vw, 9.2vh);
+      font-weight: 700;
+      line-height: 0.98;
+      letter-spacing: -0.045em;
+      text-wrap: balance;
+    }
+    & .words p:last-child {
+      max-width: 27em;
+    }
+  }
+  /* what is read lies over the poster like a sheet */
+  & :is(#all, #work, #end, #foot) {
+    position: relative;
+    z-index: 1;
+  }
+  & :is(#all, #work) {
+    background: var(--bg);
+  }
+}
+:root[data-world='zoom'][data-lens] body .cover {
+  & .fits {
+    display: block;
+    margin: auto 0 0;
+    font-size: clamp(14px, 1.1vw, 18px);
+  }
+  & .role {
+    display: none;
+  }
+}
+/* the pointer is over the next poster, and a click goes in */
+:root[data-into] body {
+  cursor: zoom-in;
+  & a {
+    cursor: zoom-in;
+  }
+}
+:root[data-world='zoom'] body.project {
+  & #stage,
+  & #hero .slot,
+  & #next .slot {
+    display: none;
+  }
+  & #page > section {
+    position: relative;
+    z-index: 1;
+  }
+  & #page > section:not(#hero, #next) {
+    background-color: var(--sheet-on, var(--bg));
+  }
+  & #page > #hero {
+    z-index: 0;
+    min-height: 100vh;
+    background: none;
+    color: var(--ink-on);
+    & > .back {
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    /* it stands still on its poster while the page comes over both (visitWorld in src/site/main.js) */
+    & > .front {
+      position: fixed;
+      inset: 0;
+      padding: 0;
+      background: none;
+    }
+    &.past:not(:focus-within) > .front {
+      opacity: 0;
+      pointer-events: none;
+    }
+    & .btn:not(.line) {
+      background: var(--ink-on);
+      color: var(--paper-on);
+      box-shadow: none;
+    }
+    & .btn.line {
+      background: none;
+      color: var(--ink-on);
+      box-shadow: inset 0 0 0 1.5px var(--ink-on);
+    }
+    & .btn:hover {
+      background: var(--paper-on);
+      color: var(--ink-on);
+    }
+  }
+  & #next {
+    background: none;
+    & .big {
+      min-height: 100vh;
+      padding: 0;
+      background: none;
+      color: var(--ink-on);
+    }
+    & .big .name {
+      opacity: 0;
+    }
+    & small {
+      position: absolute;
+      right: var(--pad);
+      bottom: 6.2vh;
+      font-size: clamp(20px, 2.2vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+  }
+}
+
+@media (max-aspect-ratio: 19/20) {
+  :root[data-world='zoom'] body {
+    & .cover {
+      top: auto;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      width: auto;
+      padding: 0 20px max(18px, env(safe-area-inset-bottom));
+      background: none;
+      display: block;
+      & h1 {
+        font-size: clamp(20px, 6vw, 40px);
+        line-height: 1.04;
+      }
+      & .role {
+        margin: 6px 0 0;
+      }
+      & .row {
+        margin-top: 12px;
+        flex-wrap: nowrap;
+      }
+    }
+    & #tour .step .what,
+    & #hero #intro {
+      inset: 67.5svh 20px auto;
+      width: auto;
+      & .tag {
+        font-size: clamp(15px, 4.1vw, 23px);
+        line-height: 1.32;
+      }
+      & :is(.meta, .sub) {
+        font-size: clamp(14px, 3.7vw, 18px);
+      }
+      & .row {
+        flex-wrap: nowrap;
+        gap: 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      & .row .btn {
+        flex: none;
+        padding-inline: 13px;
+        font-size: 15px;
+      }
+    }
+    & #about .words {
+      min-height: 100svh;
+      padding-inline: 20px;
+      gap: 24px;
+      justify-content: flex-start;
+      & p:first-child {
+        font-size: clamp(27px, 8.4vw, 64px);
+      }
+      & p {
+        font-size: clamp(16px, 4.2vw, 24px);
+      }
+    }
+  }
+  :root[data-world='zoom'] body.project #next small {
+    right: auto;
+    left: 20px;
+    bottom: 12svh;
+  }
+}

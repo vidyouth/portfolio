@@ -17,9 +17,10 @@ export interface Outfit {
 /** What the site is called without one. */
 export const ORIGINAL = 'Original';
 /** What a first visitor sees. */
-export const FIRST = 'house';
+export const FIRST: string = import.meta.env?.PUBLIC_FIRST ?? 'house'; // a preview can open in another one
 export const OUTFITS: Outfit[] = [
   { id: 'house', name: 'House', live: false, world: true, paper: true },
+  { id: 'zoom', name: 'Zoom', live: false, world: true, paper: true },
   { id: 'tesla', name: 'Tesla', live: true },
   { id: 'city', name: 'City', live: false, world: true },
   { id: 'posters', name: 'Posters', live: false, world: true },

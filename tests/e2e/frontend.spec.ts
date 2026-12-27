@@ -571,6 +571,7 @@ test('the building of looks works from the keyboard', async ({ page }) => {
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'tesla');
 });
@@ -590,6 +591,30 @@ async function wearing(page: Page, theme: string) {
     if (!localStorage.getItem('theme')) localStorage.setItem('theme', id);
   }, theme);
 }
+test('Zoom: the next poster is in this one, and a click on it goes in', async ({ page, isMobile }) => {
+  test.setTimeout(60_000);
+  await wearing(page, 'zoom');
+  const found = problems(page);
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-world', 'zoom');
+  await expect(page.locator('canvas.world:visible')).toHaveCount(1);
+  await page.locator('.cover [data-go="tour"]').click();
+  const first = page.locator('.step').first();
+  await expect(first.locator('.what')).toHaveCSS('opacity', '1');
+  await expect(first.locator('.what')).toContainText('Open project');
+  // the ring in the first poster holds the second
+  const { width, height } = page.viewportSize()!;
+  if (!isMobile) {
+    await page.mouse.click(width * 0.55, 52 + (height - 52) * 0.35);
+    await expect(page.locator('.step').nth(1).locator('.what')).toHaveCSS('opacity', '1', { timeout: 15_000 });
+    // and the rest of a poster opens its project, also where the title stands low
+    await page.mouse.click(width * 0.2, height * 0.8);
+    await expect(page).toHaveURL(/projects\/rectifyclip/);
+    await expect(page.locator('#intro')).toBeInViewport();
+  }
+  expect(found).toEqual([]);
+});
+
 test('City and Posters take the place of the cover, and their projects are still links', async ({ page, isMobile }) => {
   test.skip(isMobile, 'drawn by the processor here, so once is enough');
   test.setTimeout(90_000);

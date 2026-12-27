@@ -5,10 +5,11 @@ import city from './street';
 import posters from './wall';
 import comic from './comic';
 import pinball from './pinball';
+import zoom from './zoom';
 import { isModest, least, sharpness } from '../site/pace.js';
 import { clamp } from './kit';
 
-const MAKE = { house, city, posters, comic, pinball };
+const MAKE = { house, zoom, city, posters, comic, pinball };
 
 /** `about` is what a world needs to know: { projects, meshes, word, calm, area, bar, choose, enter }. `before` is where its canvas goes in the page. */
 export function worlds(about, before) {
