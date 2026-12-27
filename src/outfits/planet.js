@@ -1,11 +1,12 @@
 // The night side of a planet behind every page, with the sun coming up. It sinks away as you leave the cover, so that words can be read.
 import * as THREE from 'three';
-import { sharpness } from '../site/pace.js';
+import { isModest, sharpness } from '../site/pace.js';
 import { NOISE, clamp } from './kit';
 
 // Everything here is measured in screen heights, from the middle of the screen.
 /** The planet's middle and size. It is smaller on a phone. */
 export const globe = (wide) => (wide ? { x: 0.12, y: -1.92, r: 1.75 } : { x: 0.05, y: -1.22, r: 1.05 });
+const touch = matchMedia('(pointer: coarse)').matches;
 const ease = (x) => ((x = clamp(x)), x * x * (3 - 2 * x));
 let aside = 0; // beside the projects the sun stands further to the right, clear of the words
 /** Where the sun stands `age` seconds after it starts to rise. */
@@ -113,7 +114,7 @@ export function mountPlanet({ calm, struck }) {
       down = down === null || calm ? goal : down + (goal - down) * 0.12;
       if (Math.abs(goal - down) < 0.002) down = goal;
       aside = calm || Math.abs(away - aside) < 0.004 ? away : aside + (away - aside) * 0.07;
-      const dots = sharpness(0.8, 1),
+      const dots = sharpness(touch ? 1.1 : 1, isModest() ? 1 : 1.25),
         now_ = `${w},${h},${dots},${down},${aside}`,
         moving = now - rested < 0.2,
         rest = calm || (moving && down === 1) ? 1e9 : down < 1 ? 1 / 40 : 0.5; // clouds are slow: no need to draw them each time

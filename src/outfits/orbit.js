@@ -11,17 +11,18 @@ export default function orbit() {
     mat(
       'varying vec3 vN,vW,vP;varying float vT;attribute float tint;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vP=position;vN=facing(normal);vT=tint;gl_Position=projectionMatrix*viewMatrix*w;}',
       `varying vec3 vN,vW,vP;varying float vT;uniform vec3 sun,mouse;uniform float age,letter;
-void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(vN);if(dot(n,v)<0.)n=-n;vec3 L=normalize(sun-vW);float f=1.-max(dot(n,v),0.),up=smoothstep(.2,2.4,age);
+void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(vN);if(dot(n,v)<0.)n=-n;vec3 L=normalize(sun-vW);float f=1.-max(dot(n,v),0.),bend=1./(1.+dot(fwidth(vN),vec3(2.5))),up=smoothstep(.2,2.4,age);
  vec3 base=vT>1.5&&vT<2.5?vec3(.05,.052,.06):vT<.5&&letter<.5?vec3(.62,.20,.07):vec3(.78,.78,.76);
  // thin joints between the plates
- float seam=smoothstep(.0,.012,abs(fract(vP.x*3.+.02)-.5))*smoothstep(.0,.012,abs(fract(vP.y*3.+.13)-.5));
+ vec2 g=vec2(vP.x*3.+.02,vP.y*3.+.13),wide=fwidth(g)*1.2+.006;vec2 s2=smoothstep(vec2(0.),wide,abs(fract(g)-.5));float seam=mix(1.,s2.x*s2.y,min(1.,.012/max(wide.x,wide.y)));
  vec3 c=base*(vec3(.008,.012,.024)+vec3(.05,.13,.36)*pow(max(0.,-n.y*.85+.18),1.4)*.8+vec3(1.,.88,.74)*max(0.,dot(n,L))*1.55*up)*mix(.72,1.,seam);
- c+=vec3(1.,.80,.60)*pow(f,3.)*max(0.,dot(-v,L)*.5+.5)*1.25*up+vec3(.10,.32,1.)*pow(f,2.5)*max(0.,-n.y+.25)*.75;c+=vec3(1.,.95,.9)*pow(max(0.,dot(reflect(-v,n),L)),60.)*1.7*up;
+ c+=vec3(1.,.80,.60)*pow(f,3.)*max(0.,dot(-v,L)*.5+.5)*1.25*up*bend+vec3(.10,.32,1.)*pow(f,2.5)*max(0.,-n.y+.25)*.75*bend;c+=vec3(1.,.95,.9)*pow(max(0.,dot(reflect(-v,n),L)),60.)*1.7*up*bend;
  // your hand is a small lamp in front of it: faces that look at it light up, and plates glint as it passes
  vec3 H=vec3(mouse.xy,vW.z+1.3)-vW;float far=dot(H,H);H=normalize(H);float hand=1.8*exp(-far*.30);
- c+=base*vec3(.55,.72,1.)*(.12+max(0.,dot(n,H)))*hand*.75+vec3(.85,.93,1.)*pow(max(0.,dot(n,normalize(H+v))),46.)*hand*1.1;
+ c+=base*vec3(.55,.72,1.)*(.12+max(0.,dot(n,H)))*hand*.75+vec3(.85,.93,1.)*pow(max(0.,dot(n,normalize(H+v))),46.)*hand*1.1*bend;
  // no brighter than the picture can hold, or the edges would come out ragged
- gl_FragColor=vec4(min(c,vec3(1.6)),1.);}`,
+ // written the way a screen shows it, so that half an edge looks like half an edge (plain, in wardrobe.js)
+ gl_FragColor=vec4(pow(c/max(1.,max(c.r,max(c.g,c.b))),vec3(1./2.2)),1.);}`,
       { sun, letter: { value: letter } },
       { side: THREE.DoubleSide },
     );
@@ -30,9 +31,10 @@ void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(vN);if(dot(n,v)<0.)n
   let still = [];
   return {
     scene,
-    bloom: 0.5,
+    bloom: 0.75,
+    plain: true,
     fov: 30,
-    letter: { depth: 0.3, bevel: 0.02 },
+    letter: { depth: 0.3, bevel: 0.03, segments: 5 },
     apart: 0.42, // how far the floors of the building on the cover have come from each other
     spin: 0.16,
     dress: (geo, kind) => free(new THREE.Mesh(geo, kind === 'letter' ? plate : model)),

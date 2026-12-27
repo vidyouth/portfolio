@@ -1,6 +1,7 @@
 // Pinball: one long lacquered table. The letters of the name are targets on a table you can play, every project
 // stands on a bumper further up, and scrolling fires the ball from one to the next.
 import * as THREE from 'three';
+import { halo } from './halo';
 import { clamp, hash, mix } from './kit';
 import LETTERS from './outlines.json';
 import { capital, standing } from './shapes';
@@ -51,15 +52,15 @@ function lens(gl, spill, cut, expose) {
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter,
     }),
-    u = { map: { value: full.texture }, asp: { value: 1 }, time: { value: 0 } };
+    light = halo(full.texture, `vec3 take(vec3 c){return max(vec3(0.),min(c,vec3(5.))-${cut});}vec3 ring(vec3 k,float l){return k*.25;}`),
+    u = { map: { value: full.texture }, light: { value: light.texture }, time: { value: 0 } };
   const quad = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
       depthTest: false,
       uniforms: u,
       vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `varying vec2 vUv;uniform sampler2D map;uniform float asp,time;void main(){vec3 c=texture2D(map,vUv).rgb,s=vec3(0.);for(int l=0;l<5;l++){float L=float(l)+2.,p=exp2(L)*.0007;for(int i=0;i<4;i++){float a=float(i)*1.5708+L*.6;s+=max(vec3(0.),min(textureLod(map,vUv+vec2(cos(a)/asp,sin(a))*p,L).rgb,vec3(5.))-${cut})*.25;}}
-c+=s*${spill};c=1.-exp(-c*${expose});c=max(vec3(0.),mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.15));vec2 q=vUv-.5;c*=1.-dot(q,q)*.3;c+=(fract(sin(dot(vUv,vec2(12.9,78.2))+fract(time)*7.)*43758.5)-.5)*.02;gl_FragColor=vec4(max(c,0.),1.);
+      fragmentShader: `varying vec2 vUv;uniform sampler2D map,light;uniform float time;void main(){vec3 c=texture2D(map,vUv).rgb+texture2D(light,vUv).rgb*${spill};c=1.-exp(-c*${expose});c=max(vec3(0.),mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.15));vec2 q=vUv-.5;c*=1.-dot(q,q)*.3;c+=(fract(sin(dot(vUv,vec2(12.9,78.2))+fract(time)*7.)*43758.5)-.5)*.02;gl_FragColor=vec4(max(c,0.),1.);
 #include <colorspace_fragment>
 }`,
     }),
@@ -70,17 +71,18 @@ c+=s*${spill};c=1.-exp(-c*${expose});c=max(vec3(0.),mix(vec3(dot(c,vec3(.3,.6,.1
   return {
     size(w, h) {
       full.setSize(w, h);
-      u.asp.value = w / h;
+      light.size(w, h);
     },
     draw(world, camera, t) {
       u.time.value = t;
       gl.setRenderTarget(full);
       gl.render(world, camera);
-      gl.setRenderTarget(null);
+      light.draw(gl);
       gl.render(scene, cam);
     },
     dispose() {
       full.dispose();
+      light.dispose();
       quad.material.dispose();
     },
   };
