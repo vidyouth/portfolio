@@ -14,6 +14,7 @@ import { ORIGINAL, OUTFITS } from '../outfits/list';
 import { globe, mountPlanet } from '../outfits/planet';
 import { wardrobe } from '../outfits/wardrobe';
 import { worlds } from '../outfits/worlds';
+import { tag } from './tag.js';
 import { picker } from './picker.js';
 import { change } from '../change/stage';
 import { plan } from '../change/plan';
@@ -134,6 +135,7 @@ function wear(theme, struck) {
   effects?.();
   effects = enter(page.hidden ? home : page, false);
   keep('theme', theme);
+  found();
 }
 /** To the top of the homepage, at once. */
 function goHome() {
@@ -145,6 +147,11 @@ function goHome() {
   }
   scrollTo({ top: 0, behavior: 'instant' });
   ys = 0;
+}
+/** Takes away the tag that says there are more looks. */
+function found() {
+  hint?.();
+  hint = null;
 }
 let laid = null; // the old page, while it becomes a floor of the building
 let changing = null; // the change of outfit that is playing
@@ -163,6 +170,7 @@ function changeTo(theme, from) {
     return;
   }
   root.classList.add('changing');
+  found();
   const floor = OUTFITS.indexOf(outfit()) + 1; // of the look that is on, in the picker
   changing = change(theme, {
     redraw,
@@ -199,6 +207,8 @@ function changeTo(theme, from) {
   });
 }
 const looks = picker($('#picker'), changeTo);
+// a look is kept from the first change on, the original too, so the tag never comes back
+let hint = keep('theme') === null ? tag(changeTo, calm) : null;
 document.addEventListener('click', (ev) => {
   if (ev.target.closest('[data-open-looks]')) return looks.offer(true);
   const b = ev.target.closest('.colours [data-theme-is]');
