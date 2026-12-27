@@ -31,7 +31,7 @@
     opacity: var(--cover, 1);
     pointer-events: none;
     & h1 {
-      margin: 0;
+      margin: 0 0 0 -8vw; /* clear of the tag that hangs from the bar */
       font-size: min(2.7vw, 5.6vh);
       line-height: 1.02;
       letter-spacing: -0.045em;
@@ -179,6 +179,27 @@
   & :is(#all, #work) {
     background: var(--bg);
   }
+  & #all {
+    border: 0;
+    & h2,
+    & .ask {
+      margin-inline: var(--pad);
+    }
+    & h2 {
+      position: static;
+      width: auto;
+      height: auto;
+      margin-block: 13vh 2.4vh;
+      overflow: visible;
+      clip: auto;
+      clip-path: none;
+      white-space: normal;
+      font-size: min(5.4vw, 11vh);
+    }
+    & .ask {
+      margin-block: 0 5vh;
+    }
+  }
 }
 :root[data-world='zoom'][data-lens] body .cover {
   & .fits {
@@ -195,6 +216,69 @@
   cursor: zoom-in;
   & a {
     cursor: zoom-in;
+  }
+}
+/* the headings of the pages are as bold as the posters */
+:root[data-theme='zoom'] {
+  & :is(#all, #work, #skills) > h2,
+  & #page section:not(#hero, #next) :is(h2, .opening) {
+    font-weight: 700;
+    letter-spacing: -0.05em;
+  }
+}
+/* the contact form, beside the i with its dot (src/site/letter.js) */
+:root[data-theme='zoom'] {
+  & #end {
+    background: var(--terracotta);
+    color: #fffdf9;
+    overflow: clip;
+    & h2 {
+      font-weight: 700;
+      font-size: min(7.4vw, 14vh);
+    }
+    & :is(input, textarea) {
+      color: #fffdf9;
+      border-color: #fffdf9;
+    }
+    & .btn:hover,
+    & form .btn {
+      background: var(--ink);
+      color: #fffdf9;
+      box-shadow: inset 0 0 0 1.5px var(--ink);
+    }
+    & form .btn:hover {
+      background: #fffdf9;
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1.5px #fffdf9;
+    }
+    & .err {
+      color: #fffdf9;
+      font-weight: 700;
+    }
+  }
+  & .letter {
+    --wide: min(44vh, 34vw);
+    position: absolute;
+    inset: 0;
+    left: calc(50% - var(--wide) / 2);
+    width: var(--wide);
+  }
+  & .letter::before {
+    content: '';
+    position: absolute;
+    inset: calc(9vh + var(--wide) * 1.02) 0 0;
+    background: var(--ink);
+  }
+  & .letter i {
+    position: absolute;
+    top: 9vh;
+    left: 0;
+    width: var(--wide);
+    height: var(--wide);
+    border-radius: 50%;
+    background: var(--paper);
+    transform-origin: 50% 100%;
+    cursor: pointer;
   }
 }
 :root[data-world='zoom'] body.project {
@@ -260,10 +344,17 @@
     & small {
       position: absolute;
       right: var(--pad);
-      bottom: 6.2vh;
+      bottom: calc(5vh + 40px);
       font-size: clamp(20px, 2.2vw, 34px);
       font-weight: 700;
       letter-spacing: -0.03em;
+    }
+    & > p {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: auto;
+      gap: 28px;
     }
   }
 }
@@ -280,6 +371,7 @@
       background: none;
       display: block;
       & h1 {
+        margin: 0;
         font-size: clamp(20px, 6vw, 40px);
         line-height: 1.04;
       }
@@ -326,6 +418,26 @@
         font-size: clamp(16px, 4.2vw, 24px);
       }
     }
+  }
+  :root[data-theme='zoom'] {
+    & #end h2 {
+      font-size: 13.6vw;
+    }
+    & #end .room {
+      min-height: 74svh;
+    }
+    & .letter {
+      --wide: min(58vw, 36svh);
+    }
+    & .letter i {
+      top: 2vh;
+    }
+    & .letter::before {
+      top: calc(2vh + var(--wide) * 1.02);
+    }
+  }
+  :root[data-world='zoom'] body.project #next > p {
+    left: 0;
   }
   :root[data-world='zoom'] body.project #next small {
     right: auto;

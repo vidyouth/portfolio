@@ -701,7 +701,7 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
      * ({ x, y, w, h } in pixels, and `k`, how far round you are, or `spot`, the how manyeth place you look from, and
      * `aside` and `above`, how far it stands to the right and up, and
      * `front`, how far you have walked to where the figure of the project can be read). `room` is the room, where that is
-     * not the one you are in, and `also` is true when the house stands on the page below it.
+     * not the one you are in, and `also` says when the house stands on the page 'above' or 'below' it.
      */
     frame({ p, leg = null, dt, t, age, mouse, pick = -1, step = 0, dusk = 0, seat = null, chosen = null, greeting = false, night = false, near = null }) {
       if (!ready) return;
@@ -777,7 +777,8 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
       if (near) {
         gl.setScissorTest(true);
         if (near.also) {
-          gl.setScissor(0, 0, W, Math.max(0, H - near.y - near.h));
+          if (near.also === 'above') gl.setScissor(0, H - near.y, W, Math.max(0, near.y));
+          else gl.setScissor(0, 0, W, Math.max(0, H - near.y - near.h));
           gl.clear();
           gl.render(scene, cam);
         }

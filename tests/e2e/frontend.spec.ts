@@ -462,7 +462,7 @@ test('choosing what you hire for lights those rooms, and the walk goes through t
   await expect(page.locator('html')).toHaveAttribute('data-world', 'house');
   await expect(page.locator('.step:visible')).toHaveCount(4);
   await expect(page.locator('.cover .fits')).toContainText('Full-stack products');
-  await page.locator('.cover [data-lens="ml-research"]').click();
+  await page.locator('#all [data-lens="ml-research"]').click();
   await expect(page.locator('.step:visible')).toHaveCount(5);
   await page.locator('.cover [data-go="tour"]').click();
   await expect(page.locator('#map [aria-current]')).toHaveAttribute('data-slug', 'rectifyclip');

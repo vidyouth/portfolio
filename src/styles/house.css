@@ -69,6 +69,9 @@
     display: none;
   }
 }
+:root:is([data-world='house'], [data-world='zoom']) body #tour .step {
+  height: calc(var(--tall) * 1.45); /* pause() in main.js */
+}
 :root[data-world='house'] {
   --world: var(--bg);
   --storey: calc((100vh - var(--bar)) / 3);
@@ -1231,7 +1234,15 @@
 }
 
 /* What somebody is hiring for: the rooms that show it are lit, and the others go dark. */
-:root[data-world='house'] body {
+:root:is([data-world='house'], [data-world='zoom'])[data-lens] body {
+  & #tour .step.away {
+    display: none;
+  }
+  & #grid .away {
+    opacity: 0.16;
+  }
+}
+:root:is([data-world='house'], [data-world='zoom']) body {
   & .ask {
     display: flex;
     flex-wrap: wrap;
@@ -1294,9 +1305,6 @@
   & .cover .role {
     display: none;
   }
-  & #tour .step.away {
-    display: none;
-  }
   & #plan .away {
     opacity: 0.4;
   }
@@ -1306,17 +1314,13 @@
   & #plan .away:nth-child(n + 6) a {
     color: var(--fg);
   }
-  & #grid .away {
-    opacity: 0.16;
-  }
   & #map .away {
     opacity: 0.35;
   }
 }
-@media (max-aspect-ratio: 19/20), (max-width: 1000px) {
-  :root[data-world] body .cover .ask {
-    display: none;
-  }
+/* the cover has two things to press. What you hire for stands above the list of projects, and can be in a link (?lens=) */
+:root[data-world] body .cover .ask {
+  display: none;
 }
 @media (max-aspect-ratio: 19/20) {
   :root[data-world='house'][data-lens] body .cover {

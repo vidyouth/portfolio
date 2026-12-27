@@ -9,6 +9,7 @@ import { glide } from './glide.js';
 import { mountLines } from './lines.js';
 import { mountThread } from './thread.js';
 import { mountTerrain } from './terrain.js';
+import { mountLetter } from './letter.js';
 import { mountPlay } from '../storm/play';
 import { FIRST, ORIGINAL, OUTFITS } from '../outfits/list';
 import { globe, mountPlanet } from '../outfits/planet';
@@ -70,7 +71,7 @@ const passing = () => PASSAGES.includes(root.dataset.world);
    ?lens=ml-research opens the page that way. */
 let wanted = null; // the projects that show it
 /** The rooms you walk through, by number. */
-const walk = () => (wanted && root.dataset.world === 'house' ? wanted : P.map((_, i) => i));
+const walk = () => (wanted && passing() ? wanted : P.map((_, i) => i));
 function hiring(lens) {
   const some = P.flatMap((p, i) => (p.lenses.includes(lens) ? [i] : []));
   wanted = some.length ? some : null;
@@ -153,7 +154,11 @@ const keep = (key, value) => {
 };
 function pressed() {
   // in House you walk from the cover straight into the first room, and read about me after the last
-  $(PASSAGES.includes(outfit()?.id) ? '#tour' : '#open').after($('#about'));
+  const walks = PASSAGES.includes(outfit()?.id);
+  $(walks ? '#tour' : '#open').after($('#about'));
+  // and as you have just seen every project, the internship comes before the list of them
+  if (walks) $('#about').after($('#work'));
+  else $('#all').after($('#work'));
   const on = root.dataset.theme ?? '';
   $$('[data-theme-is]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === 'original' ? !outfit() : b.dataset.themeIs === on));
   looks.show(outfit()?.id);
@@ -447,14 +452,14 @@ function along() {
   }
   if (y >= at[last]) {
     // and out of the last room into the one in the hall, where you read who this is
-    const from = at[last] + (calm ? 0 : HOLD * H),
+    const from = at[last] + (calm ? 0 : pause() * H),
       t = passing() ? ease((y - from) / (y + $('#about').getBoundingClientRect().top - from)) : 0;
     if (t) leg = [rooms[last] + 1, N + 1, t];
     return t ? THREE.MathUtils.lerp(...leg) : rooms[last] + 1;
   }
   if (y >= at[0]) {
     const i = at.findLastIndex((a) => y >= a),
-      from = at[i] + (calm ? 0 : HOLD * H);
+      from = at[i] + (calm ? 0 : pause() * H);
     leg = [rooms[i] + 1, rooms[i + 1] + 1, ease((y - from) / (at[i + 1] - from))];
     return THREE.MathUtils.lerp(...leg);
   }
@@ -474,7 +479,7 @@ function visitWorld(dt, now) {
     else if (seen($('#open').getBoundingClientRect()) || seen($('#tour').getBoundingClientRect()) || (passing() && seen($('#about').getBoundingClientRect()))) {
       p = along();
       const s = M.stops[Math.min(N, leg?.[2] ? leg[0] : Math.round(p)) - 1]?.[1];
-      if (s && !calm) held = clamp((scrollY - s.top) / (HOLD * M.H), 0, 1);
+      if (s && !calm) held = clamp((scrollY - s.top) / (pause() * M.H), 0, 1);
     }
   }
   // in House a project page starts in its room, and ends with a look into the next one
@@ -534,9 +539,9 @@ function visitWorld(dt, now) {
   const job = root.dataset.world === 'house' && !home.hidden && !open ? $('.job .sheet').getBoundingClientRect() : null;
   if (job && job.top < screen() && job.bottom > $('#bar').offsetHeight) {
     const room = steps.findIndex((el) => el.dataset.slug === $('.job').dataset.slug) + 1,
-      below = p !== null;
+      also = p !== null && (evening.seat || !$('#about').offsetHeight ? 'below' : 'above');
     p ??= room;
-    evening.near = { x: job.left, y: job.top, w: job.width, h: job.height, k: clamp((screen() - job.top) / (screen() + job.height), 0, 1), room, also: below, aside: job.width > job.height ? 0.5 : 0 };
+    evening.near = { x: job.left, y: job.top, w: job.width, h: job.height, k: clamp((screen() - job.top) / (screen() + job.height), 0, 1), room, also, aside: job.width > job.height ? 0.5 : 0 };
   }
   const rooms = wanted && !home.hidden && root.dataset.world === 'house' ? new Set(wanted.map((i) => P[i].slug)) : null;
   if (rooms && p !== null && !evening.seat) evening.chosen = rooms;
@@ -607,6 +612,7 @@ function tone(struck) {
   gl.wall.material.opacity = night ? 0.42 : 0.27;
 }
 
+const pause = () => (passing() ? 0.45 : HOLD); // in House and Zoom you are quicker through. The height of a step in house.css goes with it
 const HOLD = 0.9; // how long a project's page stands still, in screens. The stylesheet makes a page 1.9 screens long
 
 /* Every model has a list of stops down the page. Each stop holds for a stretch
@@ -1117,11 +1123,11 @@ addEventListener('scroll', here, { passive: true });
 let press = null,
   aim = { x: 0, y: 0 }; // the pointer, from -0.5 to 0.5 across and down the screen
 addEventListener('pointermove', (ev) => ev.pointerType === 'mouse' && (aim = { x: ev.clientX / innerWidth - 0.5, y: ev.clientY / innerHeight - 0.5 }), { passive: true });
-/* On a phone you look into the rooms of House by tilting it, where the browser allows that without asking, or by moving a finger sideways. */
+/* On a phone you look into the rooms of House, or tilt the posters of Zoom, by tilting it, where the browser allows that without asking, or by moving a finger sideways. */
 if (touch && !calm) {
   let level = null; // how the phone is held
   const lean = ({ gamma, beta }) => {
-    if (gamma === null || root.dataset.world !== 'house' || finger) return;
+    if (gamma === null || !passing() || finger) return;
     level ??= { x: gamma, y: beta };
     level.x += (gamma - level.x) * 0.01; // you may hold it another way after a while
     level.y += (beta - level.y) * 0.01;
@@ -1133,7 +1139,7 @@ if (touch && !calm) {
   addEventListener(
     'touchmove',
     (ev) => {
-      if (finger && root.dataset.world === 'house') aim = { x: clamp(finger.from + (finger.x - ev.touches[0].clientX) / innerWidth, -0.5, 0.5), y: aim.y };
+      if (finger && passing()) aim = { x: clamp(finger.from + (finger.x - ev.touches[0].clientX) / innerWidth, -0.5, 0.5), y: aim.y };
     },
     { passive: true },
   );
@@ -1339,7 +1345,7 @@ function enter(root, first) {
     stop.push(mountPlay(root, calm));
     const field = !struck && gl && mountField(mast.parentElement, mast, { calm, gap: LINE, full: 0.86, open: 0.42, fine: 0.12 });
     if (field && first && !calm) field.pulse(1);
-    stop.push(typeof field === 'function' ? field : field?.stop, gl && mountTerrain(room, { calm }), mountThread(root, { calm }));
+    stop.push(typeof field === 'function' ? field : field?.stop, outfit()?.id === 'zoom' ? mountLetter(room, { calm }) : gl && mountTerrain(room, { calm }), mountThread(root, { calm }));
   }
   if (gl) {
     const spreads = $$(PASSAGES.includes(outfit()?.id) && places.on ? '.none' : PASSAGES.includes(outfit()?.id) ? '.number' : places.on || outfit()?.world ? '#hero, .number, #next .big' : '.step, #hero, .number, #next .big', root).map((el) => ({
