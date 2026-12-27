@@ -453,6 +453,25 @@ test('in the house the choices are told one at a time', async ({ page }) => {
   await expect(page.locator('.number p')).toHaveCSS('opacity', '1');
 });
 
+test('choosing what you hire for lights those rooms, and the walk goes through them only', async ({ page }) => {
+  test.setTimeout(60_000);
+  await wearing(page, 'house');
+  const found = problems(page);
+  await page.setViewportSize({ width: 1400, height: 700 });
+  await page.goto('/?lens=fullstack');
+  await expect(page.locator('html')).toHaveAttribute('data-world', 'house');
+  await expect(page.locator('.step:visible')).toHaveCount(4);
+  await expect(page.locator('.cover .fits')).toContainText('Full-stack products');
+  await page.locator('.cover [data-lens="ml-research"]').click();
+  await expect(page.locator('.step:visible')).toHaveCount(5);
+  await page.locator('.cover [data-go="tour"]').click();
+  await expect(page.locator('#map [aria-current]')).toHaveAttribute('data-slug', 'rectifyclip');
+  await expect(page.locator('#count')).toContainText('1 of 5');
+  await page.locator('#all [data-lens="ml-research"]').click(); // once more, and everything is back
+  await expect(page.locator('.step:visible')).toHaveCount(8);
+  expect(found).toEqual([]);
+});
+
 test('the plan of the house says where you are, and takes you to every room', async ({ page }) => {
   test.setTimeout(90_000);
   await wearing(page, 'house');

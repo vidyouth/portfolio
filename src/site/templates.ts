@@ -2,6 +2,7 @@
  * The HTML of the homepage and the project pages. Astro uses it to pre-render
  * every page, and the browser uses it to move between pages without a reload.
  */
+import { LENS_META } from '../lib/lens';
 import { about } from '../data/about';
 import { ORIGINAL, OUTFITS } from '../outfits/list';
 import type { Profile, SiteProject } from '../lib/site';
@@ -85,6 +86,9 @@ export const pickerHtml = `<div id="picker"><button type="button" id="wearing" d
 
 const external = 'target="_blank" rel="noopener"';
 
+/** The kinds of work somebody may be hiring for. Choosing one lights the rooms that show it. */
+const ASK = `<p class="ask" role="group" aria-label="Projects by the kind of work"><span>Hiring for</span>${(['ai-engineering', 'ml-research', 'fullstack'] as const).map((l) => `<button type="button" data-lens="${l}" aria-pressed="false">${LENS_META[l].label}</button>`).join('')}</p>`;
+
 export function homeHtml(projects: SiteProject[], me: Profile): string {
   const { person } = me;
   const first = person.name.split(' ')[0] ?? person.name;
@@ -92,10 +96,11 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
 <section id="open">
   <div class="cover pad">
     <h1>I build intelligent things. <span>I care about how they’re designed.</span></h1>
+    <p class="fits" role="status"></p>
     <p class="role">${person.title.split(' · ').map((t, i) => (i ? `<span> · ${esc(t)}</span>` : esc(t))).join('')}</p>
     <p class="tip posters">Drag anywhere. Pick a poster to read it.</p>
     <p class="tip pinball">Click or tap left and right to flip. <b class="score" aria-hidden="true"></b></p>
-    <div class="row"><button class="btn" data-go="tour">See the projects</button><button type="button" class="btn line" data-lamps><span class="unlit">Turn on the lamps</span><span class="alight">Let the sun in</span></button></div>
+    <div class="row"><button class="btn" data-go="tour">See the projects</button>${ASK}</div>
   </div>
   <span class="slot" id="tower"></span>
   <p id="hooks" class="tip posters">${projects.map((p, i) => `<button type="button" data-hang="${i + 1}">${esc(short(p))}</button>`).join('')}<button type="button" data-hang="me">About, experience and contact</button></p>
@@ -114,7 +119,7 @@ export function homeHtml(projects: SiteProject[], me: Profile): string {
     })
     .join('')}</ol></section>
 <nav id="ways" aria-label="Posters"><button type="button" data-hang="back">Back to the wall</button><button type="button" data-hang="prev">Previous</button><button type="button" data-hang="next">Next</button></nav>
-<section id="all"><h2 class="unseen">All projects</h2><ul id="grid">${projects
+<section id="all"><h2 class="unseen">All projects</h2>${ASK}<ul id="grid">${projects
     .map(
       (p) =>
         `<li data-slug="${p.slug}"><a href="${projectPath(p)}"><img src="/models/${p.slug}-800.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span class="title">${esc(short(p))}<small>${esc(p.category)}, ${esc(p.when)}</small><small class="label">${esc(p.headline)}</small></span>${poster(p.slug, 'wall')}</a></li>`,

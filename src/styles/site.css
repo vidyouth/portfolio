@@ -1581,6 +1581,10 @@ body:not(.flat) :is(#tower, #used).drag {
   line-height: 1.16;
   letter-spacing: -0.025em;
 }
+.ask,
+.cover .fits {
+  display: none; /* only House has rooms to light */
+}
 /* the choices behind the project, each with its reason */
 .why > div {
   display: grid;

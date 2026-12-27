@@ -14,6 +14,7 @@ function forSite(p: ProjectWithArchitecture) {
     tagline: p.tagline,
     category: p.category,
     when: p.when,
+    lenses: p.lenses,
     headline: p.headline,
     team: p.meta.team,
     overview: p.overview,

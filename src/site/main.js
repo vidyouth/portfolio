@@ -21,6 +21,7 @@ import { plan } from '../change/plan';
 import { COLOURS } from './models.js';
 import { beat, hush, least, meet, sharpness, thin } from './pace.js';
 import { art } from './art';
+import { LENS_META } from '../lib/lens';
 import { BRIEF, PROOF, TRY, homeHtml, pageColours, projectHtml, projectPath, short } from './templates';
 
 /** Tells the loading page how much of the site has arrived, from 0 to 1. */
@@ -62,6 +63,26 @@ const go = (id) => {
     $('#' + id).scrollIntoView({ behavior: 'instant' });
   }
 };
+/* What somebody is hiring for. In House its rooms are lit, and the walk goes only through them. An address that ends in
+   ?lens=ml-research opens the page that way. */
+let wanted = null; // the projects that show it
+/** The rooms you walk through, by number. */
+const walk = () => (wanted && root.dataset.world === 'house' ? wanted : P.map((_, i) => i));
+function hiring(lens) {
+  const some = P.flatMap((p, i) => (p.lenses.includes(lens) ? [i] : []));
+  wanted = some.length ? some : null;
+  if (wanted) root.dataset.lens = lens;
+  else delete root.dataset.lens;
+  $$('.ask button').forEach((b) => b.setAttribute('aria-pressed', !!wanted && b.dataset.lens === lens));
+  $('.cover .fits').textContent = wanted ? LENS_META[lens].headline : '';
+  for (const list of ['#plan li', '#grid li', '.step', '#map a:not(:first-child)']) $$(list).forEach((el, i) => el.classList.toggle('away', !!wanted && !wanted.includes(i)));
+  counted = -1;
+  measure();
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('.ask button');
+  if (b) hiring(b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.lens);
+});
 $$('#groups button').forEach(
   (b) =>
     (b.onclick = () => {
@@ -408,17 +429,25 @@ addEventListener('keydown', (ev) => {
   else places.on?.nudge?.(...step);
 });
 let places = null; // the outfits that take the place of the cover and the project pages
+let leg = null; // the two rooms you are between, and how far you are
 /** How far down the projects you are: 0 on the cover, 1 while the first one stands still, 1.5 halfway to the second. */
 function along() {
   const H = M.H,
     y = scrollY,
-    at = M.stops.map((s) => s[1].top);
-  if (root.dataset.world === 'house' && y < at[0]) return y / at[0];
-  if (y >= at[N - 1]) return N;
+    rooms = walk(),
+    at = rooms.map((i) => M.stops[i][1].top),
+    last = rooms.length - 1;
+  leg = null;
+  if (root.dataset.world === 'house' && y < at[0]) {
+    leg = [0, rooms[0] + 1, y / at[0]];
+    return leg[1] * leg[2];
+  }
+  if (y >= at[last]) return rooms[last] + 1;
   if (y >= at[0]) {
     const i = at.findLastIndex((a) => y >= a),
       from = at[i] + (calm ? 0 : HOLD * H);
-    return i + 1 + ease((y - from) / (at[i + 1] - from));
+    leg = [rooms[i] + 1, rooms[i + 1] + 1, ease((y - from) / (at[i + 1] - from))];
+    return THREE.MathUtils.lerp(...leg);
   }
   // a little way down the street with the cover, the rest while the first project comes in
   return 0.3 * ease(y / H) + 0.7 * ease((y - at[0] + H) / H);
@@ -426,6 +455,7 @@ function along() {
 /** Draws the world that is on, wherever it can be seen: behind the cover and behind the projects. */
 function visitWorld(dt, now) {
   if (!places.on) return;
+  leg = null;
   let p = null,
     held = 0; // how far you are through the stretch where a project stands still
   if (!home.hidden && !open && M) {
@@ -434,7 +464,7 @@ function visitWorld(dt, now) {
     if (wall) p = wall === 'me' ? null : turning ? -1 : +wall || 0;
     else if (seen($('#open').getBoundingClientRect()) || seen($('#tour').getBoundingClientRect())) {
       p = along();
-      const s = M.stops[Math.min(N, Math.floor(p)) - 1]?.[1];
+      const s = M.stops[Math.min(N, leg?.[2] ? leg[0] : Math.round(p)) - 1]?.[1];
       if (s && !calm) held = clamp((scrollY - s.top) / (HOLD * M.H), 0, 1);
     }
   }
@@ -485,7 +515,9 @@ function visitWorld(dt, now) {
       };
     }
   }
-  places.draw({ p, night: !!root.dataset.lamps, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick, step: calm ? 0 : step, ...evening });
+  const rooms = wanted && !home.hidden && root.dataset.world === 'house' ? new Set(wanted.map((i) => P[i].slug)) : null;
+  if (rooms && p !== null && !evening.seat) evening.chosen = rooms;
+  places.draw({ p, leg, night: !!root.dataset.lamps, held, dt, now, mouse: calm ? { x: 0, y: 0 } : hand, pick, step: calm ? 0 : step, ...evening });
   if (p === null || indoors()) return;
   if (root.dataset.world === 'house') root.style.setProperty('--cover', clamp(1 - Math.max(p, places.on.inside) * 5, 0, 1).toFixed(2));
   // the words of a project show while you stand in front of it
@@ -966,7 +998,7 @@ function compose() {
     k = home.hidden ? -1 : current();
   c.classList.toggle('off', k < 0);
   mark(k);
-  if (k >= 0 && k !== counted) $('span', c).firstChild.data = `${(counted = k) + 1} of ${N}`;
+  if (k >= 0 && k !== counted) $('span', c).firstChild.data = `${walk().indexOf((counted = k)) + 1} of ${walk().length}`;
   if (calm || home.hidden) return;
   const H = tall();
   for (const el of steps) {
@@ -989,6 +1021,7 @@ map.addEventListener('click', (ev) => {
     if (!i) from = 0; // to the front of the house, and not to where you were
     return; // the page of that project opens, like from any link
   }
+  if (i && steps[i - 1].classList.contains('away')) return; // it is not on this walk, but it has a page
   ev.preventDefault();
   scrollTo({ top: i ? M.stops[i - 1][1].top : 0, behavior: 'instant' });
 });
@@ -997,6 +1030,7 @@ $('#count button').onclick = () => {
   $('#grid a').focus({ preventScroll: true });
 };
 addEventListener('scroll', compose, { passive: true });
+hiring(new URLSearchParams(location.search).get('lens'));
 
 /** Marks the section you are reading in the running head. */
 const heads = $$('#bar [data-go]');

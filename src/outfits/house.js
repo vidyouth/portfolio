@@ -303,7 +303,7 @@ void main(){
   base*=1.+sand*.06;
   vec3 light=texture2D(day,vUv).rgb*${MOST.toFixed(1)}*(1.-nights)*lit[vRoom];
   light+=(texture2D(night,vUv).rgb*${(MOST * 1.55).toFixed(2)}+vec3(.13,.11,.1)*max(0.,n.z))*nights*lit[vRoom];
-  light+=sunTone*reach(normalize(n+vec3(sand*.12)))*(1.-nights)*(.4+.6*lit[vRoom]);
+  light+=sunTone*reach(normalize(n+vec3(sand*.12)))*(1.-nights)*(.08+.92*lit[vRoom]);
   vec3 c=base*light;
   // a soft shoulder, so that paper in the sun is paper and not a lamp
   c=c/(1.+max(vec3(0.),c-.72)*.55);
@@ -497,21 +497,21 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     });
   }
   /** p: 0 the whole house, 1 the first room, 1.5 between the first and the second. */
-  function stand(p, eye) {
-    if (p <= 1) {
-      const t = ease(p),
+  function stand(p, eye, leg = null) {
+    if (leg ? !leg[0] : p <= 1) {
+      const t = ease(leg ? leg[2] : p),
         z = far * Math.exp(mix(Math.log(ROWS), 0, t)), // every moment comes closer by the same part
         k = (far * ROWS - z) / (far * (ROWS - 1));
-      centre(1, B);
+      centre(leg?.[1] ?? 1, B);
       return eye.set(B.x * k, B.y * k, z);
     }
-    const i = Math.min(projects.length, Math.floor(p)),
-      j = Math.min(projects.length, i + 1),
-      t = p - i;
+    const i = leg?.[0] ?? Math.min(projects.length, Math.floor(p)),
+      j = leg?.[1] ?? Math.min(projects.length, i + 1),
+      t = leg?.[2] ?? p - i;
     centre(i, A);
     centre(j, B);
     eye.lerpVectors(A, B, t);
-    eye.z = far * (1 + 0.32 * Math.sin(Math.PI * t) ** 2);
+    eye.z = far * (1 + Math.min(0.8, 0.32 * Math.hypot((A.x - B.x) / cell, (A.y - B.y) / TALL)) * Math.sin(Math.PI * t) ** 2);
     return eye;
   }
 
@@ -690,7 +690,7 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
      * `aside` and `above`, how far it stands to the right and up, and
      * `front`, how far you have walked to where the figure of the project can be read).
      */
-    frame({ p, dt, t, age, mouse, pick = -1, step = 0, dusk = 0, seat = null, chosen = null, greeting = false, night = false, near = null }) {
+    frame({ p, leg = null, dt, t, age, mouse, pick = -1, step = 0, dusk = 0, seat = null, chosen = null, greeting = false, night = false, near = null }) {
       if (!ready) return;
       now = t;
       if (greeting !== (sign !== null)) {
@@ -706,14 +706,14 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
       struck += dt;
       evening = evening === null || calm ? +night : clamp(evening + (night ? dt : -dt) / 0.7);
       U.nights.value = Math.max(ease(dusk), ease(evening));
-      stand(p, eye);
+      stand(p, eye, leg);
       eye.z *= 1 - 0.13 * ease(step); // a step into the room
       eye.y -= 0.35 * ease(step);
       fly(p, dt, t, !!seat);
       inside = 1 - clamp(Math.log(eye.z / far) / Math.log(ROWS));
       // the first time you stand in a room, it shows you what it does
       const here = Math.round(p);
-      if (!calm && here && Math.abs(p - here) < 0.03 && !flight && !played.has(here)) this.run(here);
+      if (!calm && here && Math.abs(p - here) < 0.03 && (!leg || leg[0] === here || leg[1] === here) && !flight && !played.has(here)) this.run(here);
       if (near && near.k > 0.12 && !calm && !rounds.has(here)) {
         rounds.add(here);
         this.run(here);
@@ -747,14 +747,16 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
       ORDER.forEach((_, i) => {
         // the room you point at is lit, and the others stand back
         let want = p > 0.2 || pick < 0 ? 1 : pick === i - 1 ? 1.25 : 0.8;
+        // the ones you did not ask for stay dark, until you are in a room
+        if (chosen && i && !aside && pick !== i - 1) want = chosen.has(ORDER[i]) ? 1.12 : mix(0.1, 1, clamp(inside * 1.2 - 0.2));
         // and the lamps go on and off one after the other
         if (chosen && i && aside) want = since < i * 0.055 && !calm ? U.lit.value[i] : chosen.has(ORDER[i]) ? 1.5 : 0.1;
         else if (aside) want = 1.15;
         if (night && struck < 0.45 + i * 0.09 && U.lit.value[i] < want) want = U.lit.value[i];
         U.lit.value[i] += (want - U.lit.value[i]) * (1 - Math.exp(-dt * 9));
-        const beside = i ? clamp(1.35 - Math.abs(p - i) * 1.6) : 0;
+        const beside = i && (!leg || leg[0] === i || leg[1] === i) ? clamp(1.35 - Math.abs(p - i) * 1.6) : 0;
         U.titled.value[i] = i && aside ? aside : near ? 0 : ease(beside) * (flight ? ease(flight.t * 2 - 1) : 1);
-        U.named.value[i] = (1 - ease(clamp((flight ? inside : p) * 1.5))) * (1 - clamp(aside * 2.5));
+        U.named.value[i] = (1 - ease(clamp((flight ? inside : p / (leg && !leg[0] ? leg[1] : 1)) * 1.5))) * (1 - clamp(aside * 2.5));
       });
       U.told.value.set(here, near?.front ? clamp(near.front * 4 - 0.6) : 0);
       gl.setClearColor(air.copy(DAY).lerp(NIGHT, U.nights.value)); // after the shadows, which leave a colour of their own
