@@ -27,6 +27,31 @@ Seven looks have been live since 25 December 2026 (pull request 9). Round of 26 
 
 Second round of 27 December (pull request 11): the Tesla and Orbit transitions are whole the second time too, clean letter edges in both, and much lighter drawing on phones. The owner chose the tag you pull (from the ideas in tag `ideas-5-to-8`): it hangs under the Change the look button on the cover, only until a visitor changes the look for the first time (`src/site/tag.js`). Visits are counted by Cloudflare, outside this repository.
 
+## Night of 27 to 28 December 2026: the House (20.0 to 36.0)
+
+NOT DEPLOYED. Branch `claude/project-thread-jinrvf`. A new look, House, opens the site; the older looks are still under Change the look. The house is `src/outfits/house.js`, its page parts are `src/styles/house.css`. Every version has its own preview, shared in the thread.
+
+| Version | What it added |
+| --- | --- |
+| 20.0 | The building cut open: a room for every project, titles painted on the walls |
+| 21.0, 22.0 | The light goes down as you read, and it is evening at the end of the page |
+| 23.0 | The light switch in the running head |
+| 24.0 | Walking round the model on a project page |
+| 25.0 | The house builds itself while the site loads |
+| 26.0 | All projects as a gallery of framed posters |
+| 27.0 | A plan in the running head that shows where you are and flies to any room |
+| 28.0 | "What I chose, and why", from the project records |
+| 29.0 | The key number painted across the room, readable from one spot |
+| 30.0 | Hiring for: `?lens=ai-engineering`, `ml-research` or `fullstack` opens the site for that work |
+| 31.0 | About and the internship are told in their rooms |
+| 32.0 | The tour that plays by itself; upright tablets and phones on their side |
+| 33.0 | How it works as a town of blocks (`src/site/city.js`) |
+| 34.0 | Results as beams, commands as keys |
+| 35.0 | Lessons as a stair; a share picture for every page (`scripts/artwork/share.cjs`); a new 404 |
+| 36.0 | On phones and tablets the house stays beside the skills |
+
+Measured on the owner's laptop (1536 x 695): every frame of the house takes 7 to 14 ms, where 16 ms is still smooth. `tests/e2e/contact-api.spec.ts` needs to reach Turnstile, so it fails where that host is blocked.
+
 ## How a round works
 
 1. A fresh critic sees only screenshots and names the worst things (`design/12_CRITIQUES.md`).

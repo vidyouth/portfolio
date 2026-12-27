@@ -1144,33 +1144,27 @@
       padding-top: calc(160svh - var(--slab) / 3);
     }
     & #skills {
-      --aside: 0.6;
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: none;
-      gap: 0;
-      padding: 62svh var(--pad) 10svh;
-      & :is(h2, .shelf, #groups) {
-        grid-area: auto;
-      }
-      & h2 {
-        padding-top: 0;
-        margin-bottom: 18px;
-      }
+      --aside: 0.4;
+      gap: 0 16px;
+      padding: 95svh var(--pad) 12svh 12px;
       & .shelf {
-        height: calc((100svh - var(--bar)) * var(--aside));
-        width: calc(100vw * var(--aside));
-        order: -1;
-        margin: 0 auto;
-      }
-      & :is(#used, #row, #proof) {
-        top: 0;
-      }
-      & #proof {
-        padding: 6px 7px;
-        font-size: 11px;
+        position: sticky;
       }
       & #groups div {
-        font-size: 23px;
+        gap: 6px 14px;
+        font-size: 19px;
+      }
+      & #groups :is(button, span) {
+        text-align: left;
+      }
+      /* a room is too small to write in here, so it stands under the house */
+      & #proof {
+        top: calc(var(--bar) + (100vh - var(--bar)) * (1 + var(--aside)) * 0.5);
+        width: 100%;
+        padding: 6px 0 0 2px;
+        color: var(--paper);
+        font-size: 14px;
+        font-weight: 400;
       }
     }
     & #end .talk {
@@ -1582,17 +1576,12 @@
     gap: 2px;
   }
   :root[data-world='house'] body.home #skills {
-    padding-inline: 28px;
-    & .shelf {
-      position: relative;
-      top: 0;
-    }
+    padding-inline: 20px 28px;
     & #proof {
       font-size: 17px;
-      padding: 12px;
     }
     & #groups div {
-      font-size: 30px;
+      font-size: 27px;
     }
   }
   :root[data-world='house'] body.project {
