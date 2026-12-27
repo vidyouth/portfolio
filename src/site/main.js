@@ -249,7 +249,7 @@ document.addEventListener('click', (ev) => {
   if (ev.target.closest('[data-open-looks]')) return looks.offer(true);
   const does = ev.target.closest('[data-try]');
   if (does) return tryIt(does);
-  if (ev.target.closest('.story .sheet')) places?.on?.run?.(steps.findIndex((el) => el.dataset.slug === page.dataset.slug) + 1);
+  if (ev.target.closest('.story .sheet, .why .window')) places?.on?.run?.(steps.findIndex((el) => el.dataset.slug === page.dataset.slug) + 1);
   const b = ev.target.closest('.colours [data-theme-is]');
   if (b) changeTo(b.dataset.themeIs);
 });
@@ -444,12 +444,21 @@ function visitWorld(dt, now) {
   if (indoors()) {
     const slot = $('#next .big').getBoundingClientRect(),
       tale = $('.story .sheet', page)?.getBoundingClientRect(),
+      reasons = $('.why .window', page)?.getBoundingClientRect(),
       i = steps.findIndex((el) => el.dataset.slug === page.dataset.slug);
     if (scrollY < screen()) [p, step] = [i + 1, scrollY / screen()];
     else if (tale && tale.top < screen() && tale.bottom > $('#bar').offsetHeight) {
       p = i + 1;
       const whole = $('.story', page).getBoundingClientRect();
       evening = { near: { x: tale.left, y: tale.top, w: tale.width, h: tale.height, k: clamp((screen() - whole.top) / (whole.height + screen() * 0.6), 0, 1) } };
+    } else if (reasons && reasons.top < screen() && reasons.bottom > $('#bar').offsetHeight) {
+      p = i + 1;
+      const all = [...$$('.why li', page)],
+        wide = reasons.width > screen(),
+        read = screen() * (wide ? 0.62 : 0.86), // the choice that is on this line is the one you read
+        spot = Math.max(0, all.findLastIndex((li) => li.getBoundingClientRect().top < read));
+      all.forEach((li, n) => li.classList.toggle('on', n === spot));
+      evening = { near: { x: reasons.left, y: reasons.top, w: reasons.width, h: reasons.height, k: 0.5, spot, aside: wide ? 0.46 : 0, above: wide ? 0 : 0.42 } };
     } else if (slot.top < screen() && slot.bottom > 0) [p, step] = [((i + 1) % N) + 1, clamp(slot.top / screen(), 0, 1)];
   }
   // and the homepage ends in front of the whole house, while the evening comes

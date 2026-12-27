@@ -431,6 +431,25 @@ test('House has a light switch, and a skill lights the rooms that use it', async
   expect(found).toEqual([]);
 });
 
+test('every choice behind a project is told with its reason', async ({ page }) => {
+  await wearing(page, 'original');
+  await page.goto('/projects/quill/');
+  await expect(page.locator('.why li')).toHaveCount(3);
+  await expect(page.locator('.why')).toContainText('Cuts irrelevant context reaching the LLM');
+});
+
+test('in the house the choices are told one at a time', async ({ page }) => {
+  test.setTimeout(60_000);
+  await wearing(page, 'house');
+  await page.goto('/projects/quill/');
+  await expect(page.locator('html')).toHaveAttribute('data-world', 'house');
+  for (const n of [0, 1, 2]) {
+    await page.locator('.why li').nth(n).evaluate((li) => scrollBy({ top: li.getBoundingClientRect().top - innerHeight * 0.35, behavior: 'instant' }));
+    await expect(page.locator('.why li').nth(n)).toHaveClass(/on/);
+    await expect(page.locator('.why li.on')).toHaveCount(1);
+  }
+});
+
 test('the plan of the house says where you are, and takes you to every room', async ({ page }) => {
   test.setTimeout(90_000);
   await wearing(page, 'house');

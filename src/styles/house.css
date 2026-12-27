@@ -742,8 +742,107 @@
     font-size: min(3.3vw, 8vh);
   }
 }
+/* And the reasons are told in the room itself: every choice shows it from another side. */
+:root[data-world='house'] body.project #page .why {
+  display: grid;
+  & > * {
+    grid-area: 1 / 1;
+  }
+  padding-block: 0;
+  background: none;
+  color: var(--on);
+  &::before {
+    display: none;
+  }
+  & .window {
+    display: block;
+    position: sticky;
+    top: var(--bar);
+    align-self: start;
+    height: calc(100vh - var(--bar));
+    margin: 0 calc(var(--pad) * -1);
+    /* the wall goes on behind the words */
+    background: linear-gradient(90deg, color-mix(in srgb, var(--field) 96%, transparent) 34%, transparent 62%);
+    cursor: pointer;
+  }
+  & > div {
+    display: block;
+    position: relative;
+    width: min(39vw, 620px);
+    pointer-events: none;
+  }
+  & h2 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.5;
+    max-width: none;
+    position: sticky;
+    top: calc(var(--bar) + 26px);
+  }
+  & li {
+    min-height: 64vh;
+    /* the first one comes in with the room, and the last one leaves with it */
+    &:first-child {
+      padding-top: calc(34vh - var(--bar) - 26px);
+    }
+    &:last-child {
+      min-height: 100vh;
+      & > div {
+        min-height: 66vh;
+      }
+    }
+    & > div {
+      display: block;
+      border: 0;
+      padding: 0;
+      position: sticky;
+      top: 34vh;
+      transition: opacity 0.3s;
+    }
+    &:not(.on) > div {
+      opacity: 0;
+    }
+  }
+  & h3 {
+    font-size: min(3.7vw, 8.4vh);
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+  }
+  & p {
+    font-size: clamp(18px, 1.45vw, 23px);
+    line-height: 1.42;
+    margin-top: 0.9em;
+  }
+  @media (max-aspect-ratio: 19/20) {
+    & .window {
+      background: linear-gradient(color-mix(in srgb, var(--field) 75%, transparent), transparent 15%, transparent 40%, var(--field) 55%);
+    }
+    & > div {
+      width: auto;
+    }
+    & h2 {
+      top: calc(var(--bar) + 16px);
+    }
+    & li {
+      min-height: 74vh;
+      & > div {
+        top: 63vh;
+      }
+      &:first-child {
+        padding-top: calc(63vh - var(--bar) - 26px);
+      }
+      &:last-child > div {
+        min-height: 37vh;
+      }
+    }
+    & h3 {
+      font-size: 8.6vw;
+    }
+  }
+}
 /* Not quite opaque: where one of these covers the bottom of the canvas, Chrome leaves out its top as well. */
-:root[data-world='house'] body.project #page > :is(.facts-band, .live-arch) {
+:root[data-world='house'] body.project #page > :is(.facts-band, .live-arch, .number) {
   opacity: 0.999;
 }
 /* The plan of the house: you are here. The rooms are in the order you walk through them. */

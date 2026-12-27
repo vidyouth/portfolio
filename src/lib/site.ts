@@ -19,6 +19,7 @@ function forSite(p: ProjectWithArchitecture) {
     overview: p.overview,
     problem: p.problem,
     challenges: p.challenges,
+    decisions: p.decisions,
     links: p.links,
     summary,
     flows,

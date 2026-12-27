@@ -25,6 +25,8 @@ const SPAN = 12,
   MOST = 1.6;
 const DAY = new THREE.Color('#f1eee7'),
   NIGHT = new THREE.Color('#20201e');
+/** Where you stand while you read about a choice: how far round, how high, and how far away. */
+const SPOTS = [[0.42, 0.16, 1], [-0.3, 0.5, 0.92], [0.1, 0.05, 0.74], [-0.5, 0.24, 1.02], [0.5, 0.55, 0.9], [0, 0.3, 1.1]];
 const ease = (t) => ((t = clamp(t)), t * t * (3 - 2 * t));
 const raw = (hex) => new THREE.Color(hex);
 const heros = (px, bold = true) => `${bold ? 700 : 400} ${px}px Heros`;
@@ -508,13 +510,18 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     stood.eye.copy(eye);
   }
   /** Walks round what stands in room `i`. */
-  function around(i, { w, h, k }, mouse) {
+  function around(i, { w, h, k, spot = null, aside = 0, above = 0 }, mouse, dt) {
     const { mid, reach } = (rooms.head[ORDER[i]].stands ??= stands(i)),
       side = Math.sign(mid[0]) || 1,
-      turn = (phone ? mix(-0.36, 0.36, k) : side * mix(-0.62, 0.34, k)) + mouse.x * 0.16,
-      up = mix(0.1, 0.42, Math.sin(k * Math.PI)) - mouse.y * 0.07,
       half = Math.tan((walker.fov * Math.PI) / 360),
-      far = Math.max((reach[0] * (phone ? 1.02 : 1.12)) / (half * Math.min(1, w / h)), (reach[1] * 1.5) / half);
+      want = spot === null ? [phone ? mix(-0.36, 0.36, k) : side * mix(-0.62, 0.34, k), mix(0.1, 0.42, Math.sin(k * Math.PI)), 1] : SPOTS[spot % SPOTS.length].map((v, a) => (a ? v : v * -side * (phone ? 0.55 : 1)));
+    // along the page you walk with your finger, and from choice to choice by yourself
+    if (spot === null || calm || view.i !== i || now - view.t > 0.4) view.at = want;
+    else view.at = view.at.map((v, a) => v + (want[a] - v) * (1 - Math.exp(-dt * 3.2)));
+    Object.assign(view, { i, t: now });
+    const turn = view.at[0] + mouse.x * 0.16,
+      up = view.at[1] - mouse.y * 0.07,
+      far = Math.max((reach[0] * (phone ? 1.02 : 1.12)) / (half * Math.min(1, (w / h) * (aside ? 0.5 : 1))), (reach[1] * 1.5) / half) * view.at[2];
     walker.aspect = w / h;
     centre(i, A);
     A.x += mid[0] + side * Math.abs(mid[0] > 1 || mid[0] < -1 ? U.stretch.value * 0.42 : 0);
@@ -523,8 +530,13 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
     walker.position.set(A.x + Math.sin(turn) * Math.cos(up) * far, A.y + Math.sin(up) * far, A.z + Math.cos(turn) * Math.cos(up) * far);
     walker.lookAt(A);
     walker.updateProjectionMatrix();
+    walker.projectionMatrix.elements[8] = -aside; // beside the words
+    walker.projectionMatrix.elements[9] = -above;
+    walker.projectionMatrixInverse.copy(walker.projectionMatrix).invert();
     walker.updateMatrixWorld(true);
   }
+  let now = 0;
+  const view = { i: 0, t: -1, at: null };
   /** The middle of the object in room `i`, and how far it reaches to the side and up. */
   function stands(i) {
     const { form, box } = rooms.head[ORDER[i]],
@@ -628,10 +640,12 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
      * the page ({ x, y, w } in pixels, and `k`: 0 it fills the page, 1 it stands there), `chosen` the projects whose lamps
      * are on, and `greeting` whether the visitor is greeted. `night` is when the visitor has put the lamps on.
      * On a project page you also walk round what stands in the room: `near` is where on the page you see that
-     * ({ x, y, w, h } in pixels, and `k`, how far round you are).
+     * ({ x, y, w, h } in pixels, and `k`, how far round you are, or `spot`, the how manyeth place you look from, and
+     * `aside` and `above`, how far it stands to the right and up).
      */
     frame({ p, dt, t, age, mouse, pick = -1, step = 0, dusk = 0, seat = null, chosen = null, greeting = false, night = false, near = null }) {
       if (!ready) return;
+      now = t;
       if (greeting !== (sign !== null)) {
         sign = greeting ? (area.dataset.greet || 'HELLO') : null;
         name.paint();
@@ -700,7 +714,7 @@ void main(){vec3 n,p=place(n);gl_Position=projectionMatrix*viewMatrix*vec4(p+ori
         gl.setScissorTest(true);
         gl.setScissor(near.x, H - near.y - near.h, near.w, near.h);
         gl.setViewport(near.x, H - near.y - near.h, near.w, near.h);
-        around(here, near, on);
+        around(here, near, on, dt);
       }
       gl.clear();
       gl.render(scene, near ? walker : cam);
