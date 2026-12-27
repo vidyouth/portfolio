@@ -52,7 +52,7 @@ NOT DEPLOYED. Branch `claude/project-thread-jinrvf`. A new look, House, opens th
 | 37.0 | The edited house: half the wait in each room, the internship before the list of projects, no filter on the cover. Every room is a link again |
 | 38.0 | Zoom, a second direction: flat posters that each hold the next one |
 | 39.0 | Zoom with bold pages, posters beside the skills and the i of the name beside the contact form |
-| 40.0 | The shape of each poster, larger than the page, behind the words of its project page (`src/site/motifs.js`) |
+| 40.0 | The shape of each poster, larger than the page, behind the words of its project page and of Experience (`src/site/motifs.js`) |
 
 Zoom is `src/outfits/zoom.js`, `src/styles/zoom.css` and `src/site/letter.js`. House opens the site; build with `PUBLIC_FIRST=zoom` to open it in Zoom, or change `FIRST` in `src/outfits/list.ts`.
 

@@ -161,6 +161,7 @@ function pressed() {
   if (walks) $('#about').after($('#work'));
   else $('#all').after($('#work'));
   // the posters beside the skills are the ones of the list, once more
+  if (outfit()?.id === 'zoom') mountMotifs($('.job')?.dataset.slug, [$('#work')]);
   if (outfit()?.id === 'zoom' && !$('#row .poster'))
     for (const a of $$('#row a')) {
       const name = document.createElement('span');
@@ -571,7 +572,8 @@ function visitWorld(dt, now) {
     // in House the words stand under the room, and are gone before they would pass over it
     if (show && root.dataset.world === 'house') show = Math.min(clamp(1.3 - Math.abs(at - i - 1) * 13, 0, 1), clamp(1 - (screen() - $('.what', el).getBoundingClientRect().bottom) / (screen() * 0.07), 0, 1));
     // in Zoom they stand still on the poster, and are gone before the page takes them along
-    if (show && root.dataset.world === 'zoom') show = Math.min(clamp(1.3 - Math.abs(at - i - 1) * 13, 0, 1), clamp(1.3 - Math.abs($('.inside', el).getBoundingClientRect().top) / (screen() * 0.05), 0, 1));
+    // upright they are gone sooner on the way in to the next one, because the name grows down into them
+    if (show && root.dataset.world === 'zoom') show = Math.min(clamp(1.3 - Math.abs(at - i - 1) * (at > i + 1 && innerWidth < innerHeight ? 60 : 13), 0, 1), clamp(1.3 - Math.abs($('.inside', el).getBoundingClientRect().top) / (screen() * (innerWidth < innerHeight ? 0.015 : 0.05)), 0, 1));
     show *= places.on.landed ?? 1;
     show = `${+show.toFixed(2)}`;
     if (el.dataset.show !== show) el.style.setProperty('--show', (el.dataset.show = show));
@@ -1349,7 +1351,7 @@ function show() {
 /** Starts the scroll effects and line drawings of the page that is now showing. */
 function enter(root, first) {
   const stop = [mountMotion(root, { calm })];
-  if (root === page && outfit()?.id === 'zoom') mountMotifs(page);
+  if (root === page && outfit()?.id === 'zoom') mountMotifs(page.dataset.slug, $$('.live-arch, .why, .learned', page));
   const mast = $('.mast', root),
     room = $('.room', root);
   if (mast) {

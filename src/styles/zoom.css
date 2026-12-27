@@ -297,8 +297,8 @@
 .motif {
   display: none;
 }
-:root[data-theme='zoom'] #page {
-  & :is(.live-arch, .why, .learned) {
+:root[data-theme='zoom'] :is(#page, #home) {
+  & :is(.live-arch, .why, .learned, #work) {
     position: relative;
     isolation: isolate;
   }
@@ -333,6 +333,14 @@
       width: 46vw;
     }
   }
+  & #work {
+    --shape: #e6e0d4;
+    & .motif svg {
+      left: -13vw;
+      bottom: -6vw;
+      width: 56vw;
+    }
+  }
   & .learned {
     --shape: #e6e0d4;
     & .motif svg {
@@ -343,7 +351,7 @@
   }
 }
 @media (max-aspect-ratio: 19/20) {
-  :root[data-theme='zoom'] #page {
+  :root[data-theme='zoom'] :is(#page, #home) {
     & .live-arch .motif svg {
       left: -30vw;
       bottom: -34vw;
@@ -354,6 +362,11 @@
       bottom: -30vw;
       width: 130vw;
     }
+    & #work .motif svg {
+      left: -20vw;
+      bottom: -10vw;
+      width: 140vw;
+    }
     & .learned .motif svg {
       right: -50vw;
       top: 20vw;
@@ -363,7 +376,7 @@
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    :root[data-theme='zoom'] #page .motif svg {
+    :root[data-theme='zoom'] :is(#page, #home) .motif svg {
       animation: drift linear both;
       animation-timeline: view();
     }

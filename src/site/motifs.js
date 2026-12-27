@@ -46,10 +46,10 @@ const SHAPES = {
       })
       .join(''),
 };
-/** Lays the shape of the project into the sections of its page. */
-export function mountMotifs(page) {
-  const shape = SHAPES[page.dataset.slug]?.();
+/** Lays the shape of a project into these sections. */
+export function mountMotifs(slug, sections) {
+  const shape = SHAPES[slug]?.();
   if (!shape) return;
-  for (const section of page.querySelectorAll('.live-arch, .why, .learned'))
+  for (const section of sections)
     if (!section.querySelector('.motif')) section.insertAdjacentHTML('afterbegin', `<div class="motif" aria-hidden="true"><svg viewBox="0 0 1000 1000" focusable="false">${shape}</svg></div>`);
 }
